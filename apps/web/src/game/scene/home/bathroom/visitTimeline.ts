@@ -69,23 +69,19 @@ export function visitMoment(plan: BathroomPlan, heading: number, seconds: number
   };
 }
 
-/** What changes of the clothes and of the mosaic, and at which share of which step. */
+/**
+ * What changes of the clothes, and at which share of which step. The veil follows them (TASK-094).
+ */
 const CHANGES: readonly (readonly [BathroomStepId, number, Modesty])[] = [
-  ['open-fly', 0.3, MODESTY.groin],
+  ['open-fly', 0.3, MODESTY.flyOpen],
   ['close-fly', 0.75, MODESTY.dressed],
-  ['trousers-down', 0.12, MODESTY.hips],
   ['trousers-down', 0.32, MODESTY.trousersDown],
-  ['trousers-up', 0.62, MODESTY.hips],
-  ['trousers-up', 0.9, MODESTY.dressed],
+  ['trousers-up', 0.62, MODESTY.dressed],
   ['shoes-off', 0.6, MODESTY.barefoot],
-  ['top-off', 0.3, MODESTY.barefootHidden],
   ['top-off', 0.62, MODESTY.topless],
   ['bottom-off', 0.45, MODESTY.naked],
-  ['lie-down', 0.82, MODESTY.inWater],
-  ['get-up', 0.12, MODESTY.naked],
   ['bottom-on', 0.66, MODESTY.topless],
-  ['top-on', 0.6, MODESTY.barefootHidden],
-  ['top-on', 0.92, MODESTY.barefoot],
+  ['top-on', 0.6, MODESTY.barefoot],
   ['shoes-on', 0.6, MODESTY.dressed],
 ];
 

@@ -35,8 +35,14 @@ import {
 import { AvatarModel, type MotionState } from './Avatar';
 import { useWarmCompile } from './warmCompile';
 import { readBodyTextures } from '../makehuman/bodyTextures';
-import { useAwaitingFirstLook, useCharacterLook } from '../makehuman/useCharacterLook';
-import type { WornLook } from '../makehuman/wornLooks';
+import {
+  useAwaitingFirstLook,
+  useCharacterLook,
+  type CharacterLook,
+} from '../makehuman/useCharacterLook';
+import { bodySex } from '../makehuman/wornCatalog';
+import { getWorn } from '../makehuman/wornLoader';
+import { bareParts, resolveWornLooks, type WornLook } from '../makehuman/wornLooks';
 import { useCharacterWardrobe, useWardrobeMotion } from '../wardrobe/useCharacterWardrobe';
 import {
   ActionClipLoader,
@@ -80,8 +86,9 @@ import { createCharacterFace } from './face/characterFace';
 import { mouthfulOf } from './face/expressionOf';
 import { useReducedMotion } from '../../boot/useReducedMotion';
 import { createWorkLayer, type WorkPose } from './workLayer';
-import { Mosaic, mosaicPicture } from './modesty/Mosaic';
-import { bareOf, withoutBare, type Modesty } from './modesty/modesty';
+import { Veil } from './modesty/Veil';
+import { capsulePicture, type CapsuleBand } from './modesty/veilPicture';
+import { bareOf, veiledZones, withoutBare, type Modesty } from './modesty/modesty';
 import { createPoseLayer, createVariantPicker, type VariantHit } from './variantLayer';
 
 export type CharacterLod = 'full' | 'low' | 'hidden';
@@ -116,7 +123,7 @@ export interface CharacterModelProps {
   meal?: PlayerMealState | null;
   /** What the hands work on (TASK-082), written again each frame by the owner. */
   work?: MutableRefObject<WorkPose | null>;
-  /** What is off and what is behind the mosaic (TASK-091). Nothing when it is left out. */
+  /** What is off (TASK-091), which the veil covers where it has to. Nothing when it is left out. */
   modesty?: Modesty;
   /** Dev gallery only: fitted items to show instead of the equipped ones. */
   fitted?: readonly WornLook[];
@@ -258,12 +265,39 @@ interface CharacterModelContentProps {
 const ownsFeet = (pose: WorkPose | null | undefined): boolean =>
   Boolean(pose?.feet || pose?.sit || pose?.feetTogether);
 
-/** The mosaic of a character while it needs one (TASK-091). */
-function useMosaic(scene: THREE.Object3D, { skinTone }: AvatarAppearance, isNeeded: boolean) {
-  const mosaic = useMemo(() => (isNeeded ? new Mosaic(scene) : null), [isNeeded, scene]);
-  useEffect(() => () => mosaic?.dispose(), [mosaic]);
-  useLayoutEffect(() => mosaic?.setSkin(paletteColor(SKIN_TONES, skinTone)), [mosaic, skinTone]);
-  return mosaic;
+interface VeilInput {
+  /** The file of the body. */
+  readonly source: THREE.Object3D;
+  readonly scene: THREE.Object3D;
+  readonly look: CharacterLook;
+  readonly modesty: Modesty | undefined;
+}
+
+/**
+ * The veil of a character while there is something to undress for (TASK-094). It changes with the
+ * clothes.
+ */
+function useVeil({ source, scene, look, modesty }: VeilInput): void {
+  const { characterModel, skinTone } = look.appearance;
+  const isNeeded = modesty !== undefined;
+  const veil = useRef<Veil | null>(null);
+  useLayoutEffect(() => {
+    if (!isNeeded) return;
+    const made = new Veil(source, scene, paletteColor(SKIN_TONES, skinTone));
+    veil.current = made;
+    return () => {
+      veil.current = null;
+      made.dispose();
+    };
+  }, [isNeeded, scene, skinTone, source]);
+  useLayoutEffect(() => {
+    if (!modesty) return;
+    const sex = bodySex(characterModel);
+    const isLoaded = ({ asset }: WornLook) => getWorn(asset, sex) !== null;
+    const bare = bareParts(look.fitted, modesty.bare, isLoaded);
+    veil.current?.show(veiledZones(bare, modesty.isFlyOpen, sex));
+    // A new veil shows nothing yet.
+  }, [characterModel, look, modesty, scene, skinTone, source]);
 }
 
 function CharacterModelContent({
@@ -302,8 +336,7 @@ function CharacterModelContent({
   const { appearance } = look;
   const bare = bareOf(modesty);
   const equipment = useMemo(() => withoutBare(look.equipment, bare), [look.equipment, bare]);
-  const mosaicArea = modesty?.mosaic ?? null;
-  const mosaic = useMosaic(scene, appearance, modesty !== undefined);
+  useVeil({ source: characterGltf.scene, scene, look, modesty });
   const awaitingLook = useAwaitingFirstLook(look.complete);
   const originals = useMemo<OriginalMaterials>(() => captureOriginalMaterials(scene), [scene]);
   const fit = useMemo(() => computeModelFit(scene, CHARACTER_TARGET_HEIGHT), [scene]);
@@ -767,8 +800,6 @@ function CharacterModelContent({
     const anchor = poseGroup?.parent;
     if (anchor) workLayer?.apply(anchor);
     bodyMotionLayer.finish();
-    if (mosaicArea) mosaic?.update(mosaicArea, camera);
-    else mosaic?.hide();
     face?.update({
       delta: safeDelta,
       moment: {
@@ -891,7 +922,6 @@ function CharacterModelContent({
           </group>
         </group>
       </group>
-      {mosaic ? <primitive object={mosaic.mesh} /> : null}
       {[...IDLE_VARIANT_ROLES, ...(emoteCapable ? WAVE_VARIANT_ROLES : [])].map((role) => (
         <VariantClip
           key={role}
@@ -1003,10 +1033,26 @@ function WaveOverlay({ paths, boneNames, mixer, waveActionRef }: WaveOverlayProp
   return null;
 }
 
-/** The colour of a garment, or squares of skin where there is none (TASK-091). */
-function SilhouetteCloth({ color, skin }: { color: string; skin: string | null }) {
+/** Where the intimate zones are in the two capsules of the simple figure. */
+const LEGS_PELVIS: CapsuleBand = [0.62, 1];
+const TRUNK_PELVIS: CapsuleBand = [0, 0.36];
+const TRUNK_CHEST: CapsuleBand = [0.52, 0.72];
+
+/**
+ * The colour of a garment, or skin where there is none, with the veil over `bands` of it
+ * (TASK-094).
+ */
+function SilhouetteCloth({
+  color,
+  skin,
+  bands,
+}: {
+  color: string;
+  skin: string | null;
+  bands: readonly CapsuleBand[];
+}) {
   return skin ? (
-    <meshStandardMaterial key="bare" color={skin} map={mosaicPicture()} roughness={0.9} />
+    <meshStandardMaterial key="bare" color={skin} map={capsulePicture(bands)} roughness={0.9} />
   ) : (
     <meshStandardMaterial key="dressed" color={color} roughness={0.9} metalness={0} />
   );
@@ -1023,7 +1069,12 @@ function CharacterSilhouette({
   modesty: Modesty | undefined;
   scale?: number;
 }) {
-  const bare = bareOf(modesty);
+  const off = bareOf(modesty);
+  const bare = useMemo(
+    () => bareParts(resolveWornLooks(appearance, equipment), off, () => true),
+    [appearance, equipment, off],
+  );
+  const isWoman = bodySex(appearance.characterModel) === 'female';
   const colors = useMemo(() => {
     const base = resolveCharacterTint(appearance);
     const worn = resolveCosmeticColors(appearance, equipment);
@@ -1040,11 +1091,19 @@ function CharacterSilhouette({
     <group scale={scale}>
       <mesh castShadow position={[0, 0.45, 0]}>
         <capsuleGeometry args={[0.22, 0.46, 3, 8]} />
-        <SilhouetteCloth color={colors.bottom} skin={bare.has('bottom') ? colors.skin : null} />
+        <SilhouetteCloth
+          color={colors.bottom}
+          skin={bare.has('bottom') ? colors.skin : null}
+          bands={[LEGS_PELVIS]}
+        />
       </mesh>
       <mesh castShadow position={[0, 1.08, 0]}>
         <capsuleGeometry args={[0.26, 0.5, 3, 8]} />
-        <SilhouetteCloth color={colors.top} skin={bare.has('top') ? colors.skin : null} />
+        <SilhouetteCloth
+          color={colors.top}
+          skin={bare.has('top') ? colors.skin : null}
+          bands={isWoman ? [TRUNK_PELVIS, TRUNK_CHEST] : [TRUNK_PELVIS]}
+        />
       </mesh>
       <mesh castShadow position={[0, 1.55, 0]}>
         <sphereGeometry args={[0.2, 10, 8]} />

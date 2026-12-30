@@ -1,4 +1,5 @@
 import {
+  EMPTY_EQUIPMENT,
   MALL1_WORLD,
   MALL_WORLD,
   STARTER_HOME_ITEMS,
@@ -6,7 +7,9 @@ import {
   bathroomStand,
   deliveryPlan,
   getMealSpot,
+  getShopItem,
   isWallView,
+  type Equipment,
   type RecipeId,
 } from '@the-simsis/game-config';
 import type { BathroomAct, HomeItem, HomePlate } from '@the-simsis/game-types';
@@ -27,6 +30,7 @@ import { deliveryClock } from '../scene/home/delivery/deliveryClock';
 import type { Performance } from '../scene/home/assembly/AssemblyStage';
 import { performanceOf } from '../scene/home/assembly/performer';
 import type { MotionState } from '../scene/Avatar';
+import { createProbeWebGPURenderer } from './probeRenderer';
 import { MOVE_FIRST } from '../scene/motion/characterMotion';
 import { CharacterModel } from '../scene/CharacterModel';
 import { HouseSet } from '../scene/home/HouseScene';
@@ -42,23 +46,28 @@ import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { GraphicsEffects } from '../settings/GraphicsEffects';
 
 /**
- * Dev-only static view of a mall floor for visual review and screenshots. Open the dev server
- * with `?mallProbe=1&map=mall` (or `mall1`). No account, avatars or network: it renders the same
- * shell, signs, seating, fixtures and fit-outs as the game from the shared world catalog.
- * `map=street` and `map=house` show the TASK-073 maps with a sample home. In the flat, `building` and
- * `unit` pick the address, `walls` the wall view, and `px`/`pz` the place the walls make way for,
- * marked with a figure. `deliver=sku@x,z,turns;…` has the workers bring some pieces (TASK-082), stopped
- * `at` so many seconds after the door was opened, or running without it. After the turns, `:w` has them
- * put the piece together, `:p` leave its box and `:c3` finish one with three steps done (TASK-084).
- * `box=sku@x,z,turns:3;…` leaves boxes at home with those steps done, and `build=1` has a character build
- * the first one, `at` so many seconds after beginning. `add=sku@x,z,turns;…` only puts pieces there.
- * `do=` has the character use the furniture (TASK-087): `cook:roast-chicken:4`, `serve:tomato-pasta:fridge`,
- * `serve:ham-baguette:worktop`, `store:garden-salad`, `wash:sink`, `wash:dishwasher` or `dress`; stopped `at` so many
- * seconds, or running. `dish=recipe:servings:left` leaves a dish on the worktop, and `plates=1` a dirty plate on the
- * table. `follow=<side>,<up>` keeps the camera on who does it, from that many degrees to the left of where they look
- * and above; walls between the two are not drawn (TASK-090). `visit=` has the character use the bathroom (TASK-091):
- * `pee-standing`, `pee-seated`, `poo`, `shower` or `bath`, `who=remy` for the man; `without=shower,washbasin` leaves
- * those pieces out, to make room for `add=bathtub@0,0,0`.
+ * Dev-only static view of a mall floor for visual review and screenshots. Open the dev server with
+ * `?mallProbe=1&map=mall` (or `mall1`). No account, avatars or network: it renders the same shell,
+ * signs, seating, fixtures and fit-outs as the game from the shared world catalog. `map=street` and
+ * `map=house` show the TASK-073 maps with a sample home. In the flat, `building` and `unit` pick
+ * the address, `walls` the wall view, and `px`/`pz` the place the walls make way for, marked with a
+ * figure. `deliver=sku@x,z,turns;…` has the workers bring some pieces (TASK-082), stopped `at` so
+ * many seconds after the door was opened, or running without it. After the turns, `:w` has them put
+ * the piece together, `:p` leave its box and `:c3` finish one with three steps done (TASK-084).
+ * `box=sku@x,z,turns:3;…` leaves boxes at home with those steps done, and `build=1` has a character
+ * build the first one, `at` so many seconds after beginning. `add=sku@x,z,turns;…` only puts pieces
+ * there. `do=` has the character use the furniture (TASK-087): `cook:roast-chicken:4`,
+ * `serve:tomato-pasta:fridge`, `serve:ham-baguette:worktop`, `store:garden-salad`, `wash:sink`,
+ * `wash:dishwasher` or `dress`; stopped `at` so many seconds, or running.
+ * `dish=recipe:servings:left` leaves a dish on the worktop, and `plates=1` a dirty plate on the
+ * table. `follow=<side>,<up>` keeps the camera on who does it, from that many degrees to the left
+ * of where they look and above; walls between the two are not drawn (TASK-090). A third number is
+ * how many metres of what is before the character stay in the picture, 0.9 without it: less looks
+ * into a corner (TASK-094). `visit=` has the character use the bathroom (TASK-091): `pee-standing`,
+ * `pee-seated`, `poo`, `shower` or `bath`, `who=remy` for the man; `without=shower,washbasin`
+ * leaves those pieces out, to make room for `add=bathtub@0,0,0`. `renderer=webgpu` draws the home
+ * with the other renderer. `wear=item,item` dresses the character with things of the shop, `skin=`
+ * is the tone and `lod=low` shows the simple figure.
  */
 export default function MallProbe() {
   const map = new URLSearchParams(window.location.search).get('map');
@@ -227,16 +236,25 @@ function setUpBathroom(params: URLSearchParams): void {
   bathroomNews({ type: 'bathroom', playerId: PROBE_PLAYER, visit });
 }
 
+function wornInProbe(params: URLSearchParams): Equipment {
+  const items = (params.get('wear') ?? '').split(',').flatMap((id) => getShopItem(id) ?? []);
+  return { ...EMPTY_EQUIPMENT, ...Object.fromEntries(items.map(({ slot, id }) => [slot, id])) };
+}
+
 /** The character who builds or uses the furniture, with whatever the scene says. */
-function ProbeUser({ isMan }: { isMan: boolean }) {
+function ProbeUser() {
   const group = useRef<THREE.Group>(null);
   const motion = useRef<MotionState>({ moving: false, speed: 0 });
   const hands = useRef<WorkPose | null>(null);
   const modesty = useWorldStore((state) => state.modesty[PROBE_PLAYER]);
-  const look = useMemo(
-    () => (isMan ? { ...PROBE_LOOK, characterModel: 'remy' as const, hairStyle: 1 } : PROBE_LOOK),
-    [isMan],
-  );
+  const { search } = window.location;
+  const [look, equipment] = useMemo(() => {
+    const asked = new URLSearchParams(search);
+    const man = { characterModel: 'remy', hairStyle: 1 } as const;
+    const skinTone = Number(asked.get('skin') ?? PROBE_LOOK.skinTone);
+    const own = asked.get('who') === 'remy' ? man : {};
+    return [{ ...PROBE_LOOK, ...own, skinTone }, wornInProbe(asked)];
+  }, [search]);
   useFrame(() => {
     const performance = probePerformance();
     hands.current = performance?.work ?? null;
@@ -250,6 +268,8 @@ function ProbeUser({ isMan }: { isMan: boolean }) {
     <group ref={group}>
       <CharacterModel
         appearance={look}
+        equipment={equipment}
+        lod={search.includes('lod=low') ? 'low' : 'full'}
         motion={motion}
         work={hands}
         modesty={modesty}
@@ -259,13 +279,17 @@ function ProbeUser({ isMan }: { isMan: boolean }) {
   );
 }
 
-/** Metres from the camera of `follow=` to the character, and what it leaves out in front of it. */
+/**
+ * Metres from the camera of `follow=` to the character, and how many of them before it are in the
+ * picture.
+ */
 const FOLLOW_DISTANCE = 6;
-const FOLLOW_NEAR = 5.1;
+const FOLLOW_CLEAR = 0.9;
 
 /** Looks at whoever uses the furniture: see `follow=` at the top of the file. */
 function FollowCamera({ view }: { view: string }) {
-  const [side = 0, up = 30] = view.split(',').map((degrees) => THREE.MathUtils.degToRad(+degrees));
+  const [left = 0, above = 30, clear = FOLLOW_CLEAR] = view.split(',').map(Number);
+  const [side, up] = [left, above].map(THREE.MathUtils.degToRad) as [number, number];
   useFrame(({ camera }) => {
     const performance = probePerformance();
     if (!performance || !(camera instanceof THREE.OrthographicCamera)) return;
@@ -274,7 +298,7 @@ function FollowCamera({ view }: { view: string }) {
       .setFromSphericalCoords(FOLLOW_DISTANCE, Math.PI / 2 - up, heading + side)
       .add(new THREE.Vector3(position.x, 1.05, position.z));
     camera.lookAt(position.x, 1.05, position.z);
-    camera.near = FOLLOW_NEAR;
+    camera.near = FOLLOW_DISTANCE - clear;
     camera.updateProjectionMatrix();
   });
   return null;
@@ -313,7 +337,11 @@ function HomeProbe({ map }: { map: 'street' | 'house' }) {
         shadows={config.shadowType === 'hard' ? 'basic' : 'percentage'}
         dpr={[1, config.dprCap]}
         camera={{ position: [cx + 23, 27, cz + 23], zoom, near: 0.1, far: 200 }}
-        gl={{ antialias: true, preserveDrawingBuffer: true }}
+        gl={
+          params.get('renderer') === 'webgpu'
+            ? createProbeWebGPURenderer
+            : { antialias: true, preserveDrawingBuffer: true }
+        }
         onCreated={({ camera }) => camera.lookAt(cx, 0.4, cz)}
       >
         <color attach="background" args={['#cfe6f3']} />
@@ -321,7 +349,7 @@ function HomeProbe({ map }: { map: 'street' | 'house' }) {
         {map === 'house' ? <HouseSet /> : <StreetSet />}
         {uses || builds ? (
           <Suspense fallback={null}>
-            <ProbeUser isMan={params.get('who') === 'remy'} />
+            <ProbeUser />
           </Suspense>
         ) : null}
         {follow ? <FollowCamera view={follow} /> : null}

@@ -38,7 +38,8 @@ import {
   type WornGeometry,
 } from './wornLoader';
 import wornAssets from './wornAssets.json';
-import { resolveWornLooks, type WornLook } from './wornLooks';
+import { MODESTY } from '../scene/modesty/modesty';
+import { bareParts, resolveWornLooks, type WornLook } from './wornLooks';
 import { createWornMaterial } from './wornMaterials';
 import { WornOutfit } from './wornOutfit';
 import { cutAtHeight, legCut, readShape } from './wornShape';
@@ -344,4 +345,33 @@ describe.each(['male', 'female'] as const)('the %s body', (sex) => {
     expect(triangles(rig.reference.geometry)).toBeLessThan(whole);
     barefoot.dispose();
   });
+
+  // What is drawn has the last word: the wardrobe hides the default garment of each part that is
+  // `covered`.
+  it.each([true, false])(
+    'agrees with the veil on what is bare, dress loaded: %s',
+    async (isLoaded) => {
+      const { scene, rig } = await loadBody(sex);
+      const body = appearance(sex === 'male' ? 'remy' : 'kate');
+      const looks = SHOP_ITEMS.filter((item) => item.onePiece)
+        .map((item) => resolveWornLooks(body, { ...EMPTY_EQUIPMENT, top: item.id }))
+        .map((all) => all.filter((look) => look.slot === 'top'))
+        .find((all) => all.length > 0)!;
+      if (isLoaded) await loadWorn(looks[0]!.asset, sex);
+      for (const { bare } of Object.values(MODESTY)) {
+        const outfit = new WornOutfit({
+          scene,
+          rig,
+          appearance: body,
+          looks,
+          castShadow: true,
+          bare,
+        });
+        const drawn = new Set(outfit.shown.flatMap((look) => look.covers));
+        const uncovered = [...outfit.covered].filter((part) => !drawn.has(part));
+        expect(new Set(uncovered)).toEqual(bareParts(looks, bare, () => isLoaded));
+        outfit.dispose();
+      }
+    },
+  );
 });
