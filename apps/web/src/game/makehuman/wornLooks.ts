@@ -62,3 +62,28 @@ export function resolveWornLooks(appearance: AvatarAppearance, equipment: Equipm
 function fits(asset: string, sex: BodySex): boolean {
   return getWornAsset(asset)?.bodies.includes(sex) ?? false;
 }
+
+/** Slots that have no part of their own and come off with the top. */
+const WITH_TOP: ReadonlySet<WornLookSlot> = new Set(['neck', 'head', 'face', 'bag']);
+
+/** Whether an item is off. A one-piece comes off with the top, and stays on without its trousers. */
+export function isOff({ slot, covers }: WornLook, off: ReadonlySet<BodyPart>): boolean {
+  if (WITH_TOP.has(slot) || covers.includes('top')) return off.has('top');
+  return covers.some((part) => off.has(part));
+}
+
+/**
+ * The parts of the body with nothing over them, not even the default garment, when those of `off` are taken off
+ * (TASK-094). What has not loaded covers nothing. The clothes and the veil both go by it, so they agree.
+ */
+export function bareParts(
+  looks: readonly WornLook[],
+  off: ReadonlySet<BodyPart>,
+  isLoaded: (look: WornLook) => boolean,
+): ReadonlySet<BodyPart> {
+  const parts = new Set(off);
+  for (const look of looks) if (isOff(look, off)) for (const part of look.covers) parts.add(part);
+  for (const look of looks)
+    if (!isOff(look, off) && isLoaded(look)) for (const part of look.covers) parts.delete(part);
+  return parts;
+}

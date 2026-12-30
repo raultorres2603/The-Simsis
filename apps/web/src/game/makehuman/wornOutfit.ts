@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { coveredBody, decodeVertexBits, disposeSharedGeometry, unionBits } from './bodyCoverage';
 import { bodySex } from './wornCatalog';
 import { getWorn } from './wornLoader';
-import type { BodyPart, WornLook } from './wornLooks';
+import { bareParts, isOff, type BodyPart, type WornLook } from './wornLooks';
 import { createWornMaterial, type WornKind } from './wornMaterials';
 import type { AvatarAppearance } from '@the-simsis/game-types';
 import { hairInHood, hairUnderHat, waistUnderTop } from './innerLayer';
@@ -31,15 +31,6 @@ export interface WornOutfitInput {
   readonly castShadow: boolean;
   /** Parts of the body with nothing on, not even the default garment (TASK-091). */
   readonly bare?: ReadonlySet<BodyPart>;
-}
-
-/** Slots that have no part of their own and come off with the top. */
-const WITH_TOP: ReadonlySet<WornLook['slot']> = new Set(['neck', 'head', 'face', 'bag']);
-
-/** Whether an item is off. A one-piece comes off with the top, and stays on without its trousers. */
-function isOff({ slot, covers }: WornLook, bare: ReadonlySet<BodyPart>): boolean {
-  if (WITH_TOP.has(slot) || covers.includes('top')) return bare.has('top');
-  return covers.some((part) => bare.has(part));
 }
 
 /**
@@ -133,10 +124,8 @@ export class WornOutfit {
     }
 
     // Nothing takes the place of what is off: neither do the default garments.
-    for (const part of bare) covered.add(part);
-    for (const look of input.looks) {
-      if (isOff(look, bare)) for (const part of look.covers) covered.add(part);
-    }
+    const isLoaded = (look: WornLook): boolean => getWorn(look.asset, sex) !== null;
+    for (const part of bareParts(input.looks, bare, isLoaded)) covered.add(part);
     // What is left of the default outfit covers its own skin.
     const defaults = scene.userData.hidden as Record<string, string> | undefined;
     for (const part of ['top', 'bottom', 'shoes'] as const) {

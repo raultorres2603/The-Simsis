@@ -249,7 +249,7 @@ The client renderer is split into a scene shell, a settings layer, and a charact
 | `scene/home/activity/*`            | Furniture that opens, food, and where the body and hands are at each moment of it.                                                                         |
 | `world/bathroom.ts`                | Toilets, showers and bathtubs (TASK-091): what is asked for, the visits the room tells of, the way out and the closed door.                                |
 | `scene/home/bathroom/*`            | The body, the clothes and the water of a visit. `visitTimeline.ts` is pure and says where the body is and what is on.                                      |
-| `scene/modesty/*`                  | What a character has off, and the mosaic over it.                                                                                                          |
+| `scene/modesty/*`                  | What a character has off, and the veil over it.                                                                                                            |
 | `ui/hud/ActionMenu.tsx`            | Radial DOM menu, icons, tooltips, focus, and dismissal.                                                                                                    |
 | `loaders/assetManifest.ts`         | Asset paths, attribution, clip roles, and the closed `characterModel` → fixed-path map.                                                                    |
 

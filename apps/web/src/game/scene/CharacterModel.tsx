@@ -41,7 +41,8 @@ import {
   type CharacterLook,
 } from '../makehuman/useCharacterLook';
 import { bodySex } from '../makehuman/wornCatalog';
-import type { WornLook } from '../makehuman/wornLooks';
+import { getWorn } from '../makehuman/wornLoader';
+import { bareParts, resolveWornLooks, type WornLook } from '../makehuman/wornLooks';
 import { useCharacterWardrobe, useWardrobeMotion } from '../wardrobe/useCharacterWardrobe';
 import {
   ActionClipLoader,
@@ -288,10 +289,10 @@ function useVeil({ source, scene, look, modesty }: VeilInput): void {
   }, [isNeeded, scene, skinTone, source]);
   useLayoutEffect(() => {
     if (!modesty) return;
-    const hasOnePiece = look.fitted.some(
-      ({ covers }) => covers.includes('top') && covers.includes('bottom'),
-    );
-    veil.current?.show(veiledZones(modesty, bodySex(characterModel), hasOnePiece));
+    const sex = bodySex(characterModel);
+    const isLoaded = ({ asset }: WornLook) => getWorn(asset, sex) !== null;
+    const bare = bareParts(look.fitted, modesty.bare, isLoaded);
+    veil.current?.show(veiledZones(bare, modesty.isFlyOpen, sex));
     // A new veil shows nothing yet.
   }, [characterModel, look, modesty, scene, skinTone, source]);
 }
@@ -1062,11 +1063,12 @@ function CharacterSilhouette({
   modesty: Modesty | undefined;
   scale?: number;
 }) {
-  const bare = bareOf(modesty);
-  const trunkBands = [
-    ...(bare.has('bottom') ? [TRUNK_PELVIS] : []),
-    ...(bodySex(appearance.characterModel) === 'female' ? [TRUNK_CHEST] : []),
-  ];
+  const off = bareOf(modesty);
+  const bare = useMemo(
+    () => bareParts(resolveWornLooks(appearance, equipment), off, () => true),
+    [appearance, equipment, off],
+  );
+  const isWoman = bodySex(appearance.characterModel) === 'female';
   const colors = useMemo(() => {
     const base = resolveCharacterTint(appearance);
     const worn = resolveCosmeticColors(appearance, equipment);
@@ -1094,7 +1096,7 @@ function CharacterSilhouette({
         <SilhouetteCloth
           color={colors.top}
           skin={bare.has('top') ? colors.skin : null}
-          bands={trunkBands}
+          bands={isWoman ? [TRUNK_PELVIS, TRUNK_CHEST] : [TRUNK_PELVIS]}
         />
       </mesh>
       <mesh castShadow position={[0, 1.55, 0]}>

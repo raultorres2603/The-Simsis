@@ -24,20 +24,16 @@ export const MODESTY = {
   naked: without('shoes', 'top', 'bottom'),
 } as const satisfies Record<string, Modesty>;
 
-/**
- * What the veil covers (TASK-094). It follows from what is off, so nothing can be bare without it. `hasOnePiece`:
- * a dress or a suit comes off whole with the top, and stays on without it.
- */
+/** What the veil covers (TASK-094), from the parts with nothing over them (`bareParts`). */
 export function veiledZones(
-  { bare, isFlyOpen }: Modesty,
+  bare: ReadonlySet<BodyPart>,
+  isFlyOpen: boolean,
   sex: BodySex,
-  hasOnePiece: boolean,
 ): readonly IntimateZone[] {
-  const isTopless = bare.has('top');
   const zones: IntimateZone[] = [];
-  if (hasOnePiece ? isTopless : bare.has('bottom')) zones.push('pelvis');
+  if (bare.has('bottom')) zones.push('pelvis');
   else if (isFlyOpen) zones.push('groin');
-  if (isTopless && sex === 'female') zones.push('chest');
+  if (bare.has('top') && sex === 'female') zones.push('chest');
   return zones;
 }
 

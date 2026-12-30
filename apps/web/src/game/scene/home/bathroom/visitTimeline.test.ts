@@ -7,6 +7,7 @@ import {
 } from '@the-simsis/game-config';
 import type { BathroomAct } from '@the-simsis/game-types';
 import { describe, expect, it } from 'vitest';
+import { bareParts, type BodyPart, type WornLook } from '../../../makehuman/wornLooks';
 import { MODESTY, veiledZones, type IntimateZone, type Modesty } from '../../modesty/modesty';
 import { modestyAt, secondsAt, visitMoment } from './visitTimeline';
 
@@ -54,36 +55,51 @@ describe('what is on (TASK-091)', () => {
     expect(modestyAt(plan, plan.seconds)).toBe(MODESTY.dressed);
   });
 
+  const PARTS = ['top', 'bottom', 'shoes'] as const;
+  const piece = (...covers: BodyPart[]): WornLook => ({ slot: covers[0]!, asset: 'any', covers });
+  const WARDROBES: Readonly<Record<string, readonly WornLook[]>> = {
+    default: [],
+    separate: PARTS.map((part) => piece(part)),
+    dress: [piece('top', 'bottom'), piece('shoes')],
+  };
+  const WEARERS = (['male', 'female'] as const).flatMap((sex) =>
+    Object.values(WARDROBES).flatMap((looks) =>
+      [true, false].map((isLoaded) => ({ sex, looks, isLoaded })),
+    ),
+  );
+  type Wearer = (typeof WEARERS)[number];
+
+  const zonesOf = ({ bare, isFlyOpen }: Modesty, { sex, looks, isLoaded }: Wearer) =>
+    veiledZones(
+      bareParts(looks, bare, () => isLoaded),
+      isFlyOpen,
+      sex,
+    );
+
   // Written apart from `veiledZones` on purpose: this is the rule, and that is how it is kept.
-  const bareZones = ({ bare, isFlyOpen }: Modesty, wears: Wears): IntimateZone[] => {
-    // As `isOff` of `wornOutfit.ts` has it: a one-piece goes with the top and only with it.
-    const isPelvisBare = bare.has(wears.isDress ? 'top' : 'bottom');
+  const bareZones = ({ bare, isFlyOpen }: Modesty, { sex, looks, isLoaded }: Wearer) => {
+    const isDress = looks[0]?.covers.length === 2;
+    // A one-piece goes with the top, and stays over the hips without the trousers if it is there at all.
+    const isPelvisBare = isDress
+      ? bare.has('top') || (bare.has('bottom') && !isLoaded)
+      : bare.has('bottom');
     const zones: IntimateZone[] = isPelvisBare ? ['pelvis'] : [];
     if (isFlyOpen && !isPelvisBare) zones.push('groin');
-    if (wears.sex === 'female' && bare.has('top')) zones.push('chest');
+    if (sex === 'female' && bare.has('top')) zones.push('chest');
     return zones;
   };
-
-  interface Wears {
-    readonly sex: 'male' | 'female';
-    readonly isDress: boolean;
-  }
-
-  const WEARERS: readonly Wears[] = (['male', 'female'] as const).flatMap((sex) =>
-    [false, true].map((isDress) => ({ sex, isDress })),
-  );
 
   it.each(ACTS)('%s: no intimate zone is ever bare without the veil, for each character', (act) => {
     const plan = planOf(act);
     const veiled = new Set<string>();
-    for (const wears of WEARERS) {
+    for (const wearer of WEARERS) {
       for (let seconds = 0; seconds < plan.seconds; seconds += STEP) {
         const now = modestyAt(plan, seconds);
-        const zones = veiledZones(now, wears.sex, wears.isDress);
-        expect(zones, `${wears.sex} ${seconds}`).toEqual(
-          expect.arrayContaining(bareZones(now, wears)),
+        const zones = zonesOf(now, wearer);
+        expect(zones, `${wearer.sex} ${seconds}`).toEqual(
+          expect.arrayContaining(bareZones(now, wearer)),
         );
-        for (const zone of zones) veiled.add(`${wears.sex} ${zone}`);
+        for (const zone of zones) veiled.add(`${wearer.sex} ${zone}`);
       }
     }
     expect([...veiled].some((zone) => /pelvis|groin/.test(zone))).toBe(true);
@@ -92,9 +108,9 @@ describe('what is on (TASK-091)', () => {
   });
 
   it('has nothing veiled while everything is on', () => {
-    for (const { sex, isDress } of WEARERS) {
-      expect(veiledZones(MODESTY.dressed, sex, isDress)).toEqual([]);
-      expect(veiledZones(MODESTY.barefoot, sex, isDress)).toEqual([]);
+    for (const wearer of WEARERS) {
+      expect(zonesOf(MODESTY.dressed, wearer)).toEqual([]);
+      expect(zonesOf(MODESTY.barefoot, wearer)).toEqual([]);
     }
   });
 

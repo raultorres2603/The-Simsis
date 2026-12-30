@@ -1814,19 +1814,35 @@ Measurements are in the [evidence](../reviews/TASK-087/evidence.md).
 - `planBathroom`, shared with the room, says what is done, where and when; `visitTimeline.ts` turns seconds into where the body is and what is on; and
   `BathroomStage` puts the lid, the clothes, the water and the hands where they are. Nothing is stored between frames. There is one stage for
   each visit, of this window or of another one.
-- **The mosaic** (`modesty/`) draws nothing twice and reads nothing back. The trunk and the thighs are capsules between the joints of the
-  skeleton, and each frame `mosaicCells.ts` finds which squares of a fixed grid that faces the camera they touch and how near. `Mosaic` writes one
-  quad for each into a geometry that is kept, 640 at most: one draw call with a standard material. So it is the same on every tier and
-  renderer, and a wall or the edge of the bathtub hides it as it hides the body. Under it, the skin of the characters has painted underwear.
+- **The mosaic** (`modesty/`) is a veil since TASK-094; see [below](#task-094-the-veil).
 - What is off is a set of parts (`MODESTY`). `WornOutfit` leaves out those garments, the default ones too, and gives the skin back. Their files
   stay loaded, so dressing takes no request. It is built again four times in each direction.
 - `workLayer.ts` can also sit the body on something, from a toilet to the bottom of a bathtub, put the feet together and move each foot on its own. The feet
   are then its own and `footPlanting` lets go of them.
-- The simple figure of the lowest graphics has the squares as a texture of 12 × 12 pixels.
+- The simple figure of the lowest graphics has the same zones as bands of a small texture (`capsulePicture`).
 - Only a toilet in use is taken out of the merged furniture, because of its lid.
 - To look at one moment without an account: `?mallProbe=1&map=house&visit=shower&at=20&cx=-4&cz=-2&zoom=260`. The top of `MallProbe.tsx` has every option.
 
 Measurements are in the [evidence](../reviews/TASK-091/evidence.md).
+
+## TASK-094 the veil
+
+- `veiledZones` works out which zones are covered (pelvis, groin, chest) from what is off, the character and whether a one-piece is worn. Nothing says it
+  apart, so no garment can come off without it.
+- `buildVeil` copies the skin of a zone, fills its hollows, moves it outwards and gives it the bones of the body: it is posed by the GPU as the
+  skin is, and nothing is worked out each frame. The opacity of each point fades to nothing at the edge.
+- It is four layers in one geometry and one draw call, from the skin outwards and in that order. What is behind loses its outline little by little, which
+  looks like a blur with no second drawing of the scene. The first layer has the exact weights of the skin, so it never lets it through; the others
+  have them smoothed, so a joint bends in a curve.
+- **Order.** The veil is transparent, writes depth and has `renderOrder` -1: it is drawn after the opaque scene, which hides it, and before the glass, the water, the
+  steam and the foam. Writing depth also keeps the ambient occlusion from drawing the hollows of the body over it.
+- Its normals are mostly those of a cylinder, so the light does not tell the shape of what is below.
+- It exists only during a visit. The body file is read whole, because the drawn body has no skin under the clothes.
+- The underwear painted on the skin (`packSkin` in `scripts/makehuman/pack.mjs`) stays under it. If its bands change, change those of `veilDensity`; a test
+  compares the two.
+- To look at it: `?mallProbe=1&map=house&visit=shower&who=kate&at=26&follow=0,12,.45`, with `renderer=webgpu`, `skin=`, `wear=` or `lod=low`.
+
+Measurements are in the [evidence](../reviews/TASK-094/evidence.md).
 
 ## TASK-082 workers, boxes and the front door
 

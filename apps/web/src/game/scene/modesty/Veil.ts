@@ -3,7 +3,7 @@ import { analyzeBodyRig, type BodyRig } from '../../wardrobe/bodyRig';
 import { skinTint } from '../characterTint';
 import { applySkinSurface } from '../subsurface';
 import type { IntimateZone } from './modesty';
-import { buildVeil } from './veilGeometry';
+import { veilOf } from './veilGeometry';
 import { veilPicture } from './veilPicture';
 
 /**
@@ -52,7 +52,7 @@ export class Veil {
   private add(zone: IntimateZone): void {
     const { rig, body } = this;
     if (!rig || !(body instanceof THREE.SkinnedMesh)) return;
-    const mesh = new THREE.SkinnedMesh(buildVeil(rig, zone), this.material);
+    const mesh = new THREE.SkinnedMesh(veilOf(rig, zone), this.material);
     mesh.name = `veil-${zone}`;
     // Neither the tint nor the clothes of the character touch it.
     mesh.userData.wardrobe = true;
@@ -65,10 +65,7 @@ export class Veil {
   }
 
   dispose(): void {
-    for (const mesh of this.meshes.values()) {
-      mesh.removeFromParent();
-      mesh.geometry.dispose();
-    }
+    for (const mesh of this.meshes.values()) mesh.removeFromParent();
     this.material.dispose();
   }
 }

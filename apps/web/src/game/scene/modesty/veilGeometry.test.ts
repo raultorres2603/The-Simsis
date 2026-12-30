@@ -83,41 +83,45 @@ describe('the veil over the body (TASK-094)', () => {
     }
   });
 
-  it.each(ZONES)('leaves the rest in sight, with no hard edge: %s, %s', (sex, zone) => {
-    const { rig } = bodies.get(sex)!;
-    const veil = buildVeil(rig, zone);
-    veil.computeBoundingBox();
-    const { min, max } = veil.boundingBox!;
-    if (zone === 'pelvis') {
-      expect(min.y).toBeGreaterThan(jointOf(rig, 'LeftLeg').y);
-      expect(max.y).toBeLessThan(jointOf(rig, 'Spine2').y);
-    } else {
-      expect(max.y).toBeLessThan(jointOf(rig, 'Neck').y);
-      expect(min.y).toBeGreaterThan(jointOf(rig, 'Hips').y);
-    }
-    // Neither the hands nor the forearms.
-    const hands = Math.abs(jointOf(rig, 'LeftForeArm').x);
-    expect(Math.max(-min.x, max.x)).toBeLessThan(hands);
-    // An edge that belongs to one triangle is the border.
-    const index = [...veil.getIndex()!.array];
-    const sides = new Map<string, number>();
-    const eachSide = (use: (a: number, b: number, key: string) => void) => {
-      for (let corner = 0; corner < index.length; corner += 3)
-        for (const [from, to] of [
-          [0, 1],
-          [1, 2],
-          [2, 0],
-        ] as const) {
-          const [a, b] = [index[corner + from]!, index[corner + to]!];
-          use(a, b, a < b ? `${a}:${b}` : `${b}:${a}`);
-        }
-    };
-    eachSide((_a, _b, key) => sides.set(key, (sides.get(key) ?? 0) + 1));
-    const colour = veil.getAttribute('color');
-    eachSide((a, b, key) => {
-      if (sides.get(key) === 1) expect(Math.max(colour.getW(a), colour.getW(b))).toBeLessThan(0.05);
-    });
-  });
+  it.each([...ZONES, ['male', 'groin'] as const])(
+    'leaves the rest in sight, with no hard edge: %s, %s',
+    (sex, zone) => {
+      const { rig } = bodies.get(sex)!;
+      const veil = buildVeil(rig, zone);
+      veil.computeBoundingBox();
+      const { min, max } = veil.boundingBox!;
+      if (zone !== 'chest') {
+        expect(min.y).toBeGreaterThan(jointOf(rig, 'LeftLeg').y);
+        expect(max.y).toBeLessThan(jointOf(rig, 'Spine2').y);
+      } else {
+        expect(max.y).toBeLessThan(jointOf(rig, 'Neck').y);
+        expect(min.y).toBeGreaterThan(jointOf(rig, 'Hips').y);
+      }
+      // Neither the hands nor the forearms.
+      const hands = Math.abs(jointOf(rig, 'LeftForeArm').x);
+      expect(Math.max(-min.x, max.x)).toBeLessThan(hands);
+      // An edge that belongs to one triangle is the border.
+      const index = [...veil.getIndex()!.array];
+      const sides = new Map<string, number>();
+      const eachSide = (visit: (a: number, b: number, key: string) => void) => {
+        for (let corner = 0; corner < index.length; corner += 3)
+          for (const [from, to] of [
+            [0, 1],
+            [1, 2],
+            [2, 0],
+          ] as const) {
+            const [a, b] = [index[corner + from]!, index[corner + to]!];
+            visit(a, b, a < b ? `${a}:${b}` : `${b}:${a}`);
+          }
+      };
+      eachSide((_a, _b, key) => sides.set(key, (sides.get(key) ?? 0) + 1));
+      const colour = veil.getAttribute('color');
+      eachSide((a, b, key) => {
+        if (sides.get(key) === 1)
+          expect(Math.max(colour.getW(a), colour.getW(b))).toBeLessThan(0.05);
+      });
+    },
+  );
 
   const POSES = {
     standing: { hips: 0, knees: 0, trunk: 0 },

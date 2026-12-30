@@ -23,7 +23,14 @@ export const VEIL_LAYERS = [
   { lift: 2.8, opacity: 0.17 },
 ] as const;
 /** The one of the groin is outside the trousers, and what the hands do there is inside it. */
-const GROIN = { from: 2.5, spread: 3.2, below: 11, halfWidth: 15, halfHeight: 15 } as const;
+const GROIN = {
+  from: 2.5,
+  spread: 3.2,
+  below: 11,
+  halfWidth: 15,
+  halfHeight: 15,
+  fromSide: 4,
+} as const;
 /** Side of its picture over the body, so that a patch of it is 3. */
 const PICTURE_SIDE = 3 * VEIL_PATCHES;
 
@@ -57,12 +64,11 @@ function veilDensity(rig: BodyRig, zone: IntimateZone): VeilDensity {
     }
     case 'groin':
       return ({ x, y, z }) => {
-        if (z < hips.z) return 0;
         const away = Math.hypot(
           x / GROIN.halfWidth,
           (y - (leg.y - GROIN.below)) / GROIN.halfHeight,
         );
-        return 1 - smoothstep(away, 0.35, 1);
+        return (1 - smoothstep(away, 0.35, 1)) * smoothstep(z - hips.z, 0, GROIN.fromSide);
       };
   }
 }
@@ -178,7 +184,17 @@ function filled({ at, density }: Points, around: Around, away: readonly THREE.Ve
   return now;
 }
 
-/** The one who calls frees it. */
+const made = new WeakMap<THREE.BufferGeometry, Map<IntimateZone, THREE.BufferGeometry>>();
+
+/** One for each body and zone, for all who have that body. It goes with the file of the body. */
+export function veilOf(rig: BodyRig, zone: IntimateZone): THREE.BufferGeometry {
+  const zones = made.get(rig.reference.geometry) ?? new Map<IntimateZone, THREE.BufferGeometry>();
+  made.set(rig.reference.geometry, zones);
+  const veil = zones.get(zone) ?? buildVeil(rig, zone);
+  zones.set(zone, veil);
+  return veil;
+}
+
 export function buildVeil(rig: BodyRig, zone: IntimateZone): THREE.BufferGeometry {
   const points = withoutUnused(pointsOf(rig, zone));
   const around = neighbours(points);

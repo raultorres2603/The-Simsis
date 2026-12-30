@@ -485,7 +485,8 @@ Right-click a toilet, a shower or a bathtub, or use the buttons of the Home pane
 - **The shower and the bathtub.** Your character takes the shoes, the top and the trousers off and leaves them tidy: hanging from a coat stand
   if there is one in the bathroom, or else on a table, on the lid of the toilet, on the laundry basket or, with nothing better, on the floor. After washing they
   come out and dress again. A bathtub, 599 € in the editor, fills while they undress.
-- **The mosaic.** Squares of skin colour cover the body all the time it has no clothes on, for you and for everybody who sees you.
+- **The mosaic.** A soft, translucent patch of skin colour covers what is intimate all the time it has no clothes on: the hips of both characters and the
+  chest of the woman. It goes with the body, and everybody who sees you sees the same.
 - **The bathroom is yours meanwhile.** Whoever is inside walks out by themselves, and cannot help it; then the door closes, and nobody comes in until you
   are dressed. If you do not want to wait for them, press **Cancel**. The toilet does not close the door.
 - **Without a door there is no closing it.** In a flat with the shower in the same room as the front door, everybody goes on walking about. A public bathroom with
