@@ -37,21 +37,35 @@ function buildShower(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
 }
 
 /** The lid is at the height of a chair. The bowl is round, `ahead` of the middle of the piece. */
-export const TOILET = { seat: 0.43, lid: 0.455, ahead: 0.1, water: 0.2, button: 0.812 } as const;
+export const TOILET = {
+  seat: 0.43,
+  lid: 0.455,
+  ahead: 0.1,
+  water: 0.2,
+  button: 0.812,
+  tankFromBack: 0.095,
+} as const;
 
-const TOILET_LID: LeafMotion = {
+export const TOILET_LID = {
   id: 'lid',
   hinge: [0, TOILET.lid, -0.11],
   motion: { axis: 'x', angle: -1.66 },
   handle: [0, TOILET.lid + 0.01, 0.29],
-};
+} as const satisfies LeafMotion;
 
 function buildToilet(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
   const width = halfX * 2;
   const bowl = width / 2 - 0.02;
   const sides = builder.level === 'low' ? 14 : 32;
   const { seat, lid, ahead: z, water, button } = TOILET;
-  builder.box('ceramic', width - 0.06, 0.4, 0.17, { y: 0.6, z: -halfZ + 0.095 }, 0.03);
+  builder.box(
+    'ceramic',
+    width - 0.06,
+    0.4,
+    0.17,
+    { y: 0.6, z: -halfZ + TOILET.tankFromBack },
+    0.03,
+  );
   builder.hollow(
     () => {
       builder.box('ceramic', width - 0.16, 0.38, 0.34, { y: 0.19, z: -0.06 }, 0.06);
@@ -82,7 +96,10 @@ function buildToilet(builder: PartBuilder, { halfX, halfZ }: Footprint): void {
     builder.cylinder('ceramic', bowl, bowl, 0.022, { y: lid, z }, sides);
     builder.box('ceramic', width * 0.6, 0.026, 0.07, { y: lid, z: -0.09 }, 0.008);
   });
-  builder.cylinder('chrome', 0.025, 0.025, 0.012, { y: button - 0.006, z: -halfZ + 0.095 });
+  builder.cylinder('chrome', 0.025, 0.025, 0.012, {
+    y: button - 0.006,
+    z: -halfZ + TOILET.tankFromBack,
+  });
   if (builder.level === 'low') return;
   const roll = { x: halfX + 0.08, y: 0.66, z: -halfZ + 0.07, rz: Math.PI / 2 };
   builder.cylinder('ceramic', 0.05, 0.05, 0.1, roll, 14);

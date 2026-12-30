@@ -11,6 +11,7 @@ import type { DetailLevel } from '../../../settings/GraphicsConfig';
 import { finishBathroom, type BathroomView } from '../../../world/bathroom';
 import { resolveCharacterTint } from '../../characterTint';
 import type { Modesty } from '../../modesty/modesty';
+import { MOVE_FIRST } from '../../motion/characterMotion';
 import { playerHands } from '../../playerHands';
 import { deliveryClock } from '../delivery/deliveryClock';
 import type { HomeKit } from '../HomeFurniture';
@@ -105,7 +106,8 @@ function Visit({ playerId, view, startedAt, isSelf, palette, detail }: VisitProp
     if (!isSelf || isTold.current || seconds < plan.seconds) return;
     isTold.current = true;
     finishBathroom();
-  });
+    // Publish contacts and fixture motion before either avatar consumes the pose.
+  }, MOVE_FIRST - 1);
 
   return <group ref={holder} />;
 }

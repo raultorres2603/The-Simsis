@@ -1844,6 +1844,15 @@ Measurements are in the [evidence](../reviews/TASK-091/evidence.md).
 
 Measurements are in the [evidence](../reviews/TASK-094/evidence.md).
 
+## TASK-095 shower and toilet animation
+
+- `showerMotion.ts` interpolates authored hand and body targets; `bathroomTurn.ts` staggers the foot targets during each pivot. Both sample the existing visit clock.
+- `BathroomStage` updates articulated fixtures before solving the hands. `ShowerWater` clips spray against head and shoulder proxies and reuses an instanced splash batch. A separate bounded instanced foam batch follows the lather and rinse beats.
+- A visible remote participant uses the full rig during a shower or toilet visit even on Low, so fixture contact can be animated. Idle and bathtub LOD policy is unchanged. The modesty layer and clothing thresholds did not change.
+- The house probe accepts `follow=60,18,.5,fixed` for a camera that tracks translation without orbiting as the character turns. Omit `at` to play the visit from the start.
+
+See the [audit and verification](../reviews/TASK-095/evidence.md).
+
 ## TASK-082 workers, boxes and the front door
 
 - `deliveryPlan` (shared with the room) says who does what and when; `jobTimeline.ts` turns the seconds since the door was opened

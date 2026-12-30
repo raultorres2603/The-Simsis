@@ -481,10 +481,10 @@ Exact numbers live in [`recipes.ts`](../../packages/game-config/src/recipes.ts),
 Right-click a toilet, a shower or a bathtub, or use the buttons of the Home panel.
 
 - **The toilet** is for one thing or the other, and you do not choose: one time in three your character poos. Men pee standing up; women, and
-  everybody who poos, sit down. The lid, the trousers and the flush are part of it.
+  everybody who poos, sit down. The character lifts the lid, steps around before sitting, and reaches for the flush and lid before leaving.
 - **The shower and the bathtub.** Your character takes the shoes, the top and the trousers off and leaves them tidy: hanging from a coat stand
   if there is one in the bathroom, or else on a table, on the lid of the toilet, on the laundry basket or, with nothing better, on the floor. After washing they
-  come out and dress again. A bathtub, 599 € in the editor, fills while they undress.
+  come out and dress again. In the shower they get wet, work up a lather and rinse it off. A bathtub, 599 € in the editor, fills while they undress.
 - **The mosaic.** A soft, translucent patch of skin colour covers what is intimate all the time it has no clothes on: the hips of both characters and the
   chest of the woman. It goes with the body, and everybody who sees you sees the same.
 - **The bathroom is yours meanwhile.** Whoever is inside walks out by themselves, and cannot help it; then the door closes, and nobody comes in until you

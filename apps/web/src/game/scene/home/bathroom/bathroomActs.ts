@@ -8,6 +8,8 @@ import { BATHTUB, SHOWER, TOILET } from '../bathroomFixtures';
 import { ramp } from '../delivery/jobTimeline';
 import type { Garment, LoweredTrousers, Shoes } from './clothes';
 import type { VisitMoment } from './visitTimeline';
+import { pivotFeet } from './bathroomTurn';
+import { showerMotion } from './showerMotion';
 
 /** What the body and the hands do in each step of a visit to the bathroom (TASK-091). */
 
@@ -62,26 +64,35 @@ const during = (t: number, from: number, to: number, soft = 0.08): number =>
 // ---------------------------------------------------------------------------
 
 /** From when to when the hand has the lid; the lid follows the same clock in `BathroomStage`. */
-export const LID = { from: 0.22, to: 0.8 } as const;
+export const LID = { from: 0.41, to: 0.73 } as const;
 
-const liftLid: VisitShow = ({ bench, toilet, t }) => {
-  if (toilet && t > 0.06 && t < 0.62) {
-    bench.touch('right', toilet.handle('lid', new THREE.Vector3()), [0, -0.5, -0.8], 0.5);
-  }
-};
-
-const closeLid: VisitShow = ({ bench, toilet, t }) => {
-  if (toilet && t > 0.1 && t < 0.86) {
-    bench.touch('right', toilet.handle('lid', new THREE.Vector3()), [0, -0.9, 0.3], 0.3);
-  }
+const handleLid: VisitShow = ({ bench, toilet, t }) => {
+  if (!toilet || t >= 0.94) return;
+  const handle = toilet.handle('lid', new THREE.Vector3());
+  bench.stoop(handle, 1);
+  bench.touch('right', handle, [0, -0.65, 0.76], 0.55);
 };
 
 const flush: VisitShow = ({ bench, point, halfZ, t }) => {
-  const press = during(t, 0.4, 0.75, 0.12);
-  if (t < 0.85) {
-    const button = point(0, TOILET.button + 0.05 - press * 0.04, -halfZ + 0.095);
-    bench.touch('right', button, [0, -1, 0.1], 0.25);
-  }
+  if (t >= 0.88) return;
+  const reach = 1 - during(t, 0.34, 0.76, 0.18);
+  const button = point(
+    0,
+    TOILET.button + 0.055 * reach,
+    -halfZ + TOILET.tankFromBack - 0.06 * reach,
+  );
+  // Reach over the bowl without relying on the generic reach solver to cross the tank.
+  const lean = 1.03 * ramp(t, 0, 0.35) * (1 - ramp(t, 0.75, 1));
+  bench.bend(lean, 0.14 * lean);
+  bench.touch('right', button, [0, -1, 0.05], 0.12);
+};
+
+const turnToSit: VisitShow = ({ bench, moment, t }) => {
+  const { step, before } = moment;
+  const [start, end] = [step.way[0], step.way.at(-1)];
+  if (!start || !end) return;
+  bench.choreograph();
+  pivotFeet(bench, { start, end, from: before, to: step.heading, phase: t });
 };
 
 /** Both hands where the trousers open. */
@@ -101,7 +112,7 @@ const standAndPee: VisitShow = ({ bench, clock, t }) => {
   bench.look(bench.onBody(0, 0.7, 0.75));
 };
 
-const TOILET_SIT = { y: TOILET.seat + 0.1, back: 0.42 } as const;
+const TOILET_SIT = { y: TOILET.seat + 0.105, back: 0.42 } as const;
 const onToilet = (share: number): SittingPose => ({ ...TOILET_SIT, share });
 
 /** The hands on the thighs of who sits. */
@@ -121,20 +132,30 @@ function handleTrousers({ bench, props }: VisitScene, height: number, isOff: boo
   bench.put(props.trousers.object, bench.onBody(0, fallen, 0.02));
 }
 
-const trousersDown: VisitShow = (scene) => {
-  const { t } = scene;
-  scene.bench.joinFeet(1);
-  if (t < 0.85) handleTrousers(scene, 1 - ramp(t, 0.18, 0.72), t >= 0.32);
-  else scene.bench.put(scene.props.trousers.object, scene.bench.onBody(0, 0.02, 0.02));
-};
+function toiletTrousers(scene: VisitScene, rising: boolean): void {
+  const { bench, props, t } = scene;
+  const height = rising ? ramp(t, 0.13, 0.62) : 1 - ramp(t, 0.32, 0.91);
+  const hem = 0.02 + 0.79 * height;
+  const grip = Math.max(0.14, hem + 0.105);
+  const release = rising ? ramp(t, 0.69, 1) : 0;
+  bench.joinFeet(1 - release);
+  if ((!rising && t < 0.91) || (rising && t < 0.79)) {
+    bothOnBody(bench, [0.14, grip, 0.07 + 0.03 * (1 - height)], [-1, -0.25, 0.1], 0.56);
+  }
+  if (rising ? t < 0.62 : t >= 0.32) {
+    const cloth = props.trousers.object;
+    cloth.scale.set(1 + 0.38 * height, 1 + 0.12 * height, 1 + 0.35 * height);
+    bench.put(cloth, bench.onBody(0, hem, 0.02));
+  }
+}
 
-const trousersUp: VisitShow = (scene) => {
-  scene.bench.joinFeet(1 - ramp(scene.t, 0.7, 1));
-  handleTrousers(scene, ramp(scene.t, 0.22, 0.75), scene.t < 0.62);
-};
+const trousersDown: VisitShow = (scene) => toiletTrousers(scene, false);
+const trousersUp: VisitShow = (scene) => toiletTrousers(scene, true);
 
 const atAnkles = ({ bench, props }: VisitScene): void => {
+  bench.choreograph();
   bench.joinFeet(1);
+  props.trousers.object.scale.setScalar(1);
   bench.put(props.trousers.object, bench.onBody(0, 0.02, 0.02));
 };
 
@@ -142,8 +163,9 @@ const sitDown: VisitShow = (scene) => {
   const { bench, t } = scene;
   atAnkles(scene);
   // The chest goes ahead while the hips go back.
-  bench.sit(onToilet(ramp(t, 0.08, 0.9)), 0.12 + 0.42 * during(t, 0, 1, 0.45));
-  if (t > 0.35) handsOnThighs(bench, 0.12);
+  const seated = ramp(t, 0.08, 0.81);
+  bench.sit(onToilet(seated), 0.16 * seated + 0.46 * during(t, 0, 0.9, 0.37));
+  if (t > 0.35) handsOnThighs(bench, 0.1);
 };
 
 const relieveSitting: VisitShow = (scene) => {
@@ -179,7 +201,8 @@ const wipe: VisitShow = (scene) => {
 const riseFromToilet: VisitShow = (scene) => {
   const { bench, t } = scene;
   atAnkles(scene);
-  bench.sit(onToilet(1 - ramp(t, 0.12, 0.95)), 0.12 + 0.42 * during(t, 0, 1, 0.45));
+  const seated = 1 - ramp(t, 0.22, 0.95);
+  bench.sit(onToilet(seated), 0.16 * seated + 0.46 * during(t, 0, 1, 0.37));
   if (t < 0.55) handsOnThighs(bench, 0.12);
 };
 
@@ -320,45 +343,6 @@ function stepOver({ bench, moment, t }: VisitScene, isIn: boolean, ground: numbe
   bothOnBody(bench, [0.3 + 0.12 * apart, 0.98 + 0.1 * apart, 0.12], [-0.4, -0.7, 0], 0.15);
 }
 
-const washHair = (bench: Workbench, clock: number): void => {
-  const [round, back] = [Math.sin(clock * 7) * 0.03, Math.cos(clock * 7) * 0.03];
-  bench.bend(0.1);
-  for (const side of SIDES) {
-    const out = outwards(side);
-    const at = bench.onBody(out * 0.1, 1.68 + round * out, 0.03 + back);
-    bench.touch(side, at, [-0.8 * out, -0.6, 0], 0.4);
-  }
-};
-
-const washArms = (bench: Workbench, clock: number): void => {
-  const along = 0.5 + 0.5 * Math.sin(clock * 3.2);
-  const isLeft = Math.sin(clock * 0.8) > 0;
-  const [rubbed, rubs] = isLeft ? (['left', 'right'] as const) : (['right', 'left'] as const);
-  const out = outwards(rubbed);
-  bench.touch(rubbed, bench.onBody(out * 0.2, 1.12, 0.42), [0, 1, 0.2], 0.2);
-  const at = bench.onBody(out * 0.2, 1.36 - along * 0.18, 0.14 + along * 0.22);
-  bench.touch(rubs, at, [out * 0.4, -0.8, 0], 0.35);
-};
-
-const washLegs = (bench: Workbench, clock: number): void => {
-  const along = 0.5 + 0.5 * Math.sin(clock * 3);
-  bothOnBody(bench, [0.12, 0.82 - along * 0.32, 0.17], [0, -0.1, -1], 0.3);
-};
-
-const washFace = (bench: Workbench, clock: number): void => {
-  const rub = Math.sin(clock * 6) * 0.025;
-  bench.bend(-0.1);
-  bothOnBody(bench, [0.05, 1.6 + rub, 0.15], [0, 0.1, -1], 0.2);
-};
-
-const shower: VisitShow = ({ bench, clock, t }) => {
-  if (t < 0.22) washHair(bench, clock);
-  else if (t < 0.44) washArms(bench, clock);
-  else if (t < 0.62) washHair(bench, clock);
-  else if (t < 0.8) washLegs(bench, clock);
-  else if (t < 0.97) washFace(bench, clock);
-};
-
 /** Lying in the bathtub: low, with the back on its slope and the legs along it. */
 const BATH_SIT = { y: 0.13, back: 0.62 } as const;
 const BATH_LEAN = -0.66;
@@ -410,24 +394,25 @@ const turnTap: VisitShow = ({ bench, point, halfZ, toilet, t }) => {
     ? point(tap.x - 0.12, tap.y, tap.z)
     : point(0.08, SHOWER.tap.y, -halfZ + SHOWER.tap.z);
   const twist = Math.sin(during(t, 0.35, 0.75, 0.2) * Math.PI) * 0.02;
-  at.y += twist;
+  if (isBath) at.y += twist;
+  else at.x += 0.012 * Math.sin(Math.PI * ramp(t, 0.28, 0.62));
   bench.touch('right', at, [0, -0.1, 1], 0.7);
 };
 
 const nothing: VisitShow = () => undefined;
 
 const ACTS: Readonly<Record<BathroomStepId, VisitShow>> = {
-  'lift-lid': liftLid,
+  'lift-lid': handleLid,
   'open-fly': atFly,
   'close-fly': atFly,
-  'turn-back': ({ bench, t }) => bench.joinFeet(ramp(t, 0.55, 1)),
+  'turn-back': turnToSit,
   'trousers-down': trousersDown,
   sit: sitDown,
   wipe,
   rise: riseFromToilet,
   'trousers-up': trousersUp,
   flush,
-  'close-lid': closeLid,
+  'close-lid': handleLid,
   'shoes-off': shoesOff,
   'top-off': topOff,
   'top-down': topDown,
@@ -443,7 +428,7 @@ const ACTS: Readonly<Record<BathroomStepId, VisitShow>> = {
   'lie-down': lieDown,
   'get-up': getUp,
   relieve: relieveSitting,
-  wash: shower,
+  wash: showerMotion,
 };
 
 /** Shows the act of a moment. The two ways in and the two ways to pee and to wash go by the act of the visit. */

@@ -41,6 +41,8 @@ export class Workbench {
   private seat: SittingPose | null = null;
   private feet: WorkPose['feet'] = null;
   private together = 0;
+  private weightShift = 0;
+  private authored = false;
 
   constructor(readonly pieces: ReadonlyMap<HomeUse, ArticulatedPiece>) {}
 
@@ -62,6 +64,8 @@ export class Workbench {
     this.seat = null;
     this.feet = null;
     this.together = 0;
+    this.weightShift = 0;
+    this.authored = false;
   }
 
   freeHands(): void {
@@ -72,7 +76,7 @@ export class Workbench {
   pose(): WorkPose {
     const hands = this.hands.pose();
     // Who sits bends by itself: the hands do not take the body down with them.
-    const byHands = 1 - (this.seat?.share ?? 0);
+    const byHands = this.authored ? 0 : 1 - (this.seat?.share ?? 0);
     const lean = (hands?.lean ?? 0) * byHands;
     return {
       left: hands?.left ?? null,
@@ -83,6 +87,7 @@ export class Workbench {
       sit: this.seat,
       feet: this.feet,
       feetTogether: this.together,
+      ...(this.authored ? { authored: true, weightShift: this.weightShift } : {}),
     };
   }
 
@@ -95,6 +100,15 @@ export class Workbench {
   /** Bends by itself, at least this much, whatever the hands do. */
   bend(lean: number, crouch = 0): void {
     this.posture = { lean, crouch };
+  }
+
+  /** A continuous contact track supplies its own posture and weight, not a reach heuristic. */
+  choreograph(): void {
+    this.authored = true;
+  }
+
+  shiftWeight(metres: number): void {
+    this.weightShift = metres;
   }
 
   /** Brings the feet side by side, `share` of the way. */

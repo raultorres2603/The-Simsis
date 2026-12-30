@@ -19,6 +19,7 @@ import { LID, liftOfStep, showAct, type VisitProps, type VisitScene } from './ba
 import { FOLDED, Garment, LoweredTrousers, Shoes, type ClothesColors } from './clothes';
 import { modestyAt, secondsAt, visitMoment, type VisitMoment } from './visitTimeline';
 import { BathWater, Mist, ShowerWater, Stream } from './water';
+import { ShowerFoam } from './showerFoam';
 
 /** How many drops and bubbles there are at each level. */
 const DROPS: Readonly<Record<DetailLevel, number>> = {
@@ -67,6 +68,8 @@ export class BathroomStage {
   private readonly rest: VisitScene['rest'];
   private readonly shower: ShowerWater | null = null;
   private readonly bath: BathWater | null = null;
+  private readonly foam: ShowerFoam | null = null;
+  private readonly fromWorld = new THREE.Matrix4();
   private readonly stream: Stream | null = null;
   private readonly mist: Mist | null = null;
   private readonly halfZ: number;
@@ -81,6 +84,7 @@ export class BathroomStage {
     this.frame.position.set(x, 0, z);
     this.frame.rotation.y = rotation;
     this.frame.updateMatrixWorld(true);
+    this.fromWorld.copy(this.frame.matrixWorld).invert();
     this.group.add(this.frame);
     this.props = {
       top: this.own(new Garment(colors.top)),
@@ -94,7 +98,9 @@ export class BathroomStage {
       case 'shower':
         this.shower = this.own(new ShowerWater(DROPS[detail], shape.halfZ));
         this.mist = this.own(new Mist(0.3, 0.3, 1.5));
+        this.foam = this.own(new ShowerFoam(detail));
         this.frame.add(this.shower.object, this.mist.object);
+        this.group.add(this.foam.object);
         this.mist.object.position.y = 0.6;
         break;
       case 'bath':
@@ -184,7 +190,7 @@ export class BathroomStage {
     return step.actsAt >= first && step.to <= last ? ground : 0;
   }
 
-  private showWater(seconds: number): void {
+  private showWater(seconds: number, moment: VisitMoment): void {
     const { plan } = this.options;
     const at = (id: Parameters<typeof secondsAt>[1], share: number) =>
       secondsAt(plan, id, share) ?? 0;
@@ -192,7 +198,10 @@ export class BathroomStage {
       const amount =
         ramp(seconds, at('tap-on', 0.5), at('tap-on', 0.9)) *
         (1 - ramp(seconds, at('tap-off', 0.4), at('tap-off', 0.8)));
-      this.shower.show(seconds, amount);
+      const head = this.bench.onChest(0, 1.65, 0).applyMatrix4(this.fromWorld);
+      const chest = this.bench.onChest(0, 1.36, 0).applyMatrix4(this.fromWorld);
+      this.shower.show(seconds, amount, { head, chest });
+      this.foam?.show(this.bench, moment.step.id === 'wash' ? moment.t : 0);
       const warm =
         ramp(seconds, at('wash', 0), at('wash', 0.2)) *
         (1 - ramp(seconds, at('step-out', 0), at('step-out', 1)));
@@ -209,7 +218,7 @@ export class BathroomStage {
     }
   }
 
-  private showToilet(seconds: number, { step, t, isWalking }: VisitMoment): void {
+  private showToilet(seconds: number): void {
     const { plan } = this.options;
     const open = ramp(
       seconds,
@@ -222,6 +231,9 @@ export class BathroomStage {
       secondsAt(plan, 'close-lid', LID.to) ?? 0,
     );
     this.toilet?.open('lid', open * (1 - closed));
+  }
+
+  private showStream(seconds: number, { step, t, isWalking }: VisitMoment): void {
     if (!this.stream) return;
     const isOn = step.id === 'relieve' && !isWalking;
     const amount = isOn ? ramp(t, 0.06, 0.16) * (1 - ramp(t, 0.74, 0.88)) : 0;
@@ -240,9 +252,10 @@ export class BathroomStage {
     bench.freeHands();
     // The feet find the floor of the room by themselves, and not what is over it.
     if (lift > 0) bench.joinFeet(1);
+    this.showToilet(seconds);
     if (!moment.isWalking) showAct(this.sceneAt(moment, seconds), this.kind);
-    this.showToilet(seconds, moment);
-    this.showWater(seconds);
+    this.showStream(seconds, moment);
+    this.showWater(seconds, moment);
     const { position, heading: looks, speed } = moment;
     return {
       performance: { position, heading: looks, speed, lift, work: bench.pose() },

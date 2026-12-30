@@ -29,6 +29,9 @@ export interface WorkPose {
   readonly feet?: { readonly left: THREE.Vector3; readonly right: THREE.Vector3 } | null;
   /** From 0, as the clip stands, to 1, with the feet side by side. */
   readonly feetTogether?: number;
+  /** Smooth, clock-driven body targets with no automatic sway or bend for hand position. */
+  readonly authored?: boolean;
+  readonly weightShift?: number;
 }
 
 export interface SittingPose {
@@ -238,6 +241,23 @@ class Gaze {
   }
 }
 
+interface PoleFrame {
+  readonly side: ArmSide;
+  readonly across: THREE.Vector3;
+  readonly forward: THREE.Vector3;
+  readonly fingers: THREE.Vector3;
+  readonly high: number;
+}
+
+/** Elbows hang by default; reaching above the head opens them away from the torso. */
+function armPole(out: THREE.Vector3, { side, across, forward, fingers, high }: PoleFrame): void {
+  out
+    .set(0, -1 + high * 0.8, 0)
+    .addScaledVector(across, (side === 'left' ? 1 : -1) * (0.5 + high * 0.65))
+    .addScaledVector(forward, -0.35)
+    .addScaledVector(fingers, -0.35);
+}
+
 export function createWorkLayer(
   root: THREE.Object3D,
   arms: ArmRig,
@@ -260,6 +280,7 @@ export function createWorkLayer(
   const aside = new Spring(RATE.shift);
   const back = new Spring(RATE.crouch);
   let how: PlantHow = {};
+  let authored = false;
   const steps = { Left: new THREE.Vector3(), Right: new THREE.Vector3() };
   const together = new Spring(RATE.shift);
   const places = { Left: new THREE.Vector3(), Right: new THREE.Vector3() };
@@ -274,7 +295,8 @@ export function createWorkLayer(
 
   /** What the legs have to know of a pose. */
   const plantingOf = (pose: WorkPose | null, step: number): PlantHow => {
-    together.follow(pose?.feetTogether ?? 0, step);
+    if (authored) together.snap(pose?.feetTogether ?? 0);
+    else together.follow(pose?.feetTogether ?? 0, step);
     const closed = Math.max(pose?.sit?.share ?? 0, together.value);
     if (pose?.feet) {
       steps.Left.copy(pose.feet.left);
@@ -313,14 +335,10 @@ export function createWorkLayer(
   };
 
   const poseArm = (side: ArmSide): void => {
-    const { world, weight } = state[side];
+    const { path, world, weight } = state[side];
     if (weight === 0) return;
-    // Elbows down and slightly out, and behind the hand. The left of the character is +x.
-    pole
-      .set(0, -1, 0)
-      .addScaledVector(across, side === 'left' ? 0.5 : -0.5)
-      .addScaledVector(forward, -0.35)
-      .addScaledVector(world.fingers, -0.35);
+    const high = authored ? THREE.MathUtils.smoothstep(path.shown.wrist.y, 1.43, 1.63) : 0;
+    armPole(pole, { side, across, forward, fingers: world.fingers, high });
     arms.pose(side, world, pole, share(weight));
   };
 
@@ -334,7 +352,8 @@ export function createWorkLayer(
         if (bone) clipHand.setFromMatrixPosition(bone.matrixWorld).applyMatrix4(toCharacter);
         advanceArm(state[side], pose?.[side] ?? null, bone && clipHand, step);
       }
-      const body = pose ? bodyFor(pose) : { twist: 0, aside: 0 };
+      authored = pose?.authored ?? false;
+      const body = pose && !authored ? bodyFor(pose) : { twist: 0, aside: pose?.weightShift ?? 0 };
       lean.follow(pose?.lean ?? 0, step);
       twist.follow(body.twist, step);
       aside.follow(body.aside, step);
@@ -355,7 +374,7 @@ export function createWorkLayer(
       anchor.getWorldQuaternion(turn);
       forward.set(0, 0, 1).applyQuaternion(turn);
       across.set(1, 0, 0).applyQuaternion(turn);
-      const sway = Math.sin(clock * SWAY.rate) * SWAY.metres;
+      const sway = authored ? 0 : Math.sin(clock * SWAY.rate) * SWAY.metres;
       if (how.moved) for (const step of Object.values(steps)) step.applyQuaternion(turn);
       places.Left.setFromMatrixPosition(anchor.matrixWorld).addScaledVector(across, FEET_APART);
       places.Right.setFromMatrixPosition(anchor.matrixWorld).addScaledVector(across, -FEET_APART);

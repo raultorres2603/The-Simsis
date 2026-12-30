@@ -6,6 +6,11 @@ export class Spring {
   /** `rate` per second: most of the way is done after `4 / rate` seconds. */
   constructor(private readonly rate: number) {}
 
+  snap(target: number): void {
+    this.value = target;
+    this.speed = 0;
+  }
+
   follow(target: number, delta: number): number {
     const fade = Math.exp(-this.rate * delta);
     const away = this.value - target;

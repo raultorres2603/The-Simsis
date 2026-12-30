@@ -63,7 +63,8 @@ import { GraphicsEffects } from '../settings/GraphicsEffects';
  * table. `follow=<side>,<up>` keeps the camera on who does it, from that many degrees to the left
  * of where they look and above; walls between the two are not drawn (TASK-090). A third number is
  * how many metres of what is before the character stay in the picture, 0.9 without it: less looks
- * into a corner (TASK-094). `visit=` has the character use the bathroom (TASK-091): `pee-standing`,
+ * into a corner (TASK-094). A fourth one, `fixed`, takes the first angle from the front of the home
+ * and not from where they look, so that a turn is seen (TASK-095). `visit=` has the character use the bathroom (TASK-091): `pee-standing`,
  * `pee-seated`, `poo`, `shower` or `bath`, `who=remy` for the man; `without=shower,washbasin`
  * leaves those pieces out, to make room for `add=bathtub@0,0,0`. `renderer=webgpu` draws the home
  * with the other renderer. `wear=item,item` dresses the character with things of the shop, `skin=`
@@ -288,14 +289,18 @@ const FOLLOW_CLEAR = 0.9;
 
 /** Looks at whoever uses the furniture: see `follow=` at the top of the file. */
 function FollowCamera({ view }: { view: string }) {
-  const [left = 0, above = 30, clear = FOLLOW_CLEAR] = view.split(',').map(Number);
+  const isFixed = view.endsWith(',fixed');
+  const [left = 0, above = 30, clear = FOLLOW_CLEAR] = view
+    .replace(',fixed', '')
+    .split(',')
+    .map(Number);
   const [side, up] = [left, above].map(THREE.MathUtils.degToRad) as [number, number];
   useFrame(({ camera }) => {
     const performance = probePerformance();
     if (!performance || !(camera instanceof THREE.OrthographicCamera)) return;
     const { position, heading } = performance;
     camera.position
-      .setFromSphericalCoords(FOLLOW_DISTANCE, Math.PI / 2 - up, heading + side)
+      .setFromSphericalCoords(FOLLOW_DISTANCE, Math.PI / 2 - up, (isFixed ? 0 : heading) + side)
       .add(new THREE.Vector3(position.x, 1.05, position.z));
     camera.lookAt(position.x, 1.05, position.z);
     camera.near = FOLLOW_DISTANCE - clear;
