@@ -999,6 +999,10 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
   const seated = latestAction?.seated != null;
   const atHome = useWorldStore((state) => state.mapId === 'house');
   const modesty = useWorldStore((state) => state.modesty[player.id]);
+  const isBathroomPerformer = useWorldStore((state) => {
+    const visit = state.bathrooms[player.id];
+    return visit !== undefined && visit.startedAt !== null && visit.plan.act !== 'bath';
+  });
   const hands = useRef<WorkPose | null>(null);
   const meal = useRoomStore((state) => state.latestMeals[player.id]) ?? null;
   const seatedActionId = latestAction?.seated?.actionId ?? null;
@@ -1013,7 +1017,9 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
         : player.position,
     thresholds,
   );
-  const lod: CharacterLod = selected ? distanceLod : 'hidden';
+  // A capsule has no joints for fixture contact; only visible performers need the rig.
+  const lod: CharacterLod =
+    selected && isBathroomPerformer ? 'full' : selected ? distanceLod : 'hidden';
   const getRemotePosition = useCallback(() => {
     const runtime = remoteRuntime.get(player.id);
     return runtime

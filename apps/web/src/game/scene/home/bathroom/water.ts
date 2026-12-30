@@ -82,7 +82,52 @@ export class Mist {
   }
 }
 
-/** Threads of water from the head of the shower to the tray, where they splash. In the frame of the piece. */
+export interface SprayBody {
+  readonly head: THREE.Vector3;
+  readonly chest: THREE.Vector3;
+}
+
+interface SprayRay {
+  readonly x: number;
+  readonly z: number;
+  readonly dx: number;
+  readonly dz: number;
+}
+
+const SPRAY_HEIGHT = SHOWER.head.y - SHOWER.tray;
+const SPRAY_DRIFT = 0.31;
+const HEAD_RADII = [0.1, 0.105, 0.105] as const;
+const CHEST_RADII = [0.225, 0.115, 0.145] as const;
+
+function impactOn(
+  ray: SprayRay,
+  centre: THREE.Vector3,
+  radii: readonly [number, number, number],
+): number {
+  const [width, height, depth] = radii;
+  const x = (ray.x - centre.x) / width;
+  const y = (SHOWER.head.y - centre.y) / height;
+  const z = (ray.z - centre.z) / depth;
+  const dx = ray.dx / width;
+  const dy = -SPRAY_HEIGHT / height;
+  const dz = ray.dz / depth;
+  const a = dx * dx + dy * dy + dz * dz;
+  const halfB = x * dx + y * dy + z * dz;
+  const c = x * x + y * y + z * z - 1;
+  const disc = halfB * halfB - a * c;
+  if (disc < 0) return SHOWER.tray;
+  const time = (-halfB - Math.sqrt(disc)) / a;
+  return time >= 0 && time <= 1 ? SHOWER.head.y - SPRAY_HEIGHT * time : SHOWER.tray;
+}
+
+/** First surface on the actual drop trajectory, or the tray when the spray misses. */
+export function sprayImpact(ray: SprayRay, { head, chest }: SprayBody): number {
+  return Math.max(impactOn(ray, head, HEAD_RADII), impactOn(ray, chest, CHEST_RADII));
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** Short drops spray outwards, then bounce where they meet the body or the tray. */
 export class ShowerWater {
   readonly object = new THREE.Group();
   private readonly drops: THREE.InstancedMesh;
@@ -91,14 +136,21 @@ export class ShowerWater {
   private readonly turn = new THREE.Quaternion();
   private readonly at = new THREE.Vector3();
   private readonly size = new THREE.Vector3();
+  private readonly direction = new THREE.Vector3();
+  private readonly seeds: readonly (SprayRay & { offset: number })[];
 
-  constructor(
-    private readonly count: number,
-    halfZ: number,
-  ) {
+  constructor(count: number, halfZ: number) {
+    const sourceZ = -halfZ + SHOWER.head.z;
+    this.seeds = Array.from({ length: count }, (_, index) => {
+      const angle = chanceOf(index, 1) * Math.PI * 2;
+      const radius = Math.sqrt(chanceOf(index, 2)) * 0.092;
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+      return { x, z: sourceZ + z, dx: x, dz: z + SPRAY_DRIFT, offset: chanceOf(index, 3) };
+    });
     const water = material('#eaf7ff', 0.62);
     this.drops = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(0.0028, 0.0044, 0.2, 5, 1, true),
+      new THREE.CylinderGeometry(0.0017, 0.0026, 1, 5, 1, true),
       water,
       count,
     );
@@ -109,41 +161,43 @@ export class ShowerWater {
     );
     for (const mesh of [this.drops, this.splashes]) {
       mesh.frustumCulled = false;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.object.add(mesh);
     }
-    this.object.position.z = -halfZ + SHOWER.head.z;
   }
 
-  show(clock: number, amount: number): void {
+  show(clock: number, amount: number, body: SprayBody): void {
     this.object.visible = amount > 0.01;
     if (!this.object.visible) return;
-    const { matrix, turn, at, size } = this;
-    const height = SHOWER.head.y - SHOWER.tray;
-    for (let index = 0; index < this.count; index += 1) {
-      const angle = chanceOf(index, 1) * Math.PI * 2;
-      const radius = Math.sqrt(chanceOf(index, 2)) * 0.085;
-      const age = (clock / FALL_SECONDS + chanceOf(index, 3)) % 1;
-      const spread = 1 + age * 1.9;
+    const { matrix, turn, at, size, direction, drops, splashes, seeds } = this;
+    drops.count = Math.ceil(seeds.length * amount);
+    let splashed = 0;
+    for (let index = 0; index < drops.count; index += 1) {
+      const ray = seeds[index]!;
+      const { x, z, dx, dz, offset } = ray;
+      const age = (clock / FALL_SECONDS + offset) % 1;
+      const hit = sprayImpact(ray, body);
+      const fall = (SHOWER.head.y - hit) * (0.32 * age + 0.68 * age * age);
+      const spread = fall / SPRAY_HEIGHT;
+      const y = SHOWER.head.y - fall;
+      const length = Math.min(0.035 + offset * 0.085, 2 * (y - hit));
+      at.set(x + dx * spread, y, z + dz * spread);
+      turn.setFromUnitVectors(UP, direction.set(-dx, SPRAY_HEIGHT, -dz).normalize());
+      size.set(1, length, 1);
+      drops.setMatrixAt(index, matrix.compose(at, turn, size));
+      if (index % 2 !== 0) continue;
+      const bounce = (clock * 3.2 + offset) % 1;
+      const distance = (SHOWER.head.y - hit) / SPRAY_HEIGHT;
+      const scatter = 1.35 * bounce;
+      size.setScalar(amount * (1 - bounce));
       at.set(
-        Math.cos(angle) * radius * spread,
-        SHOWER.head.y - age * height,
-        Math.sin(angle) * radius * spread,
+        x + dx * (distance + scatter),
+        hit + Math.sin(bounce * Math.PI) * 0.055,
+        z + dz * distance + (dz - SPRAY_DRIFT) * scatter,
       );
-      size.setScalar(index / this.count < amount ? 1 : 0);
-      this.drops.setMatrixAt(index, matrix.compose(at, turn, size));
+      splashes.setMatrixAt(splashed++, matrix.compose(at, turn, size));
     }
-    for (let index = 0; index < this.splashes.count; index += 1) {
-      const age = (clock * 2.6 + chanceOf(index, 4)) % 1;
-      const angle = chanceOf(index, 5) * Math.PI * 2;
-      const radius = 0.06 + chanceOf(index, 6) * 0.17 + age * 0.06;
-      at.set(
-        Math.cos(angle) * radius,
-        SHOWER.tray + 0.01 + Math.sin(age * Math.PI) * 0.05,
-        Math.sin(angle) * radius,
-      );
-      size.setScalar(amount * (1 - age * 0.6));
-      this.splashes.setMatrixAt(index, matrix.compose(at, turn, size));
-    }
+    splashes.count = splashed;
     this.drops.instanceMatrix.needsUpdate = true;
     this.splashes.instanceMatrix.needsUpdate = true;
   }
@@ -243,35 +297,49 @@ function squareOff(disc: THREE.BufferGeometry): void {
   }
 }
 
-const STREAM_DROPS = 26;
+const STREAM_SEGMENTS = 24;
 
-/** What falls from somebody who stands to the bowl, in drops along a curve. In the world. */
+/** Overlapping tapered segments of a gravity arc from the body to the bowl. */
 export class Stream {
   readonly object: THREE.InstancedMesh;
   private readonly matrix = new THREE.Matrix4();
   private readonly at = new THREE.Vector3();
+  private readonly next = new THREE.Vector3();
+  private readonly direction = new THREE.Vector3();
+  private readonly size = new THREE.Vector3();
+  private readonly turn = new THREE.Quaternion();
 
   constructor() {
     this.object = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.0055, 7, 5),
-      material('#f0dc6e', 0.8),
-      STREAM_DROPS,
+      new THREE.CylinderGeometry(1, 1, 1, 6, 1, true),
+      material('#e0cb77', 0.74),
+      STREAM_SEGMENTS,
     );
     this.object.frustumCulled = false;
+    this.object.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   }
 
   show(clock: number, amount: number, from: THREE.Vector3, to: THREE.Vector3): void {
     this.object.visible = amount > 0.02;
     if (!this.object.visible) return;
-    for (let index = 0; index < STREAM_DROPS; index += 1) {
-      const age = (clock * 2.4 + index / STREAM_DROPS) % 1;
-      this.at.lerpVectors(from, to, age);
-      // Level at first, and then down.
-      this.at.y = from.y + (to.y - from.y) * age * age;
-      const size = index / STREAM_DROPS < amount ? 1 : 0;
-      this.matrix.makeScale(size, size * 2.2, size);
-      this.matrix.setPosition(this.at);
-      this.object.setMatrixAt(index, this.matrix);
+    const { at, next, direction, turn, size, matrix } = this;
+    const sample = (age: number, out: THREE.Vector3) => {
+      out.lerpVectors(from, to, age);
+      out.y = THREE.MathUtils.lerp(from.y, to.y, age * age);
+      out.x += Math.sin(clock * 10 - age * 7) * age * (1 - age) * 0.009;
+    };
+    sample(0, at);
+    for (let index = 0; index < STREAM_SEGMENTS; index += 1) {
+      const share = (index + 1) / STREAM_SEGMENTS;
+      sample(share, next);
+      direction.subVectors(next, at);
+      const length = direction.length();
+      turn.setFromUnitVectors(UP, direction.divideScalar(Math.max(length, 1e-6)));
+      const radius = (0.005 - share * 0.002) * Math.sqrt(amount);
+      size.set(radius, length * 1.05, radius);
+      at.lerp(next, 0.5);
+      this.object.setMatrixAt(index, matrix.compose(at, turn, size));
+      at.copy(next);
     }
     this.object.instanceMatrix.needsUpdate = true;
   }

@@ -3,6 +3,7 @@ import type { Vec2 } from '@the-simsis/game-types';
 import { ramp, turned } from '../delivery/jobTimeline';
 import { bodyAt } from '../assembly/track';
 import { MODESTY, type Modesty } from '../../modesty/modesty';
+import { SHOWER_TURNS, turnProgress } from './bathroomTurn';
 
 /** Where the body is in a visit to the bathroom, and with what on, at any moment (TASK-091). Pure. */
 
@@ -25,6 +26,7 @@ export interface VisitMoment {
   readonly isWalking: boolean;
   readonly position: Vec2;
   readonly heading: number;
+  readonly before: number;
   readonly speed: number;
 }
 
@@ -33,13 +35,11 @@ const stepAt = ({ steps }: BathroomPlan, seconds: number): number => {
   return found < 0 ? steps.length - 1 : found;
 };
 
-/** Who showers turns the back to the wall for a while: from and to which shares of the washing. */
-const TURNS = [
-  [0.42, 0.5],
-  [0.78, 0.86],
-] as const;
-
-const showerTurn = (t: number): number => Math.PI * (ramp(t, ...TURNS[0]) - ramp(t, ...TURNS[1]));
+const showerTurn = (t: number): number =>
+  SHOWER_TURNS.reduce((yaw, { start, end, from, to }) => {
+    const phase = Math.min(1, Math.max(0, (t - start) / (end - start)));
+    return yaw + (to - from) * turnProgress(phase);
+  }, 0);
 
 /** `heading` is where they looked before the first step. */
 export function visitMoment(plan: BathroomPlan, heading: number, seconds: number): VisitMoment {
@@ -50,21 +50,21 @@ export function visitMoment(plan: BathroomPlan, heading: number, seconds: number
   if (seconds < actsAt) {
     const walk = [{ act: 'walk', from, to: actsAt, path, heading: step.heading }] as const;
     const { position, heading: looks, speed } = bodyAt(walk, seconds, before);
-    return { step, t: 0, isWalking: true, position, heading: looks, speed };
+    return { step, t: 0, isWalking: true, position, heading: looks, before, speed };
   }
   const t = Math.min(1, (seconds - actsAt) / (to - actsAt));
   const [start, end] = [way[0]!, way.at(-1)!];
   const gone = way.length > 1 ? ramp(t, ...(MOVES[step.id] ?? [0, 1])) : 0;
   const isTurned = actsAt > from;
+  const turn = step.id === 'turn-back' ? turnProgress(t) : ramp(seconds, from, from + TURN_SECONDS);
   const spin = plan.act === 'shower' && step.id === 'wash' ? showerTurn(t) : 0;
   return {
     step,
     t,
     isWalking: false,
     position: { x: start.x + (end.x - start.x) * gone, z: start.z + (end.z - start.z) * gone },
-    heading: isTurned
-      ? step.heading
-      : turned(before, step.heading, ramp(seconds, from, from + TURN_SECONDS)) + spin,
+    heading: (isTurned ? step.heading : turned(before, step.heading, turn)) + spin,
+    before,
     speed: 0,
   };
 }
