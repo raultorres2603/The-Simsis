@@ -93,6 +93,7 @@ installation. Use `/login` inside Pi to choose and authenticate an available pro
 
 - `/simsis-status` shows Git branch and working tree status; the startup hook shows a summary.
 - `/simsis-plan <task>` and `/simsis-review <change>` expand planning and review briefs.
+- `/simsis-release` asks the model for a read-only release decision. In chat, `simsis_release` can inspect, publish with owner confirmation, or audit a run. See [Pi release flow](deployment.md#pi-release-flow).
 - The model tool `simsis_check` accepts `docs`, `assets`, `security` or `full` and runs the existing local check.
 - Use `/skill:<name>` to load a specific skill. Delegate only when helpful and authorized; independent
   review requires a fresh context and must be described accurately.
