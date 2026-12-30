@@ -14,12 +14,12 @@ import { createFacialHair, facialHairStyle } from './facialHair';
 import { createSkinFillMaterial, garmentMaterials, hardwareMaterial } from './fabricMaterials';
 import { buildGarment, type GarmentBuild, type PendantSpec } from './garmentBuilder';
 import { DEFAULT_GARMENTS, getGarmentSpec, type GarmentSpec } from './garmentCatalog';
-import { SLOT } from './garmentGeometry';
 import { createHair, resolveHairStyle, type HairInstance, type HairStyleId } from './hairCards';
-import { SkirtCloth } from './skirtCloth';
 import { SpringBoneSystem, type SphereCollider } from './springBones';
 import type { MotionBudget, WardrobeQuality } from './wardrobeQuality';
 import { isMakeHumanBody } from '../makehuman/bodyCoverage';
+import type { ClothFrame } from '../cloth/clothPart';
+import { crouchOf } from '../cloth/crouch';
 import { WornOutfit } from '../makehuman/wornOutfit';
 import { resolveWornLooks, type WornLook as FittedLook } from '../makehuman/wornLooks';
 
@@ -32,12 +32,15 @@ import { resolveWornLooks, type WornLook as FittedLook } from '../makehuman/worn
  * - Hair: alpha-tested hair cards on the head bone with spring-bone chains.
  * - Facial hair: a shell and cards on the face's own skin (see `facialHair`).
  * - Secondary motion: hair and hood-drawstring spring chains, a bag pendulum
- *   and the Verlet skirt hem. The motion scheduler decides per frame whether
+ *   and the cloth of `game/cloth`. The motion scheduler decides per frame whether
  *   this character may simulate; otherwise everything holds its rest pose.
  *
  * Everything this class adds carries `userData.wardrobe` so the tint pass and
  * mesh setup leave it alone. `dispose()` restores the original scene.
  */
+
+/** Seconds between the bones and the cloth when a character comes into the budget or leaves it. */
+const CLOTH_FADE_SECONDS = 0.25;
 
 type GarmentSlot = 'top' | 'bottom' | 'shoes';
 const GARMENT_SLOTS: readonly GarmentSlot[] = ['top', 'bottom', 'shoes'];
@@ -108,6 +111,8 @@ export interface WardrobeOptions {
   readonly fitScale: number;
   readonly quality: WardrobeQuality;
   readonly castShadow: boolean;
+  /** The character of this player. */
+  readonly isLocal?: boolean;
   /** The fitted MakeHuman items; resolved from the equipment when omitted. */
   readonly fitted?: readonly FittedLook[];
   /** Parts with nothing on (TASK-091). */
@@ -116,7 +121,6 @@ export interface WardrobeOptions {
 
 export interface WardrobeStepStats {
   springSteps: number;
-  clothSteps: number;
 }
 
 function markWardrobe(object: THREE.Object3D): void {
@@ -143,7 +147,6 @@ export class CharacterWardrobe {
   readonly rig: BodyRig | null;
   readonly garments: THREE.SkinnedMesh[] = [];
   readonly hair: HairInstance | null = null;
-  readonly skirt: SkirtCloth | null = null;
   /** The fitted MakeHuman items; null on a model without MakeHuman bodies. */
   readonly outfit: WornOutfit | null = null;
   private readonly hidden: { object: THREE.Object3D; visible: boolean }[] = [];
@@ -157,6 +160,8 @@ export class CharacterWardrobe {
   private bagColliderGroup: THREE.Group | null = null;
   private bagRetry = 0;
   private simulating = false;
+  /** 0 on the bones, 1 all cloth. */
+  private clothBlend = 0;
   readonly triangles: number;
 
   constructor(private readonly options: WardrobeOptions) {
@@ -192,6 +197,7 @@ export class CharacterWardrobe {
         looks: fitted,
         castShadow,
         bare: options.bare,
+        cloth: options.isLocal ? quality.cloth : quality.clothOfOthers,
       });
       (this as { outfit: WornOutfit | null }).outfit = outfit;
       triangles += outfit.triangles;
@@ -227,20 +233,6 @@ export class CharacterWardrobe {
 
       const original = rig.parts.get(look.slot)?.mesh;
       if (original) this.hide(original);
-
-      if (build.skirt) {
-        // Seen from below, the inside of the skirt must render too.
-        const skirtMaterial = (materials[SLOT.loft] as THREE.Material).clone();
-        skirtMaterial.side = THREE.DoubleSide;
-        this.owned.push(skirtMaterial);
-        const skirt = new SkirtCloth(rig, build.skirt, skirtMaterial, quality.clothIterations);
-        skirt.mesh.castShadow = options.castShadow;
-        skirt.mesh.receiveShadow = true;
-        scene.add(skirt.mesh);
-        this.ownedGeometry.push(skirt.mesh.geometry);
-        (this as { skirt: SkirtCloth | null }).skirt = skirt;
-        triangles += (skirt.mesh.geometry.getIndex()?.count ?? 0) / 3;
-      }
     }
 
     // Hair cards replace the original hair mesh, except for the 'native' style:
@@ -432,12 +424,29 @@ export class CharacterWardrobe {
   }
 
   get clothParticles(): number {
-    return this.skirt ? this.skirt.cloth.particleCount : 0;
+    return this.outfit?.cloths.reduce((sum, cloth) => sum + cloth.particles, 0) ?? 0;
   }
 
-  /** Current skirt lap drape (0..1, the larger thigh). */
-  get clothDrape(): number {
-    return this.skirt ? Math.max(this.skirt.drape[0], this.skirt.drape[1]) : 0;
+  /**
+   * Moves the loose clothes, after the pose of the frame is final (TASK-096). Returns the steps
+   * taken by all the particles.
+   */
+  updateCloth(frame: Omit<ClothFrame, 'blend'>, isAllowed: boolean): number {
+    const cloths = this.outfit?.cloths;
+    if (!cloths?.length || !this.rig) return 0;
+    const step = frame.delta / CLOTH_FADE_SECONDS;
+    this.clothBlend = Math.min(1, Math.max(0, this.clothBlend + (isAllowed ? step : -step)));
+    if (this.clothBlend > 0) this.options.scene.updateWorldMatrix(true, true);
+    const blend = this.clothBlend > 0 ? this.clothBlend * (1 - crouchOf(this.rig)) : 0;
+    if (blend === 0) {
+      for (const cloth of cloths) cloth.stop();
+      return 0;
+    }
+    const { skeleton } = this.rig;
+    skeleton.update();
+    let steps = 0;
+    for (const cloth of cloths) steps += cloth.update(skeleton.boneMatrices!, { ...frame, blend });
+    return steps;
   }
 
   private readonly systems: SpringBoneSystem[] = [];
@@ -453,8 +462,7 @@ export class CharacterWardrobe {
   }
 
   /**
-   * Runs after the animation mixer. `allowed` is the scheduler's decision;
-   * the budget caps the rate and switches the cloth to its kinematic shape.
+   * Runs after the animation mixer. `allowed` is the scheduler's decision and the budget caps the rate.
    */
   update(delta: number, allowed: boolean, budget: MotionBudget, out: WardrobeStepStats): void {
     const simulate = allowed && budget.springHz > 0;
@@ -468,10 +476,6 @@ export class CharacterWardrobe {
       system.setRate(simulate ? budget.springHz : 0);
       out.springSteps += system.update(delta);
     }
-    if (this.skirt) {
-      const hz = allowed && budget.verletCloth ? budget.springHz : 0;
-      out.clothSteps += this.skirt.update(delta, hz, budget.clothIterations);
-    }
   }
 
   dispose(): void {
@@ -479,7 +483,6 @@ export class CharacterWardrobe {
     this.hair?.dispose();
     this.pendantSprings?.dispose();
     this.bagSprings?.dispose();
-    this.skirt?.dispose();
     // Garment geometry is cached per model and tier and the skeleton is the body's: neither is disposed here.
     for (const object of this.attached) object.removeFromParent();
     for (const entry of this.hidden) entry.object.visible = entry.visible;

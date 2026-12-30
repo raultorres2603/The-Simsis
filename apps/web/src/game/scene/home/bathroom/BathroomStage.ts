@@ -87,8 +87,8 @@ export class BathroomStage {
     this.fromWorld.copy(this.frame.matrixWorld).invert();
     this.group.add(this.frame);
     this.props = {
-      top: this.own(new Garment(colors.top)),
-      bottom: this.own(new Garment(colors.bottom)),
+      top: this.own(new Garment(colors.top, detail !== 'low')),
+      bottom: this.own(new Garment(colors.bottom, detail !== 'low')),
       shoes: this.own(new Shoes(colors.shoes)),
       trousers: this.own(new LoweredTrousers(colors.bottom)),
     };

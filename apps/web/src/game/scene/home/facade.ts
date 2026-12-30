@@ -23,11 +23,23 @@ export const BEHIND_PAINT = 0.003;
 const FRAME = 0.06;
 const MIDDLE_X = minX - OUTER_WALL / 2;
 
+type HouseWindow = (typeof HOUSE_WINDOWS)[number];
+
+/** Metres. The curtains hang before the sill. */
+const ROD_FROM_WALL = 0.195;
+
+/** The middle of the rod of the curtains. */
+export function curtainRod({ height, centreY }: HouseWindow): { x: number; y: number } {
+  return { x: minX + ROD_FROM_WALL, y: centreY + height / 2 + 0.16 };
+}
+
+/** Whether the curtains move (TASK-096). `curtainCloth.ts` has them then. */
+export const hasClothCurtains = (detail: DetailLevel): boolean =>
+  detail === 'high' || detail === 'ultra';
+
 /** A window in its opening: frame, panes, sill and a pair of curtains. */
-function addWindow(
-  builder: PartBuilder,
-  { z, width, height, centreY, curtains }: (typeof HOUSE_WINDOWS)[number],
-): void {
+function addWindow(builder: PartBuilder, window: HouseWindow): void {
+  const { z, width, height, centreY, curtains } = window;
   builder.group({ x: minX, z, ry: Math.PI / 2 }, () => {
     builder.box('glass', width - 0.06, height - 0.06, 0.012, { y: centreY, z: 0.03 });
     for (const side of [-1, 0, 1]) {
@@ -45,8 +57,16 @@ function addWindow(
     }
     builder.box('stone', width + 0.12, 0.04, 0.16, { y: centreY - height / 2 - 0.02, z: 0.08 });
     if (!curtains) return;
-    const top = centreY + height / 2 + 0.16;
-    builder.cylinder('brass', 0.012, 0.012, width + 0.6, { y: top, z: 0.12, rz: Math.PI / 2 }, 8);
+    const { y: top } = curtainRod(window);
+    builder.cylinder(
+      'brass',
+      0.012,
+      0.012,
+      width + 0.6,
+      { y: top, z: ROD_FROM_WALL, rz: Math.PI / 2 },
+      8,
+    );
+    if (hasClothCurtains(builder.level)) return;
     const folds = builder.level === 'low' ? 1 : 4;
     for (const side of [-1, 1]) {
       for (let fold = 0; fold < folds; fold += 1) {
@@ -54,7 +74,7 @@ function addWindow(
         builder.cylinder('fabric', span / 1.6, span / 1.5, top - 0.1, {
           x: side * (width / 2 + 0.2 - fold * span),
           y: (top - 0.1) / 2 + 0.08,
-          z: 0.12,
+          z: ROD_FROM_WALL,
         });
       }
     }

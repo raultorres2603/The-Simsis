@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { ClothSheet } from '../../../cloth/clothSheet';
+import { FABRICS } from '../../../cloth/fabrics';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 /** The clothes while nobody wears them (TASK-091): in the hands, folded, on a hook or round the ankles. */
@@ -12,6 +14,11 @@ export interface ClothesColors {
 /** Size of a folded garment, in metres. */
 export const FOLDED = { wide: 0.27, thick: 0.05, deep: 0.21 } as const;
 const HUNG = { wide: 0.34, long: 0.6, thick: 0.05 } as const;
+
+/** A garment that is carried, as a sheet: metres, particles, and how far apart the hands hold it. */
+const SHEET = { width: 0.36, length: 0.5, columns: 9, rows: 11, hands: 0.13 } as const;
+/** How crumpled a garment is while it is not folded yet. */
+const UNFOLDED = 0.4;
 
 /** Something owned by a visit. */
 abstract class Prop {
@@ -51,8 +58,13 @@ abstract class Prop {
 export class Garment extends Prop {
   private readonly folded = new THREE.Group();
   private readonly hung: THREE.Mesh;
+  private readonly sheet: { readonly cloth: ClothSheet; readonly mesh: THREE.Mesh } | null = null;
+  /** Whether the sheet is on a hook, or on its way there. */
+  private isSheetHung = false;
+  private clock = 0;
 
-  constructor(color: string) {
+  /** `isCloth` lets it move while somebody carries it (TASK-096). */
+  constructor(color: string, isCloth: boolean) {
     super();
     const material = this.cloth(color);
     const layer = FOLDED.thick / 3;
@@ -69,15 +81,59 @@ export class Garment extends Prop {
     }
     this.object.add(this.folded);
     this.hung = this.add(hangingCloth(), material);
+    if (!isCloth) return;
+    const cloth = this.own(
+      new ClothSheet({ ...SHEET, fabric: FABRICS.cotton, stepSeconds: 1 / 60 }),
+    );
+    cloth.colliders.floor = 0.005;
+    this.sheet = { cloth, mesh: this.add(cloth.geometry, material) };
+    this.sheet.mesh.matrixAutoUpdate = false;
+    this.sheet.mesh.frustumCulled = false;
   }
 
   /** `crumple`, from 0 to 1, is a garment that has just come off. */
   show(isHung: boolean, crumple = 0): void {
+    const isSheet = isHung && this.isSheetHung;
     this.folded.visible = !isHung;
-    this.hung.visible = isHung;
+    this.hung.visible = isHung && !isSheet;
+    if (this.sheet) this.sheet.mesh.visible = isSheet;
     this.folded.scale.set(1 - crumple * 0.25, 1 + crumple * 1.3, 1 - crumple * 0.15);
   }
+
+  /** In the hands, where `object` is by now: by its two shoulders, or by one point towards a hook. */
+  carry(isPinched: boolean, crumple: number, clock: number): void {
+    const { sheet, object } = this;
+    if (!sheet || (!isPinched && crumple < UNFOLDED)) return;
+    const { cloth, mesh } = sheet;
+    this.folded.visible = false;
+    this.hung.visible = false;
+    mesh.visible = true;
+    this.isSheetHung = isPinched;
+    object.updateMatrix();
+    mesh.matrix.copy(object.matrix).invert();
+    cloth.lay((u, v, out) => {
+      out.set((u - 0.5) * SHEET.width, -v * SHEET.length, v * 0.06).applyMatrix4(object.matrix);
+    });
+    const middle = (SHEET.columns - 1) / 2;
+    const reach = Math.round((SHEET.hands / SHEET.width) * (SHEET.columns - 1));
+    for (const side of [-1, 1]) {
+      if (isPinched) cloth.release(middle + side * reach, 0);
+      else {
+        const x = side * SHEET.hands;
+        cloth.hold(middle + side * reach, 0, held.set(x, 0, 0).applyMatrix4(object.matrix));
+      }
+    }
+    if (isPinched) cloth.hold(middle, 0, held.copy(object.position));
+    else cloth.release(middle, 0);
+    // A visit that is seen from the middle, or taken up again, starts at rest.
+    const delta = clock - this.clock;
+    if (delta < 0) cloth.reset();
+    cloth.update(Math.max(0, delta));
+    this.clock = clock;
+  }
 }
+
+const held = new THREE.Vector3();
 
 /** Held by the middle of its top edge, with its folds. */
 function hangingCloth(): THREE.BufferGeometry {

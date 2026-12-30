@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { clothDebug } from '../cloth/clothDebug';
 import type { GraphicsSetting } from '../settings/GraphicsConfig';
 import { effectiveMotionBudget, type MotionBudget } from './wardrobeQuality';
 
@@ -10,15 +11,13 @@ import { effectiveMotionBudget, type MotionBudget } from './wardrobeQuality';
  * scheduler ranks the registered characters: the local player first, then
  * the nearest visible ones within the tier's simulation distance, up to the
  * tier's character cap after adaptive quality. Characters outside the budget
- * hold their rest pose (springs) or the kinematic shape (cloth) and cost a
+ * hold their rest pose (springs) or leave their clothes on the bones (cloth) and cost a
  * few matrix reads per frame.
  */
 
 export interface MotionClientStats {
   springJoints: number;
   clothParticles: number;
-  /** Largest skirt lap-drape amount (0 standing, 1 seated). */
-  clothDrape: number;
   springSteps: number;
   clothSteps: number;
 }
@@ -30,9 +29,20 @@ export interface MotionClient {
   readonly stats: MotionClientStats;
   /** True when this character may simulate this frame. */
   allowed: boolean;
+  /** True when its clothes may move as cloth this frame (TASK-096). */
+  clothAllowed: boolean;
 }
 
 const RADIUS = 1.2;
+/** Milliseconds a frame may spend on all the cloth. */
+const CLOTH_BUDGET_MS = 1;
+/** Share of the budget one more character must fit in, so that it does not come and go. */
+const CLOTH_ROOM = 0.8;
+/** Weight of a frame in the mean cost, and the frames between two changes of the cap. */
+const CLOTH_MEAN = 0.1;
+const CLOTH_PATIENCE = 30;
+/** A garment that has just been put on settles in one frame, which says nothing of the next ones. */
+const CLOTH_PEAK_MS = 3;
 const tmpPosition = new THREE.Vector3();
 const tmpSphere = new THREE.Sphere();
 const tmpMatrix = new THREE.Matrix4();
@@ -57,6 +67,49 @@ class MotionScheduler {
   private readonly pool: Ranked[] = [];
   private readonly ranked: Ranked[] = [];
   simulated = 0;
+  /** Characters whose clothes move as cloth in this frame. */
+  clothCharacters = 0;
+  /** What the cloth of a frame takes, as a mean of the last ones. */
+  clothMs = 0;
+  private spentMs = 0;
+  /** Fewer characters than the preset while the cloth is over its budget. */
+  private clothCap = Infinity;
+  private sinceChange = 0;
+
+  /** Adds what the cloth of one character took in this frame. */
+  spendCloth(ms: number): void {
+    this.spentMs += ms;
+  }
+
+  /**
+   * The nearest characters with clothes that hang loose, as many as the preset and the time let.
+   * The far ones are the first to go, and they come back one by one.
+   */
+  private allowCloth(): void {
+    this.clothMs += (Math.min(this.spentMs, CLOTH_PEAK_MS) - this.clothMs) * CLOTH_MEAN;
+    this.spentMs = 0;
+    this.sinceChange += 1;
+    const preset = this.budget.maxClothCharacters;
+    if (this.sinceChange > CLOTH_PATIENCE) {
+      const each = this.clothMs / Math.max(1, this.clothCharacters);
+      const isOver = this.clothMs > CLOTH_BUDGET_MS && this.clothCharacters > 1;
+      const hasRoom = this.clothCap < preset && this.clothMs + each < CLOTH_BUDGET_MS * CLOTH_ROOM;
+      if (isOver || hasRoom) {
+        this.clothCap = isOver
+          ? Math.max(1, Math.floor(CLOTH_BUDGET_MS / each))
+          : this.clothCap + 1;
+        this.sinceChange = 0;
+      }
+    }
+    const cap = clothDebug.isUnlimited ? Infinity : Math.min(preset, this.clothCap);
+    this.clothCharacters = 0;
+    for (const { client } of this.ranked) {
+      if (this.clothCharacters >= cap) return;
+      if (client.stats.clothParticles === 0) continue;
+      client.clothAllowed = true;
+      this.clothCharacters += 1;
+    }
+  }
 
   /** Ranks the clients once per frame; later calls in the same frame are free. */
   refresh(
@@ -80,6 +133,7 @@ class MotionScheduler {
     ranked.length = 0;
     for (const client of this.clients) {
       client.allowed = false;
+      client.clothAllowed = false;
       if (!isShown(client.object)) continue;
       client.object.getWorldPosition(tmpPosition);
       tmpPosition.y += 0.9;
@@ -97,6 +151,7 @@ class MotionScheduler {
     const cap = this.budget.maxSimulatedCharacters;
     this.simulated = Math.min(cap, ranked.length);
     for (let i = 0; i < this.simulated; i += 1) ranked[i]!.client.allowed = true;
+    this.allowCloth();
   }
 }
 
@@ -134,7 +189,8 @@ export function registerMotionClient(
     object,
     local,
     allowed: false,
-    stats: { springJoints: 0, clothParticles: 0, clothDrape: 0, springSteps: 0, clothSteps: 0 },
+    clothAllowed: false,
+    stats: { springJoints: 0, clothParticles: 0, springSteps: 0, clothSteps: 0 },
   };
   scheduler.clients.add(client);
   allSchedulers.add(scheduler);
@@ -153,11 +209,11 @@ export interface SecondaryMotionStats {
   maxSimulatedCharacters: number;
   simulationDistance: number;
   springHz: number;
-  verletCloth: boolean;
+  clothCharacters: number;
+  /** Milliseconds of CPU all the cloth takes in a frame. */
+  clothMs: number;
   springJoints: number;
   clothParticles: number;
-  /** Largest skirt lap-drape amount (0 standing, 1 seated). */
-  clothDrape: number;
   springSteps: number;
   clothSteps: number;
 }
@@ -169,10 +225,10 @@ function secondaryMotionStats(): SecondaryMotionStats {
     maxSimulatedCharacters: 0,
     simulationDistance: 0,
     springHz: 0,
-    verletCloth: false,
+    clothCharacters: 0,
+    clothMs: 0,
     springJoints: 0,
     clothParticles: 0,
-    clothDrape: 0,
     springSteps: 0,
     clothSteps: 0,
   };
@@ -189,11 +245,11 @@ function secondaryMotionStats(): SecondaryMotionStats {
       scheduler.budget.simulationDistance,
     );
     stats.springHz = Math.max(stats.springHz, scheduler.budget.springHz);
-    stats.verletCloth ||= scheduler.budget.verletCloth;
+    stats.clothCharacters += scheduler.clothCharacters;
+    stats.clothMs += scheduler.clothMs;
     for (const client of scheduler.clients) {
       stats.springJoints += client.stats.springJoints;
       stats.clothParticles += client.stats.clothParticles;
-      stats.clothDrape = Math.max(stats.clothDrape, client.stats.clothDrape);
       stats.springSteps += client.stats.springSteps;
       stats.clothSteps += client.stats.clothSteps;
     }

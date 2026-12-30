@@ -29,6 +29,55 @@ export function unionBits(sets: readonly Uint8Array[]): Uint8Array {
   return out;
 }
 
+/** `set` without the vertices of `removed`. */
+export function withoutBits(set: Uint8Array, removed: Uint8Array): Uint8Array {
+  return set.map((bits, i) => bits & ~(removed[i] ?? 0));
+}
+
+/** Centimetres that skin under a loose skirt goes in, and the rounds that soften the step. */
+const SINK = 1.5;
+const SINK_ROUNDS = 3;
+
+/**
+ * TASK-096: the skin under cloth that moves, a little further in. A thigh that bends swells more
+ * than the capsule the cloth rests on, and would come through; when a hem lifts, the skin is there.
+ * Moves the vertices of `geometry`, which then owns them: it must not be a shared source.
+ */
+export function sinkSkin(geometry: THREE.BufferGeometry, under: Uint8Array): void {
+  const ids = geometry.getAttribute('_vid');
+  const index = geometry.getIndex();
+  const normal = geometry.getAttribute('normal');
+  if (!ids || !index || !normal) return;
+  const isUnder = Array.from({ length: ids.count }, (_, i) => {
+    const id = ids.getX(i);
+    return ((under[id >> 3] ?? 0) & (1 << (id & 7))) !== 0;
+  });
+  if (!isUnder.includes(true)) return;
+  let depth = Float32Array.from(isUnder, (value) => (value ? SINK : 0));
+  for (let round = 0; round < SINK_ROUNDS; round += 1) {
+    // As deep as the shallowest neighbour lets it: the edge stays where it was.
+    const next = depth.slice();
+    for (let i = 0; i < index.count; i += 3) {
+      const corners = [index.getX(i), index.getX(i + 1), index.getX(i + 2)] as const;
+      const least = Math.min(...corners.map((corner) => depth[corner]!));
+      for (const corner of corners)
+        next[corner] = Math.min(next[corner]!, least + SINK / (SINK_ROUNDS + 1));
+    }
+    depth = next;
+  }
+  const from = geometry.getAttribute('position');
+  const position = new THREE.BufferAttribute(new Float32Array(from.count * 3), 3);
+  for (let i = 0; i < from.count; i += 1)
+    position.setXYZ(
+      i,
+      from.getX(i) - normal.getX(i) * depth[i]!,
+      from.getY(i) - normal.getY(i) * depth[i]!,
+      from.getZ(i) - normal.getZ(i) * depth[i]!,
+    );
+  geometry.setAttribute('position', position);
+  geometry.userData.own = ['position'];
+}
+
 export function isMakeHumanBody(geometry: THREE.BufferGeometry): boolean {
   return geometry.hasAttribute('_vid');
 }

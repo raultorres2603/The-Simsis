@@ -1,3 +1,4 @@
+import type { ClothDetail } from '../cloth/wornCloth';
 import type { GraphicsSetting } from '../settings/GraphicsConfig';
 
 /**
@@ -22,18 +23,38 @@ export interface WardrobeQuality {
   readonly hairCardSegments: number;
   /** Spring-bone update rate in Hz; 0 freezes springs at rest. */
   readonly springHz: number;
-  /** Verlet cloth (skirt hems) on this tier. Off on Low: the skirt is kinematic. */
-  readonly verletCloth: boolean;
-  /** Constraint iterations per Verlet step. */
-  readonly clothIterations: number;
-  /** Verlet grid size around and down a skirt. */
-  readonly clothColumns: number;
-  readonly clothRows: number;
+  /** Garments that move as cloth (TASK-096); null leaves them on the bones. */
+  readonly cloth: ClothDetail | null;
+  /** The same for the characters of others, who are seen from farther away. */
+  readonly clothOfOthers: ClothDetail | null;
+  /** Characters whose clothes may be simulated at once (the local player counts). */
+  readonly maxClothCharacters: number;
   /** Characters that may run secondary motion at once (the local player counts). */
   readonly maxSimulatedCharacters: number;
   /** Beyond this camera distance (metres) a character's motion freezes at rest. */
   readonly simulationDistance: number;
 }
+
+/** Columns and rows of the particles by kind of part. */
+const SMALL_SIZES = {
+  ends: [5, 9],
+  legLeft: [8, 5],
+  legRight: [8, 5],
+  sleeveLeft: [7, 4],
+  sleeveRight: [7, 4],
+} as const;
+const MEDIUM_CLOTH: ClothDetail = {
+  sizes: { ...SMALL_SIZES, skirt: [16, 8], coat: [16, 8], hem: [14, 4] },
+  stepSeconds: 1 / 60,
+};
+const HIGH_CLOTH: ClothDetail = {
+  sizes: { ...SMALL_SIZES, skirt: [20, 10], coat: [20, 10], hem: [18, 5] },
+  stepSeconds: 1 / 60,
+};
+const ULTRA_CLOTH: ClothDetail = {
+  sizes: { ...SMALL_SIZES, skirt: [24, 12], coat: [24, 12], hem: [22, 6] },
+  stepSeconds: 1 / 60,
+};
 
 const LOW: WardrobeQuality = Object.freeze({
   fabricMaps: 'albedo',
@@ -43,10 +64,9 @@ const LOW: WardrobeQuality = Object.freeze({
   hairCardDensity: 0.4,
   hairCardSegments: 3,
   springHz: 20,
-  verletCloth: false,
-  clothIterations: 0,
-  clothColumns: 16,
-  clothRows: 4,
+  cloth: null,
+  clothOfOthers: null,
+  maxClothCharacters: 0,
   maxSimulatedCharacters: 1,
   simulationDistance: 8,
 });
@@ -59,10 +79,9 @@ const MEDIUM: WardrobeQuality = Object.freeze({
   hairCardDensity: 0.65,
   hairCardSegments: 4,
   springHz: 30,
-  verletCloth: true,
-  clothIterations: 3,
-  clothColumns: 20,
-  clothRows: 5,
+  cloth: MEDIUM_CLOTH,
+  clothOfOthers: null,
+  maxClothCharacters: 1,
   maxSimulatedCharacters: 4,
   simulationDistance: 12,
 });
@@ -75,10 +94,9 @@ const HIGH: WardrobeQuality = Object.freeze({
   hairCardDensity: 1,
   hairCardSegments: 5,
   springHz: 60,
-  verletCloth: true,
-  clothIterations: 4,
-  clothColumns: 28,
-  clothRows: 7,
+  cloth: HIGH_CLOTH,
+  clothOfOthers: MEDIUM_CLOTH,
+  maxClothCharacters: 4,
   maxSimulatedCharacters: 8,
   simulationDistance: 16,
 });
@@ -91,10 +109,9 @@ const ULTRA: WardrobeQuality = Object.freeze({
   hairCardDensity: 1.35,
   hairCardSegments: 6,
   springHz: 60,
-  verletCloth: true,
-  clothIterations: 6,
-  clothColumns: 36,
-  clothRows: 9,
+  cloth: ULTRA_CLOTH,
+  clothOfOthers: MEDIUM_CLOTH,
+  maxClothCharacters: 8,
   maxSimulatedCharacters: 14,
   simulationDistance: 22,
 });
@@ -112,8 +129,7 @@ export function getWardrobeQuality(setting: GraphicsSetting): WardrobeQuality {
 
 export interface MotionBudget {
   readonly springHz: number;
-  readonly verletCloth: boolean;
-  readonly clothIterations: number;
+  readonly maxClothCharacters: number;
   readonly maxSimulatedCharacters: number;
   readonly simulationDistance: number;
 }
@@ -121,8 +137,7 @@ export interface MotionBudget {
 /**
  * The simulation budget after adaptive quality. Each adaptive rung halves the
  * number of simulated characters and trims the distance by 15%, with a floor
- * of the local player; the update rate and cloth switch never exceed the
- * preset. Level 0 returns the preset values unchanged.
+ * of the local player; the update rate never exceeds the preset. Level 0 returns the preset values unchanged.
  */
 export function effectiveMotionBudget(
   setting: GraphicsSetting,
@@ -133,16 +148,14 @@ export function effectiveMotionBudget(
   if (level === 0) {
     return {
       springHz: preset.springHz,
-      verletCloth: preset.verletCloth,
-      clothIterations: preset.clothIterations,
+      maxClothCharacters: preset.maxClothCharacters,
       maxSimulatedCharacters: preset.maxSimulatedCharacters,
       simulationDistance: preset.simulationDistance,
     };
   }
   return {
     springHz: Math.min(preset.springHz, level >= 3 ? 30 : preset.springHz),
-    verletCloth: preset.verletCloth,
-    clothIterations: Math.max(preset.verletCloth ? 2 : 0, preset.clothIterations - level),
+    maxClothCharacters: Math.ceil(preset.maxClothCharacters / 2 ** level),
     maxSimulatedCharacters: Math.max(1, Math.floor(preset.maxSimulatedCharacters / 2 ** level)),
     simulationDistance: Math.max(6, preset.simulationDistance * 0.85 ** level),
   };
