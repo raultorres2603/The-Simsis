@@ -1023,8 +1023,7 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
   );
   // A capsule has no joints for fixture contact or to lie down; only visible performers need the rig.
   const needsRig = isBathroomPerformer || bed !== undefined;
-  const lod: CharacterLod =
-    selected && needsRig ? 'full' : selected ? distanceLod : 'hidden';
+  const lod: CharacterLod = selected && needsRig ? 'full' : selected ? distanceLod : 'hidden';
   const getRemotePosition = useCallback(() => {
     const runtime = remoteRuntime.get(player.id);
     return runtime
