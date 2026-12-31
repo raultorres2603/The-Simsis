@@ -25,7 +25,7 @@ export interface BlanketSize {
 }
 
 const GRID: Readonly<Record<DetailLevel, readonly [columns: number, rows: number]>> = {
-  low: [16, 24],
+  low: [22, 24],
   medium: [22, 32],
   high: [28, 40],
   ultra: [32, 44],
@@ -64,12 +64,14 @@ export function blanketSize(kind: BedKind, detail: DetailLevel): BlanketSize {
   };
 }
 
-/** Across the bed, how far its loose edge is when it is open: the body has the rest. */
-export const openEdge = ({ half, hang }: BlanketSize): number => {
-  const length = 2 * half + hang;
-  // Every layer as wide as the way to the edge: the folds are one tidy pile.
-  return -half + length / (LAYERS + 1);
-};
+/** Metres of the bed, from the side they get in by, that are clear when the blanket is open. */
+const CLEARED = 0.782;
+
+/**
+ * Across the bed, how far its loose edge is when it is open. In a double bed that is the middle, and the body has
+ * the near pillow. In a single one every layer is as wide as the way to the edge: the folds are one tidy pile.
+ */
+export const openEdge = ({ half }: BlanketSize): number => half - CLEARED;
 
 /** The loose edge of a blanket that covers the whole bed, hanging. */
 export const closedEdge = ({ half, hang }: BlanketSize): number => half + hang;
@@ -212,8 +214,10 @@ export class BlanketShape {
   /** The height at a place, for the hands that hold the cloth. */
   topAt(x: number, z: number): number {
     const { head, columns } = this.size;
-    const column = Math.min(columns - 1, Math.max(0, Math.round((x - head) / this.stepX)));
-    return this.heightAt(column, z) + BLANKET_THICK;
+    const column = Math.min(columns - 1.001, Math.max(0, (x - head) / this.stepX));
+    const [low, share] = [Math.floor(column), column % 1];
+    const [before, after] = [this.heightAt(low, z), this.heightAt(low + 1, z)];
+    return before + (after - before) * share + BLANKET_THICK;
   }
 
   private layColumn(column: number, edge: number): void {

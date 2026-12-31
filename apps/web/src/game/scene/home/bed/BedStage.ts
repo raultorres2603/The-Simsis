@@ -68,6 +68,8 @@ const PULLS: ReadonlySet<BedtimeStepId> = new Set([
 const PYJAMA_REST = { x: -0.2, inside: 0.2 } as const;
 /** How far over the bed somebody who stands beside it takes the edge. */
 const ARMS_REACH = 0.52;
+/** Seconds between two looks at a blanket that only breathing moves, by less than a millimetre each time. */
+const BREATH_SECONDS = 0.1;
 
 /**
  * A bed with somebody going to it, in it or getting up (TASK-098): the blanket, the pillows, the clothes that are off
@@ -85,6 +87,12 @@ export class BedStage {
   private readonly cloth: BlanketCloth | null;
   private readonly pillows: readonly Pillow[];
   private readonly volumes = new Float32Array(BODY_VOLUMES * CAPSULE_SIZE);
+  /** When the blanket was last laid, and in which step. */
+  private laid: { step: string; isQuiet: boolean; at: number } = {
+    step: '',
+    isQuiet: false,
+    at: 0,
+  };
   private readonly skull = new THREE.Vector3(Infinity, 0, 0);
   private readonly own: ClothesProps;
   private readonly pyjama: ClothesProps;
@@ -245,11 +253,26 @@ export class BedStage {
     { moment, inBed }: { moment: BedMoment; inBed: BodyInBed | null },
     delta: number,
   ): void {
+    if (this.isBlanketRight(moment, inBed)) return;
     if (inBed) writeVolumes(inBed.body, this.volumes, inBed.breath);
     this.shape.update(inBed ? this.volumes : null, edge);
     const isPulled =
       moment.step.id === 'asleep' ? Boolean(inBed?.isTurning) : PULLS.has(moment.step.id);
     this.surface.write(this.cloth?.update(delta, isPulled) ?? this.shape.places);
+  }
+
+  /** Whether it is as it was laid before: it only moves with a pull, and a little with who breathes under it. */
+  private isBlanketRight({ step }: BedMoment, inBed: BodyInBed | null): boolean {
+    const { clock, laid, cloth } = this;
+    const isQuiet = step.id === 'asleep' ? !inBed?.isTurning : !inBed && !PULLS.has(step.id);
+    const isRight =
+      isQuiet &&
+      laid.isQuiet &&
+      laid.step === step.id &&
+      (cloth?.isStill ?? true) &&
+      (!inBed || Math.abs(clock - laid.at) < BREATH_SECONDS);
+    if (!isRight) this.laid = { step: step.id, isQuiet, at: clock };
+    return isRight;
   }
 
   /** The edge of the blanket as far as the arms get, `aside` metres to the left of the body. */

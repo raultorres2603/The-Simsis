@@ -113,6 +113,7 @@ const BUSY_AWAY: ReadonlySet<ClientMessage['type']> = new Set([
   'home-cook',
   'home-food',
   'home-plate',
+  'shop-exit',
 ]);
 
 interface NeedRestore {
@@ -634,7 +635,9 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
   }
 
   private entersSeatedPlayer(playerId: string, from: Vec2, to: Vec2): boolean {
-    return this.seatedObstacles(playerId).some((seat) =>
+    // Whoever is in a bed is over it, and the bed is an obstacle by itself.
+    const seated = this.seatedObstacles(playerId).filter(({ actionId }) => actionId !== 'sleep');
+    return seated.some((seat) =>
       seatedObstacleCircles(seat.position, seat.rotation).some((circle) =>
         stepEntersSeatedCircle(from, to, circle, circle.radius),
       ),

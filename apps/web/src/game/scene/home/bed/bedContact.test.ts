@@ -5,8 +5,9 @@ import { loadBody, loadWorn } from '../../../makehuman/shipped.testutil';
 import type { BodySex } from '../../../makehuman/wornCatalog';
 import { createArmRig, type ArmRig } from '../../armRig';
 import { BlanketShape, blanketSize, type BedKind } from '../../bedding/blanketShape';
+import { pillowsOf } from '../../bedding/pillowShape';
 import { createLyingLayer, type LyingLayer } from '../../lyingLayer';
-import { BODY_VOLUMES, inWorld, writeVolumes, type BedBody } from './bedBody';
+import { BODY_VOLUMES, inWorld, skullOf, writeVolumes, type BedBody } from './bedBody';
 import { BedPoses } from './bedPoses';
 
 /** The skin and the pyjama of the shipped bodies against the mattress and the blanket (TASK-098). */
@@ -109,17 +110,18 @@ describe.each(['female', 'male'] as const)('a %s body in bed', (sex) => {
     };
 
     const shape = new BlanketShape(size);
+    const coarse = new BlanketShape(blanketSize(kind, 'low'));
     const volumes = new Float32Array(BODY_VOLUMES * 8);
     /** How far the body comes through the blanket, where the blanket is. */
-    const through = (body: BedBody, edgeAt: (column: number) => number) => {
+    const through = (body: BedBody, edgeAt: (column: number) => number, cover = shape) => {
       writeVolumes(body, volumes);
-      shape.update(volumes, edgeAt);
+      cover.update(volumes, edgeAt);
       let most = 0;
       forEachPoint(sleeper, body, ({ x, y, z }) => {
         // The neck and the head are out of it.
         if (x < -0.5 || x > size.foot || Math.abs(z) > size.half) return;
         const column = (x - size.head) / (size.foot - size.head);
-        if (z < edgeAt(column) - 0.02) most = Math.max(most, y - shape.topAt(x, z));
+        if (z < edgeAt(column) - 0.02) most = Math.max(most, y - cover.topAt(x, z));
       });
       return most;
     };
@@ -140,14 +142,26 @@ describe.each(['female', 'male'] as const)('a %s body in bed', (sex) => {
       }
     });
 
-    it('stays under the blanket', () => {
+    it('has the head on the near pillow all night', () => {
+      const { x, z, along, across } = pillowsOf(kind).at(-1)!;
+      for (const seconds of NIGHT_SECONDS) {
+        const skull = skullOf(poses.asleep(seconds).body);
+        expect(Math.abs(skull.x - x), `along at ${seconds}`).toBeLessThan(along);
+        expect(Math.abs(skull.z - z), `across at ${seconds}`).toBeLessThan(across - 0.03);
+      }
+    });
+
+    it.each([
+      ['Low', coarse],
+      ['High', shape],
+    ])('stays under the blanket of %s', (_tier, cover) => {
       for (const t of SHARES) {
-        const most = through(poses.cover(t), (column) => poses.edgeAt(t, column));
+        const most = through(poses.cover(t), (column) => poses.edgeAt(t, column), cover);
         expect(most, `cover ${t}`).toBeLessThan(OVER.pulling);
       }
       for (const seconds of NIGHT_SECONDS) {
         const { body } = poses.asleep(seconds);
-        const most = through(body, (column) => poses.edgeAt(1, column));
+        const most = through(body, (column) => poses.edgeAt(1, column), cover);
         expect(most, `asleep ${seconds}`).toBeLessThan(OVER.asleep);
       }
     });

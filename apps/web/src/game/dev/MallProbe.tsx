@@ -15,7 +15,7 @@ import {
   type Equipment,
   type RecipeId,
 } from '@the-simsis/game-config';
-import type { BathroomAct, HomeItem, HomePlate } from '@the-simsis/game-types';
+import type { AvatarAppearance, BathroomAct, HomeItem, HomePlate } from '@the-simsis/game-types';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -261,6 +261,8 @@ function setUpBed(params: URLSearchParams): void {
   const around = home && item && { ...home, item, house: getActiveHouse(), isUsable };
   const clothes = bed && bedClothes({ bed, seatIndex }, around ?? null);
   if (!pose || !clothes) return;
+  // The scene takes the colours of what comes off from here.
+  useGameStore.setState(probeLook(params));
   const leavesAtMs = params.has('up') ? Number(params.get('up')) * 1000 : null;
   const from = pose.approach;
   const visit = {
@@ -280,6 +282,17 @@ function wornInProbe(params: URLSearchParams): Equipment {
   return { ...EMPTY_EQUIPMENT, ...Object.fromEntries(items.map(({ slot, id }) => [slot, id])) };
 }
 
+/** Who is asked for by `who=`, `skin=` and `wear=`. */
+function probeLook(params: URLSearchParams): {
+  appearance: AvatarAppearance;
+  equipment: Equipment;
+} {
+  const man = { characterModel: 'remy', hairStyle: 1 } as const;
+  const skinTone = Number(params.get('skin') ?? PROBE_LOOK.skinTone);
+  const own = params.get('who') === 'remy' ? man : {};
+  return { appearance: { ...PROBE_LOOK, ...own, skinTone }, equipment: wornInProbe(params) };
+}
+
 /** The character who builds or uses the furniture, with whatever the scene says. */
 function ProbeUser() {
   const group = useRef<THREE.Group>(null);
@@ -287,13 +300,7 @@ function ProbeUser() {
   const hands = useRef<WorkPose | null>(null);
   const modesty = useWorldStore((state) => state.modesty[PROBE_PLAYER]);
   const { search } = window.location;
-  const [look, equipment] = useMemo(() => {
-    const asked = new URLSearchParams(search);
-    const man = { characterModel: 'remy', hairStyle: 1 } as const;
-    const skinTone = Number(asked.get('skin') ?? PROBE_LOOK.skinTone);
-    const own = asked.get('who') === 'remy' ? man : {};
-    return [{ ...PROBE_LOOK, ...own, skinTone }, wornInProbe(asked)];
-  }, [search]);
+  const look = useMemo(() => probeLook(new URLSearchParams(search)), [search]);
   useFrame(() => {
     const performance = probePerformance();
     hands.current = performance?.work ?? null;
@@ -306,8 +313,7 @@ function ProbeUser() {
   return (
     <group ref={group}>
       <CharacterModel
-        appearance={look}
-        equipment={equipment}
+        {...look}
         lod={search.includes('lod=low') ? 'low' : 'full'}
         motion={motion}
         work={hands}

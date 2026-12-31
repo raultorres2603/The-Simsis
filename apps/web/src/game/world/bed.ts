@@ -7,6 +7,7 @@ import {
 } from '@the-simsis/game-config';
 import type { BedServerMessage, BedVisit, Vec2 } from '@the-simsis/game-types';
 import { roomClient } from '../../net/roomClient';
+import { useGameStore } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
 import { useWorldStore } from '../../state/useWorldStore';
 import { cancelPendingSit } from '../interactions/localActions';
@@ -39,6 +40,8 @@ const ASK_AGAIN_MS = 1500;
 
 let lastId = 0;
 let askedAt = -Infinity;
+/** Visits to a bed that this browser has not heard of yet: the news can come before the furniture. */
+const waiting = new Map<string, { readonly visit: BedVisit; readonly at: number }>();
 
 const views = (): BedViews => useWorldStore.getState().beds;
 
@@ -111,6 +114,8 @@ function setView(playerId: string, view: BedView | null): void {
 export function bedNews({ playerId, visit }: BedServerMessage): void {
   const before = views()[playerId];
   const view = visit && viewOf(visit, before);
+  if (visit && !view) waiting.set(playerId, { visit, at: Date.now() });
+  else waiting.delete(playerId);
   setView(playerId, view);
   if (playerId !== useRoomStore.getState().selfId) return;
   if (view && !before) holdStill();
@@ -141,12 +146,22 @@ function stepOut({ plan, bed, seatIndex }: BedView): void {
 }
 
 export function playerLeftBed(playerId: string): void {
+  waiting.delete(playerId);
   if (views()[playerId]) setView(playerId, null);
 }
+
+useGameStore.subscribe(({ home }, before) => {
+  if (home === before.home) return;
+  for (const [playerId, { visit, at }] of [...waiting]) {
+    const elapsedMs = visit.elapsedMs + Date.now() - at;
+    bedNews({ type: 'bed', playerId, visit: { ...visit, elapsedMs } });
+  }
+});
 
 // Without a connection nobody counts the time.
 useRoomStore.subscribe((state, before) => {
   if (state.status === before.status || state.status === 'online') return;
+  waiting.clear();
   const own = ownBed();
   const { setBeds, setModesty } = useWorldStore.getState();
   if (Object.keys(views()).length === 0) return;

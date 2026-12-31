@@ -158,8 +158,8 @@ const THICK = {
   thigh: [0.165, 0.12],
   calf: [0.13, 0.135],
   foot: [0.1, 0.095],
-  arm: [0.095, 0.095],
-  forearm: [0.095, 0.115],
+  arm: [0.095, 0.13],
+  forearm: [0.13, 0.12],
 } as const satisfies Record<string, readonly [number, number]>;
 
 const SIDES = ['left', 'right'] as const satisfies readonly ArmSide[];

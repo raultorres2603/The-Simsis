@@ -58,6 +58,11 @@ export class BlanketCloth {
     [this.solved, this.offset, this.shown] = [vectors(), vectors(), vectors()];
   }
 
+  /** Whether it is where its shape says. */
+  get isStill(): boolean {
+    return this.share === 0;
+  }
+
   /** The lower face now. `isPulled` while something moves it. */
   update(delta: number, isPulled: boolean): Float32Array {
     const drape = this.shape.places;

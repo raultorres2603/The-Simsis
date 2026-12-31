@@ -67,11 +67,6 @@ export interface InteractableSeat {
   /** Hip-joint clearance above the seat surface while seated. */
   readonly hipClearance: number;
   /**
-   * Extra visual offset (object-local -Z) applied only by the lying pose, so a sleeper rests on
-   * the middle of the mattress while the anchor keeps the normal front-edge settle (TASK-055).
-   */
-  readonly lyingInset?: number;
-  /**
    * False when no adjacent contact point is walkable (bench-2 seat 2 is fully
    * blocked by the flower bed). The action fails with the existing typed error
    * instead of gliding from far away.

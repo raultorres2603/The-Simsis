@@ -188,6 +188,22 @@ describe('the bed (TASK-098)', () => {
     expect(other.last('home-save-rejected')!.code).toBe('seated');
   });
 
+  it('lets others walk along the bed, as their browser does', async () => {
+    const { tab, other, join, sleep, send } = setup();
+    await join(tab);
+    await join(other);
+    await sleep(tab);
+    const { x, z } = beside;
+    const at = { x: x - 0.8, z: z + 0.05 };
+    other.attachment.player = { ...other.attachment.player!, position: at };
+    for (let step = 1; step <= 16; step += 1) {
+      vi.advanceTimersByTime(100);
+      const position = { x: at.x + step * 0.1, z: at.z };
+      await send(other, { type: 'move', position, rotation: 0, moving: true });
+      expect(other.attachment.player!.position.x, `step ${step}`).toBeCloseTo(position.x, 2);
+    }
+  });
+
   it('frees the bed and saves the rest when the connection ends', async () => {
     const { tab, other, saves, join, sleep, leave } = setup();
     await join(tab);
