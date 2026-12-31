@@ -83,6 +83,7 @@ const SWAY = { metres: 0.007, rate: 1.1 } as const;
 
 interface Arm {
   readonly path: HandPath;
+  readonly bend: THREE.Vector3;
   readonly world: HandTarget;
   /** From 0, the clip has it, to 1, in a straight line. */
   weight: number;
@@ -103,6 +104,7 @@ function newArm(): Arm {
   return {
     path,
     world: copyTarget(path.shown),
+    bend: new THREE.Vector3(),
     weight: 0,
     isWanted: false,
     seconds: ARM_SECONDS.least,
@@ -121,6 +123,7 @@ function advanceArm(
     // From the clip straight to the target: the weight already eases it.
     if (arm.weight === 0) {
       arm.path.forget();
+      arm.bend.setScalar(0);
       const way = hand?.distanceTo(target.wrist) ?? 0;
       arm.seconds = Math.min(ARM_SECONDS.most, ARM_SECONDS.least + ARM_SECONDS.perMetre * way);
     }
@@ -248,17 +251,23 @@ interface PoleFrame {
   readonly side: ArmSide;
   readonly across: THREE.Vector3;
   readonly forward: THREE.Vector3;
-  readonly fingers: THREE.Vector3;
-  readonly high: number;
+  readonly arm: Arm;
+  readonly arms: ArmRig;
 }
 
-/** Elbows hang by default; reaching above the head opens them away from the torso. */
-function armPole(out: THREE.Vector3, { side, across, forward, fingers, high }: PoleFrame): void {
+/** Keep the bend in front when reaching over the chest or up to the hair. */
+function poseArm(out: THREE.Vector3, { side, across, forward, arm, arms }: PoleFrame): void {
+  const { path, world, weight, bend } = arm;
+  if (weight === 0) return;
+  const { wrist } = path.shown;
+  const high = THREE.MathUtils.smoothstep(world.wrist.y - arms.shoulder(side, out).y, -0.12, 0.12);
+  const sign = side === 'left' ? 1 : -1;
+  const cross = THREE.MathUtils.smoothstep(-sign * wrist.x, -0.08, 0.16);
   out
-    .set(0, -1 + high * 0.8, 0)
-    .addScaledVector(across, (side === 'left' ? 1 : -1) * (0.5 + high * 0.65))
-    .addScaledVector(forward, -0.35)
-    .addScaledVector(fingers, -0.35);
+    .set(0, -1 + high * 0.95, 0)
+    .addScaledVector(across, sign * (0.38 - cross * 0.28))
+    .addScaledVector(forward, high + cross * 0.75);
+  arms.pose(side, world, out, share(weight), bend);
 }
 
 export function createWorkLayer(
@@ -337,14 +346,6 @@ export function createWorkLayer(
     if (more > 0) arms.bend(forward, { lean: Math.min(MOST_HELP, more) });
   };
 
-  const poseArm = (side: ArmSide): void => {
-    const { path, world, weight } = state[side];
-    if (weight === 0) return;
-    const high = authored ? THREE.MathUtils.smoothstep(path.shown.wrist.y, 1.43, 1.63) : 0;
-    armPole(pole, { side, across, forward, fingers: world.fingers, high });
-    arms.pose(side, world, pole, share(weight));
-  };
-
   return {
     restore: () => hips.restore(),
     advance(pose, delta) {
@@ -388,7 +389,7 @@ export function createWorkLayer(
       for (const side of SIDES) placeHand(side, anchor);
       helpArms();
       arms.look(gaze.at(lookAt).applyMatrix4(anchor.matrixWorld), attention.value * HEAD_SHARE);
-      for (const side of SIDES) poseArm(side);
+      for (const side of SIDES) poseArm(pole, { side, across, forward, arms, arm: state[side] });
     },
   };
 }

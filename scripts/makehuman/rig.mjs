@@ -10,7 +10,19 @@ export const THREE = await import(
 export const PREFIX = 'mixamorig:';
 const HELPER = '_$AssimpFbx$_';
 /** Degrees. */
-const SHOULDER_LIFT = 9;
+const SHOULDER_LIFT = 3;
+
+/** Fit the two shipped A-poses in cm. Anchor to the elbow so re-binding is idempotent. */
+export function positionShoulders(measured, sex) {
+  // Inward and upward offsets from the elbow to the centre of the deltoid in the joint maps.
+  const [inward, upward] = sex === 'male' ? [18.5, 21.4] : [16.6, 19.35];
+  for (const side of ['Left', 'Right']) {
+    const [x, y] = measured[PREFIX + side + 'ForeArm'].head;
+    const arm = measured[PREFIX + side + 'Arm'].head;
+    arm[0] = x - Math.sign(x) * inward;
+    arm[1] = y + upward;
+  }
+}
 const short = (name) => name.replace(PREFIX, '');
 
 /** Bone → the child joint that gives its direction. */

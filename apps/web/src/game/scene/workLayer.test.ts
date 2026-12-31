@@ -48,6 +48,23 @@ describe.each(BODIES)('working with the hands (%s)', (file) => {
     expect(place('RightHand').distanceTo(new THREE.Vector3(-0.2, 1.1, 0.35))).toBeLessThan(0.02);
   });
 
+  it('raises the shoulder and brings the elbow forward to wash the hair', () => {
+    const { place, run } = setup(file);
+    const shoulder = place('LeftArm');
+    const head = place('Head');
+    run({
+      left: hand(0.1, head.y + 0.1, head.z + 0.04),
+      right: null,
+      lean: 0,
+      crouch: 0,
+      authored: true,
+    });
+    const raised = place('LeftArm');
+    expect(raised.y).toBeGreaterThan(shoulder.y + 0.01);
+    expect(raised.y).toBeLessThan(head.y);
+    expect(place('LeftForeArm').z).toBeGreaterThan(raised.z + 0.06);
+  });
+
   it('crouches with the feet where they were', () => {
     const { place, run } = setup(file);
     const before = { hips: place('Hips'), foot: place('LeftFoot'), knee: place('LeftLeg') };

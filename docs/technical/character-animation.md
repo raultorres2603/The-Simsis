@@ -26,6 +26,8 @@ rolls 60 % of the way with the hand ([`twistLayer.ts`](../../apps/web/src/game/s
 Garments get the same split of weights when they are first worn
 ([`twistWeights.ts`](../../apps/web/src/game/makehuman/twistWeights.ts)), so cloth and skin stay together.
 
+The [TASK-099 candidate](../specs/TASK-099-body-joints.md) places the shoulder pivots relative to the measured elbows during the canonical upgrade. Compare inverse bind positions with the A-pose skin, not rest node positions: the collar lift changes the latter. The combined collar follows estimated upper-arm elevation above 30°, capped at 0.24 radians. Work reaches remember the bend plane until release. `jointLimits.ts` constrains the IK directions relative to chest and pelvis, rolling the elbow around the shoulder-to-wrist ray before sacrificing contact. This does not constrain arbitrary clip tracks or guarantee limits after blending.
+
 ## Who poses the body, and in which order
 
 [`characterMotion.ts`](../../apps/web/src/game/scene/motion/characterMotion.ts) lists the layers. Each one

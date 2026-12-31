@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { solveElbow } from './armRig';
+import { limitHip } from './jointLimits';
 
 /**
  * Two-bone legs (TASK-082, shared since TASK-089). They work on the pose of the frame, so no bone axis
@@ -55,6 +56,7 @@ export interface PlantHow {
 
 /** How far the knees go apart for each metre the hips go down. */
 const KNEES_APART = 1.1;
+const KNEE = [0, 140] as const;
 
 const baseName = (name: string): string => name.replace(/^mixamorig:?/, '');
 
@@ -86,6 +88,7 @@ export function createLegSolver(root: THREE.Object3D): LegSolver | null {
   const at = new THREE.Vector3();
   const goal = new THREE.Vector3();
   const bent = new THREE.Vector3();
+  const worldDirection = new THREE.Vector3();
   const from = new THREE.Vector3();
   const to = new THREE.Vector3();
   const turn = new THREE.Quaternion();
@@ -131,7 +134,18 @@ export function createLegSolver(root: THREE.Object3D): LegSolver | null {
       foot.getWorldQuaternion(sole);
       if (tilt) sole.premultiply(tilt);
       goal.copy(ankle);
-      solveElbow(hip, goal, hip.distanceTo(knee), knee.distanceTo(at), pole, bent);
+      const upper = hip.distanceTo(knee);
+      const lower = knee.distanceTo(at);
+      solveElbow(hip, goal, upper, lower, pole, bent, KNEE);
+      from.subVectors(bent, hip).normalize();
+      to.subVectors(goal, bent).normalize();
+      limitHip(thigh.parent!.getWorldQuaternion(parent), from, to);
+      bent.copy(hip).addScaledVector(from, upper);
+      const toward = worldDirection.subVectors(goal, bent).normalize();
+      // Retarget only on the same side of the hinge after limiting the hip.
+      const sameBend = to.dot(toward) - from.dot(to) * from.dot(toward) > 0;
+      if (sameBend && from.angleTo(toward) <= THREE.MathUtils.degToRad(KNEE[1])) to.copy(toward);
+      goal.copy(bent).addScaledVector(to, lower);
       aim(thigh, hip, knee, bent);
       at.setFromMatrixPosition(foot.matrixWorld);
       aim(shin, bent, at, goal);

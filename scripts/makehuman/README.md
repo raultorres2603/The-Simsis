@@ -101,6 +101,10 @@ node scripts/makehuman/upgrade-bodies.mjs RAW LIBRARY --from PACKED_BODIES
 node --test scripts/test-canonical-rig.mjs
 ```
 
+## Shoulder fit preview (TASK-099)
+
+The approved macros are male 0.75 and female 1. A macro change needs the full mesh, face, pack, canonical upgrade and cloth pipeline below; never use the preview shortcut to change shape. For pivot-only experiments on the current two meshes, `node scripts/makehuman/upgrade-bodies.mjs --rebind --from ORIGINAL` reads a directory of canonical bodies and rewrites the shipped skeletons without rebuilding the face or splitting weights again. Keep the originals separately. Run `node scripts/makehuman/build-cloth.mjs` afterwards. `node scripts/makehuman/joint-map.mjs OUTPUT` prints bind landmarks in cm and writes front, side and top projections to an existing directory. Refit the offsets before using another body shape.
+
 ## Rules the files follow
 
 - Both bodies carry the canonical skeleton. The order of its joints never changes, because worn files refer
