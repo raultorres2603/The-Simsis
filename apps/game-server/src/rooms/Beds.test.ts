@@ -123,9 +123,9 @@ describe('the bed (TASK-098)', () => {
       expect(tab.energy).toBeLessThanOrEqual(before);
       before = tab.energy;
     }
-    vi.setSystemTime(sleepsAt! + 10_000);
+    vi.setSystemTime(sleepsAt! + 30_000);
     await ping(tab);
-    expect(tab.energy - before).toBeCloseTo(4, 0);
+    expect(tab.energy - before).toBeCloseTo(12, 0);
   });
 
   it('keeps the bed from the first moment and until they are dressed', async () => {
