@@ -12,13 +12,7 @@ it('bounds swing and twist together on both sides of a tilted chest', () => {
     for (let i = 0; i < 180; i++) {
       const arm = new THREE.Vector3(Math.cos(i), Math.sin(i * 3), Math.sin(i)).normalize();
       const fore = arm.clone().cross(down).normalize();
-      limitShoulder(
-        frame,
-        arm.applyQuaternion(frame),
-        fore.applyQuaternion(frame),
-        sign,
-        [0.28, 0.26, 0.1],
-      );
+      limitShoulder(frame, arm.applyQuaternion(frame), fore.applyQuaternion(frame), sign);
       arm.applyQuaternion(frame.clone().invert());
       fore.applyQuaternion(frame.clone().invert());
       const swing = degrees(arm.angleTo(down));
@@ -34,6 +28,15 @@ it('bounds swing and twist together on both sides of a tilted chest', () => {
       expect(twist).toBeLessThanOrEqual(70.001);
     }
   }
+});
+
+it('leaves an arm over the head when it goes a little behind it', () => {
+  const still = new THREE.Quaternion();
+  const arm = new THREE.Vector3(0.1, 0.83, -0.55).normalize();
+  const fore = new THREE.Vector3(0, 0.5, 1).normalize();
+  limitShoulder(still, arm, fore, 1);
+  expect(degrees(arm.angleTo(down))).toBeGreaterThan(140);
+  expect(arm.x).toBeGreaterThan(0);
 });
 
 it('limits hip extension and abduction in pelvis space without opening the knee', () => {

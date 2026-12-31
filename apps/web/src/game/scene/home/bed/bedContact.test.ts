@@ -22,6 +22,9 @@ const SOFT = { moving: 0.1, asleep: 0.135 } as const;
 /** Metres over the blanket: the hand that pulls it has its fingers round the edge. */
 const OVER = { pulling: 0.05, asleep: 0.012 } as const;
 
+/** Frames in which an elbow goes half round. */
+const SETTLED = 10;
+
 interface Sleeper {
   readonly meshes: readonly THREE.SkinnedMesh[];
   readonly holder: THREE.Group;
@@ -57,9 +60,12 @@ function forEachPoint(
   body: BedBody,
   visit: (point: THREE.Vector3) => void,
 ) {
-  layer.restore();
-  rig.restore();
-  layer.apply(inWorld(body, new THREE.Matrix4(), 1));
+  // The looks are seconds apart: the elbows get to each one as they do in the frames between.
+  for (let frame = 0; frame < SETTLED; frame += 1) {
+    layer.restore();
+    rig.restore();
+    layer.apply(inWorld(body, new THREE.Matrix4(), 1));
+  }
   holder.updateMatrixWorld(true);
   const point = new THREE.Vector3();
   for (const mesh of meshes) {

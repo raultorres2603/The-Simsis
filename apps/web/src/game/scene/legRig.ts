@@ -75,6 +75,26 @@ function findLegs(root: THREE.Object3D): LegChain[] {
   });
 }
 
+const hinge = new THREE.Vector3();
+
+/**
+ * Where a knee goes, for a leg along `line`. The asked way says nothing when the foot is just opposite to it, as
+ * when a leg trails over the edge of a bathtub: the knee would go round. There the axis of the knee tells.
+ */
+function kneeWay(
+  pelvis: THREE.Quaternion,
+  line: THREE.Vector3,
+  asked: THREE.Vector3,
+  out: THREE.Vector3,
+): void {
+  out.copy(asked).normalize();
+  const share = THREE.MathUtils.smoothstep(-out.dot(line), 0.3, 0.8);
+  if (share === 0) return;
+  hinge.set(1, 0, 0).applyQuaternion(pelvis);
+  out.addScaledVector(line, -out.dot(line)).multiplyScalar(1 - share);
+  out.addScaledVector(hinge.crossVectors(line, hinge), share);
+}
+
 /** Null when the character has no legs with the names of the rig. */
 export function createLegSolver(root: THREE.Object3D): LegSolver | null {
   const legs = findLegs(root);
@@ -89,6 +109,7 @@ export function createLegSolver(root: THREE.Object3D): LegSolver | null {
   const goal = new THREE.Vector3();
   const bent = new THREE.Vector3();
   const worldDirection = new THREE.Vector3();
+  const way = new THREE.Vector3();
   const from = new THREE.Vector3();
   const to = new THREE.Vector3();
   const turn = new THREE.Quaternion();
@@ -136,15 +157,19 @@ export function createLegSolver(root: THREE.Object3D): LegSolver | null {
       goal.copy(ankle);
       const upper = hip.distanceTo(knee);
       const lower = knee.distanceTo(at);
-      solveElbow(hip, goal, upper, lower, pole, bent, KNEE);
+      thigh.parent!.getWorldQuaternion(parent);
+      kneeWay(parent, worldDirection.subVectors(goal, hip).normalize(), pole, way);
+      solveElbow(hip, goal, upper, lower, way, bent, KNEE);
       from.subVectors(bent, hip).normalize();
       to.subVectors(goal, bent).normalize();
-      limitHip(thigh.parent!.getWorldQuaternion(parent), from, to);
+      limitHip(parent, from, to);
       bent.copy(hip).addScaledVector(from, upper);
       const toward = worldDirection.subVectors(goal, bent).normalize();
-      // Retarget only on the same side of the hinge after limiting the hip.
-      const sameBend = to.dot(toward) - from.dot(to) * from.dot(toward) > 0;
-      if (sameBend && from.angleTo(toward) <= THREE.MathUtils.degToRad(KNEE[1])) to.copy(toward);
+      // The hip took the knee to another place. The shin goes to the foot from there, and never past straight.
+      const isForwards = to.dot(toward) - from.dot(to) * from.dot(toward) < 0;
+      if (isForwards && from.dot(toward) > 0) to.copy(from);
+      else if (!isForwards && from.angleTo(toward) <= THREE.MathUtils.degToRad(KNEE[1]))
+        to.copy(toward);
       goal.copy(bent).addScaledVector(to, lower);
       aim(thigh, hip, knee, bent);
       at.setFromMatrixPosition(foot.matrixWorld);
