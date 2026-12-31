@@ -1,14 +1,15 @@
-import type { BathroomPlan, BathroomStep, BathroomStepId } from '@the-simsis/game-config';
-import type { Vec2 } from '@the-simsis/game-types';
-import { ramp, turned } from '../delivery/jobTimeline';
-import { bodyAt } from '../assembly/track';
+import type { BathroomPlan, BathroomStepId } from '@the-simsis/game-config';
 import { MODESTY, type Modesty } from '../../modesty/modesty';
+import {
+  clothesAt,
+  errandMoment,
+  type ClothesChanges,
+  type ErrandMoment,
+} from '../activity/errandTimeline';
+import { ramp } from '../delivery/jobTimeline';
 import { SHOWER_TURNS, turnProgress } from './bathroomTurn';
 
 /** Where the body is in a visit to the bathroom, and with what on, at any moment (TASK-091). Pure. */
-
-/** Seconds to turn on the spot when nobody walks. */
-const TURN_SECONDS = 0.9;
 
 /** When the body goes from one place to another in the steps that move it, as shares of the step. */
 const MOVES: Partial<Readonly<Record<BathroomStepId, readonly [number, number]>>> = {
@@ -19,21 +20,7 @@ const MOVES: Partial<Readonly<Record<BathroomStepId, readonly [number, number]>>
   'get-up': [0, 0.6],
 };
 
-export interface VisitMoment {
-  readonly step: BathroomStep;
-  /** Of the act: 0 while walking there. */
-  readonly t: number;
-  readonly isWalking: boolean;
-  readonly position: Vec2;
-  readonly heading: number;
-  readonly before: number;
-  readonly speed: number;
-}
-
-const stepAt = ({ steps }: BathroomPlan, seconds: number): number => {
-  const found = steps.findIndex(({ to }) => seconds < to);
-  return found < 0 ? steps.length - 1 : found;
-};
+export type VisitMoment = ErrandMoment<BathroomStepId>;
 
 const showerTurn = (t: number): number =>
   SHOWER_TURNS.reduce((yaw, { start, end, from, to }) => {
@@ -42,37 +29,17 @@ const showerTurn = (t: number): number =>
   }, 0);
 
 /** `heading` is where they looked before the first step. */
-export function visitMoment(plan: BathroomPlan, heading: number, seconds: number): VisitMoment {
-  const index = stepAt(plan, seconds);
-  const step = plan.steps[index]!;
-  const before = index === 0 ? heading : plan.steps[index - 1]!.heading;
-  const { from, actsAt, to, path, way } = step;
-  if (seconds < actsAt) {
-    const walk = [{ act: 'walk', from, to: actsAt, path, heading: step.heading }] as const;
-    const { position, heading: looks, speed } = bodyAt(walk, seconds, before);
-    return { step, t: 0, isWalking: true, position, heading: looks, before, speed };
-  }
-  const t = Math.min(1, (seconds - actsAt) / (to - actsAt));
-  const [start, end] = [way[0]!, way.at(-1)!];
-  const gone = way.length > 1 ? ramp(t, ...(MOVES[step.id] ?? [0, 1])) : 0;
-  const isTurned = actsAt > from;
-  const turn = step.id === 'turn-back' ? turnProgress(t) : ramp(seconds, from, from + TURN_SECONDS);
-  const spin = plan.act === 'shower' && step.id === 'wash' ? showerTurn(t) : 0;
-  return {
-    step,
-    t,
-    isWalking: false,
-    position: { x: start.x + (end.x - start.x) * gone, z: start.z + (end.z - start.z) * gone },
-    heading: (isTurned ? step.heading : turned(before, step.heading, turn)) + spin,
-    before,
-    speed: 0,
-  };
-}
+export const visitMoment = (plan: BathroomPlan, heading: number, seconds: number): VisitMoment =>
+  errandMoment(plan.steps, heading, seconds, {
+    gone: (id, t) => ramp(t, ...(MOVES[id] ?? [0, 1])),
+    turn: (id, t) => (id === 'turn-back' ? turnProgress(t) : null),
+    spin: (id, t) => (plan.act === 'shower' && id === 'wash' ? showerTurn(t) : 0),
+  });
 
 /**
  * What changes of the clothes, and at which share of which step. The veil follows them (TASK-094).
  */
-const CHANGES: readonly (readonly [BathroomStepId, number, Modesty])[] = [
+const CHANGES: ClothesChanges<BathroomStepId, Modesty> = [
   ['open-fly', 0.3, MODESTY.flyOpen],
   ['close-fly', 0.75, MODESTY.dressed],
   ['trousers-down', 0.32, MODESTY.trousersDown],
@@ -85,18 +52,5 @@ const CHANGES: readonly (readonly [BathroomStepId, number, Modesty])[] = [
   ['shoes-on', 0.6, MODESTY.dressed],
 ];
 
-export function modestyAt(plan: BathroomPlan, seconds: number): Modesty {
-  let now: Modesty = MODESTY.dressed;
-  for (const { id, actsAt, to } of plan.steps) {
-    for (const [step, share, modesty] of CHANGES) {
-      if (step === id && seconds >= actsAt + (to - actsAt) * share) now = modesty;
-    }
-  }
-  return now;
-}
-
-/** Seconds at which a step gets to a share of its act, or null without that step. */
-export function secondsAt(plan: BathroomPlan, id: BathroomStepId, share: number): number | null {
-  const step = plan.steps.find((entry) => entry.id === id);
-  return step ? step.actsAt + (step.to - step.actsAt) * share : null;
-}
+export const modestyAt = (plan: BathroomPlan, seconds: number): Modesty =>
+  clothesAt(plan.steps, seconds, CHANGES, MODESTY.dressed);

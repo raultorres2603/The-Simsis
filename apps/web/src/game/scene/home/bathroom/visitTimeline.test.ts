@@ -9,7 +9,8 @@ import type { BathroomAct } from '@the-simsis/game-types';
 import { describe, expect, it } from 'vitest';
 import { bareParts, type BodyPart, type WornLook } from '../../../makehuman/wornLooks';
 import { MODESTY, veiledZones, type IntimateZone, type Modesty } from '../../modesty/modesty';
-import { modestyAt, secondsAt, visitMoment } from './visitTimeline';
+import { secondsAt } from '../activity/errandTimeline';
+import { modestyAt, visitMoment } from './visitTimeline';
 
 const PIECES = { shower: 'shower', bath: 'bathtub' } as const;
 /** In place of the shower and the washbasin of the first home. */

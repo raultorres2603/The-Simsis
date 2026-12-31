@@ -1,15 +1,11 @@
-import type { AvatarAppearance } from '@the-simsis/game-types';
-import { EMPTY_EQUIPMENT, type Equipment } from '@the-simsis/game-config';
 import { useFrame } from '@react-three/fiber';
 import { useLayoutEffect, useRef } from 'react';
 import type * as THREE from 'three';
 import { useGameStore } from '../../../../state/useGameStore';
 import { useRoomStore } from '../../../../state/useRoomStore';
 import { useWorldStore } from '../../../../state/useWorldStore';
-import { resolveCosmeticColors } from '../../../cosmetics/cosmeticVisuals';
 import type { DetailLevel } from '../../../settings/GraphicsConfig';
 import { finishBathroom, type BathroomView } from '../../../world/bathroom';
-import { resolveCharacterTint } from '../../characterTint';
 import type { Modesty } from '../../modesty/modesty';
 import { MOVE_FIRST } from '../../motion/characterMotion';
 import { playerHands } from '../../playerHands';
@@ -17,7 +13,7 @@ import { deliveryClock } from '../delivery/deliveryClock';
 import type { HomeKit } from '../HomeFurniture';
 import { BathroomStage } from './BathroomStage';
 import { bathers } from './bathers';
-import type { ClothesColors } from './clothes';
+import { clothesOf } from '../activity/wornColors';
 
 type Props = HomeKit & { detail: DetailLevel };
 
@@ -37,27 +33,6 @@ export function BathroomScene(props: Props) {
       />
     ),
   );
-}
-
-/** What somebody wears, by its colours. */
-function colorsOf(appearance: AvatarAppearance, equipment: Equipment): ClothesColors {
-  const own = resolveCharacterTint(appearance);
-  const worn = resolveCosmeticColors(appearance, equipment);
-  return {
-    top: worn.top ?? own.top,
-    bottom: worn.bottom ?? own.bottom,
-    shoes: worn.shoes ?? own.shoes,
-  };
-}
-
-function clothesOf(playerId: string, isSelf: boolean): ClothesColors {
-  if (isSelf) {
-    const { appearance, equipment } = useGameStore.getState();
-    return colorsOf(appearance, equipment);
-  }
-  const player = useRoomStore.getState().players.find((entry) => entry.id === playerId);
-  const { appearance } = player ?? useGameStore.getState();
-  return colorsOf(appearance, player?.equipment ?? EMPTY_EQUIPMENT);
 }
 
 interface VisitProps extends Props {

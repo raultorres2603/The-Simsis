@@ -224,5 +224,6 @@ export const DRESS = [
   ['top-on', 2.6],
   ['shoes-on', 2.4],
 ] as const;
+export type UndressStepId = (typeof UNDRESS)[number][0] | (typeof DRESS)[number][0];
 
 export const towards = (from: Vec2, to: Vec2): number => Math.atan2(to.x - from.x, to.z - from.z);

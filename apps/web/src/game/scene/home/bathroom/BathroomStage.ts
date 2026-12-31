@@ -15,9 +15,11 @@ import type { Performance } from '../assembly/AssemblyStage';
 import { BATHTUB, SHOWER, TOILET } from '../bathroomFixtures';
 import { ramp } from '../delivery/jobTimeline';
 import type { HomePalette } from '../HomeFurniture';
-import { LID, liftOfStep, showAct, type VisitProps, type VisitScene } from './bathroomActs';
-import { FOLDED, Garment, LoweredTrousers, Shoes, type ClothesColors } from './clothes';
-import { modestyAt, secondsAt, visitMoment, type VisitMoment } from './visitTimeline';
+import type { ClothesProps } from '../activity/clothesActs';
+import { secondsAt } from '../activity/errandTimeline';
+import { LID, liftOfStep, showAct, type VisitScene } from './bathroomActs';
+import { FOLDED, Garment, LoweredTrousers, Shoes, type ClothesColors } from '../activity/clothes';
+import { modestyAt, visitMoment, type VisitMoment } from './visitTimeline';
 import { BathWater, Mist, ShowerWater, Stream } from './water';
 import { ShowerFoam } from './showerFoam';
 
@@ -64,7 +66,7 @@ export class BathroomStage {
   private readonly bench = new Workbench(new Map());
   private readonly toilet: ArticulatedPiece | null = null;
   private readonly frame = new THREE.Group();
-  private readonly props: VisitProps;
+  private readonly props: ClothesProps;
   private readonly rest: VisitScene['rest'];
   private readonly shower: ShowerWater | null = null;
   private readonly bath: BathWater | null = null;
