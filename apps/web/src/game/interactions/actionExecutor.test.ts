@@ -37,7 +37,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../../state/useGameStore', () => ({
-  useGameStore: { getState: () => mocks.gameStore },
+  useGameStore: { getState: () => mocks.gameStore, subscribe: vi.fn() },
 }));
 
 vi.mock('../../state/useRoomStore', () => ({
