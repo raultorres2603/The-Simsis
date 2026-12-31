@@ -30,4 +30,20 @@ describe('useBootStore', () => {
     useBootStore.getState().finish();
     expect(useBootStore.getState()).toMatchObject({ assetRatio: 1, sceneRatio: 1, ready: true });
   });
+
+  it('shows the loading screen again when another engine starts in a map on screen', () => {
+    useBootStore.getState().finish();
+    useBootStore.getState().restartScene();
+    expect(useBootStore.getState()).toMatchObject({ sceneRatio: 0, restarting: true });
+    useBootStore.getState().setSceneProgress(0.5);
+    expect(useBootStore.getState().restarting).toBe(true);
+    useBootStore.getState().setSceneProgress(1);
+    expect(useBootStore.getState().restarting).toBe(false);
+  });
+
+  it('goes on with the first load when the engine changes during it', () => {
+    useBootStore.getState().setSceneProgress(0.6);
+    useBootStore.getState().restartScene();
+    expect(useBootStore.getState()).toMatchObject({ sceneRatio: 0, restarting: false });
+  });
 });

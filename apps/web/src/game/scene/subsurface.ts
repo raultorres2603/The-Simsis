@@ -11,8 +11,9 @@
  */
 import type { Material } from 'three';
 import { glFloat } from '../glsl';
+import { patchShader } from './nodePatches';
 
-interface SubsurfaceLook {
+export interface SubsurfaceLook {
   /** How far past the edge of the shade light gets, as a cosine. */
   readonly wrap: number;
   /** Colour of the light that comes out, which may be over 1. */
@@ -50,8 +51,11 @@ void RE_Direct_Subsurface( const in IncidentLight directLight, const in vec3 geo
 
 /** Makes a material that the caller owns scatter light like skin. */
 export function applySkinSurface(material: Material): void {
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = withSubsurface(shader.fragmentShader, SKIN_SUBSURFACE);
-  };
-  material.customProgramCacheKey = () => SKIN_KEY;
+  patchShader(material, {
+    key: SKIN_KEY,
+    glsl: (shader) => {
+      shader.fragmentShader = withSubsurface(shader.fragmentShader, SKIN_SUBSURFACE);
+    },
+    nodes: { subsurface: SKIN_SUBSURFACE },
+  });
 }

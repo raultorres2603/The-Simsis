@@ -1,5 +1,6 @@
-import { BlendFunction, BloomEffect } from 'postprocessing';
+import { BlendFunction } from 'postprocessing';
 import { describe, expect, it } from 'vitest';
+import { HalfSizeBloomEffect } from '../settings/glow';
 import {
   BLOOM_LEVELS,
   BLOOM_SMOOTHING,
@@ -29,7 +30,7 @@ describe('mipmap bloom kernels', () => {
 });
 
 describe('parity with the WebGL bloom effect', () => {
-  const effect = new BloomEffect();
+  const effect = new HalfSizeBloomEffect(1.2, 0.3);
 
   it('uses the defaults the composer runs with', () => {
     expect(effect.mipmapBlurPass.levels).toBe(BLOOM_LEVELS);

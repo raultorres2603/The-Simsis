@@ -2,10 +2,9 @@ import { FINISHES, finishesOf, isPaint, type FinishDefinition } from '@the-simsi
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { addThumbnail, finishPictureKey, getThumbnails } from '../../../home/thumbnails';
+import { awaitThumbnail, finishPictureKey, isThumbnailMissing } from '../../../home/thumbnails';
 import { useGameStore } from '../../../state/useGameStore';
 import { getGraphicsConfig } from '../../settings/GraphicsConfig';
-import { isWebGPURenderer } from '../../settings/rendererBackend';
 import { PieceStudio } from './HomeThumbnails';
 import { FinishMaterials, type FinishSlot } from './finishMaterials';
 import { disposeSurfaces, mapByPlace, type SurfaceGeometries } from './homeSurfaces';
@@ -49,8 +48,7 @@ export function FinishThumbnails() {
   useEffect(() => finishes.hold(), [finishes]);
 
   useFrame(({ gl, scene }) => {
-    if (isWebGPURenderer(gl)) return;
-    const missing = PICTURED.filter((finish) => !getThumbnails().has(finishPictureKey(finish)));
+    const missing = PICTURED.filter((finish) => isThumbnailMissing(finishPictureKey(finish)));
     const ready = missing
       .slice(0, AHEAD)
       .find((finish) => finishes.isReady(`${finish.surface}:${finish.code}`));
@@ -64,9 +62,9 @@ export function FinishThumbnails() {
     const light = ready.surface === 'wall' ? 1.7 : 1.2;
     // Flat-lit materials take all of it, and white would lose its joints.
     const strength = materialQuality === 'basic' ? light * 0.72 : light;
-    addThumbnail(
+    void awaitThumbnail(
       finishPictureKey(ready),
-      studio.shoot(gl, subject, scene.environment, strength) ?? '',
+      studio.shoot(gl, subject, scene.environment, strength),
     );
     disposeSurfaces(sample);
   });

@@ -63,6 +63,12 @@ export function compileForPipeline(
   }
 }
 
+/** Programs built so far; each engine counts them in its own place. */
+function countPrograms(gl: WebGLRenderer): number {
+  const memory = gl.info.memory as { programs?: number };
+  return gl.info.programs?.length ?? memory.programs ?? 0;
+}
+
 /**
  * Compiles the mounted map before the HUD is revealed.
  *
@@ -124,7 +130,7 @@ export function SceneCompiler() {
           break;
         }
         await nextFrame();
-        const programs = gl.info.programs?.length ?? 0;
+        const programs = countPrograms(gl);
         stablePasses = programs === previousPrograms ? stablePasses + 1 : 0;
         previousPrograms = programs;
         setSceneProgress(Math.min(0.9, 0.35 + stablePasses * 0.3));

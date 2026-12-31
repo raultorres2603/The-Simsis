@@ -1,9 +1,11 @@
+import type { WebGLRenderer } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  getRendererLabelSnapshot,
+  getLiveEngine,
   parseRendererLabel,
-  publishRendererLabel,
-  subscribeRendererLabel,
+  publishLiveEngine,
+  readLiveEngine,
+  subscribeLiveEngine,
 } from './rendererInfo';
 
 function makeGl(renderer: string, vendor: string) {
@@ -75,42 +77,31 @@ describe('parseRendererLabel', () => {
   });
 });
 
-describe('external store', () => {
-  it('publishes and notifies on change', () => {
-    const listener = vi.fn();
-    const unsubscribe = subscribeRendererLabel(listener);
-
-    publishRendererLabel('ANGLE (Test GPU)');
-    expect(listener).toHaveBeenCalledTimes(1);
-    expect(getRendererLabelSnapshot()).toBe('ANGLE (Test GPU)');
-
-    unsubscribe();
+describe('live engine', () => {
+  it('names the engine that draws, with what it knows of the card', () => {
+    const adapterInfo = { vendor: 'intel', architecture: 'xe' };
+    expect(
+      readLiveEngine({ isWebGPURenderer: true, backend: { device: { adapterInfo } } }),
+    ).toEqual({ backend: 'webgpu', adapter: adapterInfo });
+    expect(readLiveEngine({ isWebGPURenderer: true, backend: {} })).toEqual({
+      backend: 'webgpu',
+      adapter: null,
+    });
+    const gl = { getContext: () => makeGl('Mali-G78', 'ARM') };
+    expect(readLiveEngine(gl as unknown as WebGLRenderer)).toEqual({
+      backend: 'webgl',
+      label: 'Mali-G78',
+    });
   });
 
-  it('does not notify when the value is the same', () => {
+  it('tells Settings when it changes', () => {
     const listener = vi.fn();
-    const unsubscribe = subscribeRendererLabel(listener);
-
-    publishRendererLabel('ANGLE (Same GPU)');
-    listener.mockClear();
-
-    publishRendererLabel('ANGLE (Same GPU)');
-    expect(listener).not.toHaveBeenCalled();
-
+    const unsubscribe = subscribeLiveEngine(listener);
+    publishLiveEngine({ backend: 'webgl', label: null });
+    expect(listener).toHaveBeenCalledOnce();
+    expect(getLiveEngine()).toEqual({ backend: 'webgl', label: null });
     unsubscribe();
-  });
-
-  it('notifies when switching to null', () => {
-    const listener = vi.fn();
-    const unsubscribe = subscribeRendererLabel(listener);
-
-    publishRendererLabel('ANGLE (Some GPU)');
-    listener.mockClear();
-
-    publishRendererLabel(null);
-    expect(listener).toHaveBeenCalledTimes(1);
-    expect(getRendererLabelSnapshot()).toBeNull();
-
-    unsubscribe();
+    publishLiveEngine(null);
+    expect(listener).toHaveBeenCalledOnce();
   });
 });

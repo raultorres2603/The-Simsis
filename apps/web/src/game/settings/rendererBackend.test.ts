@@ -1,25 +1,37 @@
 import { Scene } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  WebGPUFailure,
+  changeRendererPreference,
   clampAnisotropy,
   getMaxAnisotropy,
   getWebGPUFallback,
   isWebGPURenderer,
-  readRendererRequest,
+  readForcedRenderer,
   recordWebGPUFallback,
   registerDisplayOutput,
   resetWebGPUFallback,
   resolveRendererBackend,
   subscribeWebGPUFallback,
   withDisplayOutput,
+  type WebGPUFailureReason,
 } from './rendererBackend';
 
 describe('renderer back end', () => {
-  it('opts into WebGPU only with ?renderer=webgpu', () => {
-    expect(readRendererRequest('')).toBe('webgl');
-    expect(readRendererRequest('?renderer=webgl')).toBe('webgl');
-    expect(readRendererRequest('?graphics=high&renderer=webgpu')).toBe('webgpu');
-    expect(readRendererRequest('?renderer=WEBGPU')).toBe('webgl');
+  it('forces an engine only with a known ?renderer=', () => {
+    expect(readForcedRenderer('')).toBeNull();
+    expect(readForcedRenderer('?renderer=webgl')).toBe('webgl');
+    expect(readForcedRenderer('?graphics=high&renderer=webgpu')).toBe('webgpu');
+    expect(readForcedRenderer('?renderer=WEBGPU')).toBeNull();
+  });
+
+  it('asks for WebGPU unless the player or the address wants WebGL', () => {
+    const none = getWebGPUFallback();
+    expect(resolveRendererBackend('', 'auto', none)).toBe('webgpu');
+    expect(resolveRendererBackend('', 'webgpu', none)).toBe('webgpu');
+    expect(resolveRendererBackend('', 'webgl', none)).toBe('webgl');
+    expect(resolveRendererBackend('?renderer=webgl', 'webgpu', none)).toBe('webgl');
+    expect(resolveRendererBackend('?renderer=webgpu', 'webgl', none)).toBe('webgpu');
   });
 
   it('recognises the WebGPU renderer by its flag', () => {
@@ -62,28 +74,50 @@ describe('renderer back end', () => {
       vi.restoreAllMocks();
     });
 
-    it('switches a WebGPU request to WebGL after a failure and keeps the first reason', () => {
+    const record = (reason: WebGPUFailureReason, remount = false) => {
       vi.spyOn(console, 'warn').mockImplementation(() => {});
+      recordWebGPUFallback(new WebGPUFailure(reason, 'test'), { remount });
+    };
+
+    it('switches to WebGL after a failure and keeps the first reason', () => {
       const listener = vi.fn();
       const unsubscribe = subscribeWebGPUFallback(listener);
-      expect(resolveRendererBackend('?renderer=webgpu', getWebGPUFallback())).toBe('webgpu');
 
-      recordWebGPUFallback('no adapter', { remount: false });
-      expect(getWebGPUFallback()).toEqual({ reason: 'no adapter', remounts: 0 });
-      expect(resolveRendererBackend('?renderer=webgpu', getWebGPUFallback())).toBe('webgl');
+      record('no-adapter');
+      expect(getWebGPUFallback()).toEqual({ reason: 'no-adapter', remounts: 0 });
+      expect(resolveRendererBackend('?renderer=webgpu', 'webgpu', getWebGPUFallback())).toBe(
+        'webgl',
+      );
 
-      recordWebGPUFallback('device lost', { remount: true });
-      expect(getWebGPUFallback()).toEqual({ reason: 'no adapter', remounts: 1 });
+      record('lost', true);
+      expect(getWebGPUFallback()).toEqual({ reason: 'no-adapter', remounts: 1 });
       expect(listener).toHaveBeenCalledTimes(2);
 
       // Nothing changes, so React is not asked to re-render.
-      recordWebGPUFallback('again', { remount: false });
+      record('failed');
       expect(listener).toHaveBeenCalledTimes(2);
       unsubscribe();
     });
 
-    it('never turns a WebGL page into WebGPU', () => {
-      expect(resolveRendererBackend('', getWebGPUFallback())).toBe('webgl');
+    it('replaces the canvas only when the choice changes the engine', () => {
+      changeRendererPreference('', 'auto', 'webgpu');
+      expect(getWebGPUFallback()).toEqual({ reason: null, remounts: 0 });
+      changeRendererPreference('', 'webgpu', 'webgl');
+      expect(getWebGPUFallback()).toEqual({ reason: null, remounts: 1 });
+      changeRendererPreference('?renderer=webgl', 'webgl', 'auto');
+      expect(getWebGPUFallback()).toEqual({ reason: null, remounts: 1 });
+    });
+
+    it('tries WebGPU again when the player asks after a failure that may pass', () => {
+      record('lost', true);
+      changeRendererPreference('', 'auto', 'webgpu');
+      expect(getWebGPUFallback()).toEqual({ reason: null, remounts: 2 });
+    });
+
+    it('stays with WebGL and its reason where WebGPU cannot work', () => {
+      record('software');
+      changeRendererPreference('', 'auto', 'webgpu');
+      expect(getWebGPUFallback()).toEqual({ reason: 'software', remounts: 0 });
     });
   });
 });

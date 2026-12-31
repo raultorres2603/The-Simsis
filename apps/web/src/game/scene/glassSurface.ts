@@ -22,7 +22,7 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { glFloat } from '../glsl';
-import { setNodePatch } from './nodePatches';
+import { patchShader } from './nodePatches';
 
 export interface GlassSurfaceOptions {
   /** Body fades with opacity while the reflection is kept (premultiplied output). */
@@ -100,10 +100,11 @@ export function applyGlassSurface(
     material.premultipliedAlpha = true;
     material.depthWrite = false;
   }
-  material.onBeforeCompile = (shader) => patchGlassShader(shader, options, sky);
-  material.customProgramCacheKey = () => glassCacheKey(options);
-  material.needsUpdate = true;
-  setNodePatch(material, 'glass', { options, sky });
+  patchShader(material, {
+    key: glassCacheKey(options),
+    glsl: (shader) => patchGlassShader(shader, options, sky),
+    nodes: { glass: { options, sky } },
+  });
   return sky;
 }
 

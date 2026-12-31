@@ -1,12 +1,10 @@
 /**
- * TSL ports of the glass (TASK-058), building-surface (TASK-038) and native
- * hair GLSL patches, for the opt-in WebGPU renderer only
- * (`docs/specs/webgpu-live-effects.md`). `nodeMaterialPatches.ts` applies them
+ * TSL ports of the GLSL patches of glass, buildings, hair, leaves, skin and
+ * falling water, for the WebGPU renderer (`docs/specs/webgpu-live-effects.md`). `nodeMaterialPatches.ts` applies them
  * when a classic material with a descriptor converts to a node material.
  *
  * The GLSL sources stay the reference: each function names the GLSL step it
- * mirrors in `scene/glassSurface.ts`, `scene/buildingSurface.ts` and
- * `scene/characterTint.ts`.
+ * mirrors in `scene/`.
  *
  * Materials with the same GLSL cache key share one node build, so every
  * colour, texture and uniform is read from the material being drawn
@@ -15,11 +13,12 @@
  * material is not marked node-driven (that would refresh its uniforms on
  * every draw).
  */
-import type * as THREE from 'three/webgpu';
+import * as THREE from 'three/webgpu';
 import {
   abs,
   cameraViewMatrix,
   cross,
+  diffuseColor,
   dFdx,
   dFdy,
   faceDirection,
@@ -28,8 +27,10 @@ import {
   fract,
   max,
   mix,
+  normalView,
   normalViewGeometry,
   normalWorldGeometry,
+  positionGeometry,
   positionView,
   positionViewDirection,
   positionWorld,
@@ -38,6 +39,7 @@ import {
   select,
   smoothstep,
   uv,
+  varying,
   vec2,
   vec3,
   vec4,
@@ -45,6 +47,8 @@ import {
 import { BUILDING_SURFACE_KINDS, type BuildingSurfaceOptions } from '../scene/buildingSurface';
 import { LEAF_MAT_MEAN } from '../scene/foliageSurface/leafMatSize';
 import { GLASS_F0 } from '../scene/glassSurface';
+import type { SubsurfaceLook } from '../scene/subsurface';
+import type { WaterClock } from '../scene/waterSurface';
 import type {
   GlassNodePatch,
   HairNodePatch,
@@ -236,7 +240,7 @@ export function applyHairNodes(material: THREE.NodeMaterial, { map }: HairNodePa
 
 /**
  * Mirrors `patchLeafShader`: the leaf mat from the side the surface faces, its gaps at the outline
- * and the lean of every leaf. The light that gets through leaves stays with the WebGL material.
+ * and the lean of every leaf.
  */
 export function applyLeavesNodes(
   material: THREE.MeshStandardNodeMaterial,
@@ -267,4 +271,68 @@ export function applyLeavesNodes(
   const lean = leaf.gb.mul(2).sub(1);
   const leaned = n.add(across.mul(lean.x)).add(up.mul(lean.y));
   material.normalNode = cameraViewMatrix.mul(vec4(leaned, 0)).xyz.normalize();
+}
+
+/** What a light hands to the lighting model of a material. */
+interface DirectLight {
+  readonly lightDirection: Vec3Node;
+  /** Already in shadow or not. */
+  readonly lightColor: Vec3Node;
+  readonly reflectedLight: { readonly directDiffuse: Vec3Node };
+}
+
+/**
+ * Mirrors `withSubsurface`: light reaches a little past the edge of the shade, in the colour of what
+ * is under the surface. As there, it does nothing with the hard shadows of Low.
+ */
+export function applySubsurfaceNodes(
+  material: THREE.NodeMaterial,
+  { wrap, tint }: SubsurfaceLook,
+): void {
+  const base = material.setupLightingModel.bind(material);
+  material.setupLightingModel = () => {
+    const model = base();
+    const direct = model.direct.bind(model);
+    model.direct = (light, lightBuilder) => {
+      direct(light, lightBuilder);
+      if (lightBuilder.renderer.shadowMap.type === THREE.BasicShadowMap) return;
+      const { lightDirection, lightColor, reflectedLight } = light as unknown as DirectLight;
+      const cosine = normalView.dot(lightDirection);
+      const wrapped = cosine
+        .add(wrap)
+        .div((1 + wrap) ** 2)
+        .saturate();
+      const extra = max(0, wrapped.sub(cosine.saturate()));
+      // Neither skin nor leaves are metal, so all of their colour is diffuse.
+      const lambert = diffuseColor.rgb.div(Math.PI);
+      reflectedLight.directDiffuse.addAssign(
+        vec3(...tint)
+          .mul(extra)
+          .mul(lightColor)
+          .mul(lambert),
+      );
+    };
+    return model;
+  };
+}
+
+/** Mirrors `patchLeafCardShader`: loose leaves have no dark back. */
+export function applyLeafCardNodes(material: THREE.NodeMaterial): void {
+  const base = material.setupNormal.bind(material);
+  material.setupNormal = () => mix(base() as Vec3Node, normalViewGeometry, 0.8).normalize();
+}
+
+/** Mirrors `patchSprayShader`: gaps that run along the falling water, more of them near its end. */
+export function applySprayNodes(
+  material: THREE.NodeMaterial,
+  { time }: { readonly time: WaterClock },
+): void {
+  const phase = varying(positionGeometry.x.mul(3.1).add(positionGeometry.z.mul(2.3)));
+  const along = uv().x;
+  const clock = drawnReference('value', 'float', time, (patches) => patches.spray?.time);
+  const run = along.mul(30).add(phase).sub(clock.mul(9));
+  const waves = run.sin().mul(0.35).add(run.mul(0.37).add(1.7).sin().mul(0.25)).add(0.5);
+  const whole = smoothstep(0.15, 0.7, waves);
+  const seen = mix(1, whole.mul(0.88).add(0.12), smoothstep(0.1, 0.65, along));
+  material.opacityNode = drawnProperty('opacity', 'float').mul(seen);
 }

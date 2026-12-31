@@ -1,38 +1,34 @@
 /**
- * WebGPU post-processing for the opt-in renderer (`docs/specs/webgpu-live-effects.md`).
+ * WebGPU post-processing (`docs/specs/webgpu-live-effects.md`).
  *
- * Mirrors `settings/GraphicsEffects.tsx` with Three.js's own node effects
- * instead of the WebGL-only `postprocessing` composer:
- * - one scene pass with MSAA from `composerMultisampling`; on SSAO tiers it
- *   also writes view normals (MRT) for GTAO, which runs at
- *   `ssaoResolutionScale`, capped by `gtaoQuality`. The composer has contact
- *   shadows of its own instead (`settings/contactOcclusion.ts`, TASK-083),
- * - GTAO darkens the frame by `mix(1, ao, intensity)`,
+ * Mirrors `settings/GraphicsEffects.tsx` with nodes instead of the WebGL-only
+ * `postprocessing` composer:
+ * - one scene pass with MSAA from `composerMultisampling`,
+ * - `ContactOcclusionNode` repeats the contact shadows of the composer,
  * - bloom keeps the per-tier threshold and intensity, and `MipmapBloomNode`
  *   repeats the composer's blur and screen blend,
- * - the vignette is the `postprocessing` default technique, line for line,
- * - the renderer's ACES tone mapping and sRGB conversion run last
- *   (`outputColorTransform`), where the composer's ToneMapping effect sits.
+ * - the vignette is the `postprocessing` default technique,
+ * - the renderer's ACES tone mapping and sRGB conversion come next, where the
+ *   composer's ToneMapping effect sits, and SMAA smooths the finished picture.
  *
  * The settings come from the same presets and adaptive config; Low mounts no
  * pipeline. Loaded lazily with the WebGPU renderer only.
  */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo } from 'react';
-import { ao } from 'three/addons/tsl/display/GTAONode.js';
+import { smaa } from 'three/addons/tsl/display/SMAANode.js';
 import {
-  unpackRGBToNormal,
+  convertToTexture,
   distance,
-  mix,
   pass,
-  sample,
+  renderOutput,
   screenUV,
   smoothstep,
   uniform,
   vec2,
   vec4,
 } from 'three/tsl';
-import { RenderPipeline, UnsignedByteType, type WebGPURenderer } from 'three/webgpu';
+import { RenderPipeline, type Node, type WebGPURenderer } from 'three/webgpu';
 import {
   BLOOM_PRESETS,
   SSAO_PRESETS,
@@ -42,11 +38,8 @@ import {
 } from '../settings/effectPresets';
 import { withDisplayOutput } from '../settings/rendererBackend';
 import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
+import { ContactOcclusionNode } from './ContactOcclusionNode';
 import { MipmapBloomNode, blendBloom } from './MipmapBloomNode';
-import { createOccluderNormalTargets, gtaoQuality } from './occluderNormals';
-
-/** Metres, like the radius of the presets. */
-const AO_THICKNESS = 1;
 
 function buildPipeline(
   renderer: WebGPURenderer,
@@ -62,7 +55,7 @@ function buildPipeline(
   const sceneColor = scenePass.getTextureNode('output');
   let rgb = sceneColor.rgb;
 
-  // Same order as the composer chain: bloom, SSAO, vignette, tone mapping.
+  // Same order as the composer chain: bloom, contact shadows, vignette, tone mapping, edges.
   if (settings.bloom) {
     const preset = BLOOM_PRESETS[settings.bloom];
     const glow = new MipmapBloomNode(sceneColor, preset.luminanceThreshold);
@@ -72,24 +65,13 @@ function buildPipeline(
 
   if (settings.ssao) {
     const preset = SSAO_PRESETS[settings.ssao];
-    scenePass.setMRT(createOccluderNormalTargets());
-    // GTAO samples the normal input at its own UVs, so decode per sample.
-    // 8-bit normals are enough for AO and halve the MRT bandwidth.
-    scenePass.getTexture('normal').type = UnsignedByteType;
-    const normalTexture = scenePass.getTextureNode('normal');
-    const aoPass = ao(
-      scenePass.getTextureNode('depth'),
-      sample((at) => unpackRGBToNormal(normalTexture.sample(at))),
-      camera,
-    );
-    owned.push(aoPass);
-    const quality = gtaoQuality(preset.samples, settings.ssaoScale);
-    aoPass.resolutionScale = quality.scale;
-    aoPass.samples.value = quality.samples;
-    aoPass.radius.value = preset.radius;
-    aoPass.thickness.value = AO_THICKNESS;
-    const occlusion = aoPass.getTextureNode().sample(screenUV).r;
-    rgb = rgb.mul(mix(1, occlusion, preset.intensity));
+    const contact = new ContactOcclusionNode(scenePass.getTextureNode('depth'), camera, {
+      samples: preset.reads,
+      strength: preset.strength,
+      resolutionScale: settings.ssaoScale,
+    });
+    owned.push(contact);
+    rgb = rgb.mul(contact.lightAt(screenUV));
   }
 
   if (settings.vignette) {
@@ -97,12 +79,21 @@ function buildPipeline(
     const offset = uniform(preset.offset);
     const darkness = uniform(preset.darkness);
     const d = distance(screenUV, vec2(0.5));
-    rgb = rgb.mul(smoothstep(0.8, offset.mul(0.799), d.mul(darkness.add(offset))));
+    // The GLSL has the two edges the other way round, which WGSL does not allow.
+    const shade = smoothstep(offset.mul(0.799), 0.8, d.mul(darkness.add(offset)));
+    rgb = rgb.mul(shade.oneMinus());
   }
 
-  const color = vec4(rgb, sceneColor.a);
-  const pipeline = new RenderPipeline(renderer, color);
-  pipeline.outputColorTransform = true;
+  let picture: Node = renderOutput(vec4(rgb, sceneColor.a));
+  if (settings.smaa) {
+    const finished = convertToTexture(picture);
+    const edges = smaa(finished);
+    owned.push(edges, finished);
+    picture = edges;
+  }
+  const pipeline = new RenderPipeline(renderer, picture);
+  // `renderOutput` has already done it, before the edges.
+  pipeline.outputColorTransform = false;
   return {
     pipeline,
     dispose: () => {
@@ -118,10 +109,19 @@ export default function GraphicsEffectsWebGPU({ onReady }: { onReady: (ready: bo
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
 
-  const { samples, bloom: glow, ssao, ssaoScale, vignette } = resolveEffectSettings(config);
+  const settings = resolveEffectSettings(config);
+  const { samples, bloom, ssao, ssaoScale, vignette, smaa: hasSmaa } = settings;
   const effects = useMemo(
-    () => buildPipeline(gl, scene, camera, { samples, bloom: glow, ssao, ssaoScale, vignette }),
-    [gl, scene, camera, samples, glow, ssao, ssaoScale, vignette],
+    () =>
+      buildPipeline(gl, scene, camera, {
+        samples,
+        bloom,
+        ssao,
+        ssaoScale,
+        vignette,
+        smaa: hasSmaa,
+      }),
+    [gl, scene, camera, samples, bloom, ssao, ssaoScale, vignette, hasSmaa],
   );
 
   useLayoutEffect(() => {

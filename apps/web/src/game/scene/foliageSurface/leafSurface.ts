@@ -15,7 +15,7 @@ import { useEffect, useMemo } from 'react';
 import type * as THREE from 'three';
 import type { GraphicsSetting } from '../../settings/GraphicsConfig';
 import { glFloat } from '../../glsl';
-import { setNodePatch } from '../nodePatches';
+import { patchShader } from '../nodePatches';
 import { LEAF_SUBSURFACE, withSubsurface } from '../subsurface';
 import { leafMatTexture } from './leafMat';
 import { LEAF_MAT_MEAN, LEAF_MAT_METRES } from './leafMatSize';
@@ -105,13 +105,14 @@ export function applyLeafSurface(
   material.roughnessMap = null;
   material.roughness = 0.62;
   material.metalness = 0;
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
-    patchLeafShader(shader);
-  };
-  material.customProgramCacheKey = () => LEAF_SURFACE_KEY;
-  setNodePatch(material, 'leaves', uniforms);
-  material.needsUpdate = true;
+  patchShader(material, {
+    key: LEAF_SURFACE_KEY,
+    glsl: (shader) => {
+      Object.assign(shader.uniforms, uniforms);
+      patchLeafShader(shader);
+    },
+    nodes: { leaves: uniforms, subsurface: LEAF_SUBSURFACE },
+  });
 }
 
 export const LEAF_CARD_KEY = 'leaf-card';
@@ -126,9 +127,11 @@ export function patchLeafCardShader(shader: { fragmentShader: string }): void {
 
 /** For alpha-cut cards of loose leaves, which keep their own maps. The caller owns `material`. */
 export function applyLeafCard(material: THREE.MeshStandardMaterial): void {
-  material.onBeforeCompile = patchLeafCardShader;
-  material.customProgramCacheKey = () => LEAF_CARD_KEY;
-  material.needsUpdate = true;
+  patchShader(material, {
+    key: LEAF_CARD_KEY,
+    glsl: patchLeafCardShader,
+    nodes: { leafCard: true, subsurface: LEAF_SUBSURFACE },
+  });
 }
 
 /** A copy of `base` covered in leaves, owned by the caller; on Low, `base` itself. */

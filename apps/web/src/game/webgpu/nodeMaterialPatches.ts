@@ -1,7 +1,7 @@
 /**
  * TSL ports of the water (TASK-039/058) and planar reflection (TASK-058) GLSL
- * patches, for the opt-in WebGPU renderer only (`docs/specs/webgpu-live-effects.md`).
- * Glass, building-surface and hair ports live in `surfaceNodePatches.ts`.
+ * patches, for the WebGPU renderer (`docs/specs/webgpu-live-effects.md`). The
+ * other ports live in `surfaceNodePatches.ts`.
  *
  * `WebGPURenderer` converts every classic material to a node material when it
  * builds it and ignores `onBeforeCompile`. `installNodeMaterialPatches` wraps
@@ -45,13 +45,21 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import { getNodePatches, type PlanarNodePatch, type WaterNodePatch } from '../scene/nodePatches';
+import {
+  getNodePatches,
+  type NodePatches,
+  type PlanarNodePatch,
+  type WaterNodePatch,
+} from '../scene/nodePatches';
 import type { WaterUniforms } from '../scene/waterSurface';
 import {
   applyBuildingNodes,
   applyGlassNodes,
   applyHairNodes,
+  applyLeafCardNodes,
   applyLeavesNodes,
+  applySprayNodes,
+  applySubsurfaceNodes,
 } from './surfaceNodePatches';
 
 type FloatNode = THREE.Node<'float'>;
@@ -352,6 +360,39 @@ function buildPerObject(material: THREE.NodeMaterial): void {
   };
 }
 
+/** Ports that need the nodes of a physically based material. */
+function applyStandardPatches(
+  source: THREE.Material,
+  converted: THREE.MeshStandardNodeMaterial,
+  { water, building, leaves }: Readonly<NodePatches>,
+): void {
+  if (water) markNodeDriven(source, 'waterSurfaceNode', applyWaterNodes(converted, water));
+  if (building) applyBuildingNodes(converted, building);
+  if (leaves) applyLeavesNodes(converted, leaves);
+}
+
+function applyPatches(
+  source: THREE.Material,
+  converted: THREE.NodeMaterial,
+  patches: Readonly<NodePatches>,
+): void {
+  if (converted instanceof THREE.MeshStandardNodeMaterial) {
+    applyStandardPatches(source, converted, patches);
+  }
+  const { water, planar, glass, hair, subsurface, leafCard, spray } = patches;
+  if (planar) markNodeDriven(source, 'planarReflectionNode', applyPlanarNodes(converted, planar));
+  if (water || planar) buildPerObject(converted);
+  if (glass) applyGlassNodes(converted, glass);
+  if (hair) applyHairNodes(converted, hair);
+  if (subsurface) applySubsurfaceNodes(converted, subsurface);
+  if (leafCard) applyLeafCardNodes(converted);
+  if (spray) {
+    applySprayNodes(converted, spray);
+    // Its clock moves on every frame.
+    markNodeDriven(source, 'sprayNode', converted.opacityNode!);
+  }
+}
+
 /**
  * Wraps the renderer's classic-to-node conversion. Must run before the first
  * frame; materials without a descriptor convert unchanged.
@@ -363,24 +404,8 @@ export function installNodeMaterialPatches(renderer: THREE.WebGPURenderer): void
     const converted = convert(material);
     if (!converted || converted === material) return converted;
     const patches = getNodePatches(material);
-    if (patches?.water && converted instanceof THREE.MeshStandardNodeMaterial) {
-      markNodeDriven(material, 'waterSurfaceNode', applyWaterNodes(converted, patches.water));
-    }
-    if (patches?.planar) {
-      markNodeDriven(material, 'planarReflectionNode', applyPlanarNodes(converted, patches.planar));
-    }
-    if (patches?.water || patches?.planar) buildPerObject(converted);
-    if (patches?.building && converted instanceof THREE.MeshStandardNodeMaterial) {
-      applyBuildingNodes(converted, patches.building);
-    }
-    if (patches?.glass && converted instanceof THREE.NodeMaterial) {
-      applyGlassNodes(converted, patches.glass);
-    }
-    if (patches?.leaves && converted instanceof THREE.MeshStandardNodeMaterial) {
-      applyLeavesNodes(converted, patches.leaves);
-    }
-    if (patches?.hair && converted instanceof THREE.NodeMaterial) {
-      applyHairNodes(converted, patches.hair);
+    if (patches && converted instanceof THREE.NodeMaterial) {
+      applyPatches(material, converted, patches);
     }
     return converted;
   };

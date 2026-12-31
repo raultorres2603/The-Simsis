@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isWebGPURenderer } from '../../../settings/rendererBackend';
 
 /**
  * A picture of a scene, blurred and kept in a texture (TASK-078). The camera of the game is
@@ -11,9 +12,9 @@ const TAPS = 8;
 
 /**
  * One pass of a Gaussian blur as a stack of shifted copies that add up to one. It needs no shader of
- * its own. With WebGPU it should look the same, but that has not been seen.
+ * its own. `isTurned` reads the picture upside down.
  */
-function buildStack(stepX: number, stepY: number): THREE.BufferGeometry {
+function buildStack(stepX: number, stepY: number, isTurned: boolean): THREE.BufferGeometry {
   const weights = Array.from({ length: TAPS * 2 + 1 }, (_, index) => {
     const from = (index - TAPS) / TAPS;
     return Math.exp(-3 * from * from);
@@ -32,7 +33,7 @@ function buildStack(stepX: number, stepY: number): THREE.BufferGeometry {
       [0, 1],
     ] as const) {
       position.push(x * 2 - 1, y * 2 - 1, 0);
-      uv.push(x + dx, y + dy);
+      uv.push(x + dx, (isTurned ? 1 - y : y) + dy);
       color.push(weight / total, weight / total, weight / total);
     }
     index.push(...[0, 1, 2, 0, 2, 3].map((corner) => copy * 4 + corner));
@@ -95,9 +96,10 @@ export class BlurredPicture {
       to: THREE.WebGLRenderTarget,
       x: number,
       y: number,
+      isTurned = false,
     ) => {
       stack.geometry.dispose();
-      stack.geometry = buildStack(x, y);
+      stack.geometry = buildStack(x, y, isTurned);
       stack.material.map = from.texture;
       gl.setRenderTarget(to);
       gl.clear();
@@ -110,7 +112,9 @@ export class BlurredPicture {
       gl.clear();
       gl.render(scene, camera);
       pass(this.target, scratch, blur / TAPS / width, 0);
-      pass(scratch, this.target, 0, blur / TAPS / height);
+      // With WebGPU a picture starts at the top, so every read turns it over: two here and one in the
+      // scene. One of them less, and it is upright.
+      pass(scratch, this.target, 0, blur / TAPS / height, isWebGPURenderer(gl));
     } finally {
       gl.setRenderTarget(previous);
       stack.geometry.dispose();

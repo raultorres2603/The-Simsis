@@ -6,11 +6,11 @@ import {
   type GraphicsAdapterPreference,
   type GraphicsSetting,
 } from '../../game/settings/GraphicsConfig';
-import { useRendererLabel } from '../../game/settings/rendererInfo';
 import { MAKEHUMAN_CREDITS_PATH } from '../../game/makehuman/wornCatalog';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
 import { connectionLabelKey } from '../data';
+import { DeviceSection, EngineSection } from './EngineSettings';
 import type { ControlMode } from '../../state/useGameStore';
 
 const GRAPHICS_LABEL_KEYS: Record<GraphicsSetting, MessageKey> = {
@@ -49,7 +49,6 @@ export function SettingsPanel() {
   const status = useRoomStore((state) => state.status);
   const latencyMs = useRoomStore((state) => state.latencyMs);
   const lastError = useRoomStore((state) => state.lastError);
-  const rendererLabel = useRendererLabel();
 
   const controls = [
     { key: 'settings.controls.move' as const, icon: <Move size={18} aria-hidden="true" /> },
@@ -98,6 +97,9 @@ export function SettingsPanel() {
         <p className="settings-hint">{t('settings.graphics.description')}</p>
       </section>
 
+      <EngineSection />
+      <DeviceSection />
+
       <section className="settings-section settings-section--wide">
         <h3 className="panel-section-title">{t('settings.graphics.adaptive')}</h3>
         <div
@@ -139,11 +141,6 @@ export function SettingsPanel() {
             </button>
           ))}
         </div>
-        <p className="settings-hint settings-hint--renderer" aria-live="polite">
-          {rendererLabel
-            ? t('settings.graphics.adapter.detected', { renderer: rendererLabel })
-            : t('settings.graphics.adapter.unknown')}
-        </p>
         <p className="settings-hint">{t('settings.graphics.adapter.description')}</p>
         <p className="settings-hint">{t('settings.graphics.adapter.note')}</p>
       </section>

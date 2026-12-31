@@ -10,6 +10,7 @@ import { bootViewFor } from './boot/bootView';
 import { useBootStore } from './boot/bootStore';
 import { preloadBootMap } from './boot/preloadWorld';
 import { getMapDescriptor } from './game/maps/registry';
+import { useLiveEngine } from './game/settings/rendererInfo';
 import { finishTravel } from './game/world/travel';
 import { RoomConnection } from './net/RoomConnection';
 import { useGameStore } from './state/useGameStore';
@@ -76,6 +77,7 @@ export function App() {
   const locale = useGameStore((state) => state.locale);
   const assetRatio = useBootStore((state) => state.assetRatio);
   const sceneRatio = useBootStore((state) => state.sceneRatio);
+  const restarting = useBootStore((state) => state.restarting);
   const authStatus = useAuthStore((state) => state.status);
   // The map to boot is configured, not assumed: `?map=` picks the first one and
   // portals change it later. The session gate below never reads it.
@@ -83,6 +85,7 @@ export function App() {
   const generation = useWorldStore((state) => state.generation);
   const fittingShopId = useWorldStore((state) => state.fittingShopId);
   const bootMap = getMapDescriptor(mapId);
+  const hasEngine = useLiveEngine() !== null;
   useAuthBootstrap();
 
   useEffect(() => {
@@ -109,13 +112,16 @@ export function App() {
   }, [mapId, generation]);
 
   // A lost context or a driver that refuses async compilation must not leave
-  // the player on the loading screen forever.
+  // the player on the loading screen forever. The time counts from the start of the engine, which has
+  // a limit of its own.
   useEffect(() => {
+    if (!hasEngine) return undefined;
     const timer = window.setTimeout(() => useBootStore.getState().finish(), BOOT_FALLBACK_MS);
     return () => window.clearTimeout(timer);
-  }, [generation]);
+  }, [generation, hasEngine]);
 
-  const ready = assetRatio >= 1 && sceneRatio >= 1;
+  // While another engine starts, the player stays in the room and in the place, behind the loading screen.
+  const ready = assetRatio >= 1 && (sceneRatio >= 1 || restarting);
   const view = bootViewFor({ ready, authStatus });
   const loginActive = view === 'login';
 
@@ -164,7 +170,9 @@ export function App() {
       >
         <GameCanvas />
       </div>
-      {view === 'loading' ? <BootScreen mapLabelKey={bootMap.labelKey} /> : null}
+      {view === 'loading' || (view === 'plaza' && restarting) ? (
+        <BootScreen mapLabelKey={bootMap.labelKey} />
+      ) : null}
       {view === 'login' ? <LoginScreen /> : null}
       {view === 'plaza' ? (
         <>

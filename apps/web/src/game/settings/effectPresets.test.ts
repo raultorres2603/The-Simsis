@@ -7,6 +7,7 @@ const ULTRA = {
   ssaoResolutionScale: 1,
   bloom: 'full',
   vignette: 'medium',
+  smaa: false,
 } as const;
 
 describe('resolveEffectSettings', () => {
@@ -17,6 +18,7 @@ describe('resolveEffectSettings', () => {
       ssao: 'high',
       ssaoScale: 1,
       vignette: 'medium',
+      smaa: false,
     });
   });
 

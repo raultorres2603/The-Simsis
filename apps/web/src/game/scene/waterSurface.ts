@@ -44,7 +44,7 @@
 
 import * as THREE from 'three';
 import type { GraphicsSetting } from '../settings/GraphicsConfig';
-import { setNodePatch } from './nodePatches';
+import { patchShader } from './nodePatches';
 import { SUN_POSITION } from './sunlight';
 
 /** 0 = Low, 1 = Medium, 2 = High, 3 = Ultra. */
@@ -340,9 +340,10 @@ export function createWaterMaterial(options: WaterMaterialOptions): THREE.MeshSt
     transparent: level === 0,
     opacity: level === 0 ? 0.8 : 1,
   });
-  material.onBeforeCompile = (shader) => patchWaterShaderSource(shader, level, uniforms);
-  material.customProgramCacheKey = () => waterSurfaceCacheKey(level);
-  setNodePatch(material, 'water', { level, uniforms, normalMap });
-  material.needsUpdate = true;
+  patchShader(material, {
+    key: waterSurfaceCacheKey(level),
+    glsl: (shader) => patchWaterShaderSource(shader, level, uniforms),
+    nodes: { water: { level, uniforms, normalMap } },
+  });
   return material;
 }

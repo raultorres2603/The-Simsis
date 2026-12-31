@@ -14,6 +14,20 @@ export function addThumbnail(sku: string, url: string): void {
   for (const listener of listeners) listener();
 }
 
+/** Pictures whose pixels are on their way. */
+const waiting = new Set<string>();
+
+/** Whether nobody has asked for this picture yet. */
+export const isThumbnailMissing = (key: string): boolean => !pictures.has(key) && !waiting.has(key);
+
+/** Adds the picture when its pixels arrive. One that fails stays empty: the card shows its icon. */
+export async function awaitThumbnail(key: string, picture: Promise<string | null>): Promise<void> {
+  waiting.add(key);
+  const url = await picture.catch(() => null);
+  waiting.delete(key);
+  addThumbnail(key, url ?? '');
+}
+
 export function subscribeThumbnails(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

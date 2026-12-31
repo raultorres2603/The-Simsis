@@ -27,7 +27,7 @@ import { ParkedPBRMaterial } from '../loaders/ParkedPBRMaterial';
 import { usePBRMaterial } from '../loaders/usePBRMaterial';
 import { useGameStore } from '../../state/useGameStore';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
-import { getRendererLabelSnapshot } from '../settings/rendererInfo';
+import { getLiveEngineLabel } from '../settings/rendererInfo';
 import {
   captureVisualFidelitySnapshot,
   summarizeTextureInventory,
@@ -700,7 +700,7 @@ function ProbeDevApi() {
         const snapshot = captureVisualFidelitySnapshot({
           gl,
           scene,
-          renderer: getRendererLabelSnapshot(),
+          renderer: getLiveEngineLabel(),
           tier: state.graphics,
           selectedResolutions,
           traffic: [],

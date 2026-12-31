@@ -12,8 +12,12 @@ interface BootState {
   assetRatio: number;
   sceneRatio: number;
   ready: boolean;
+  /** Another engine is starting in a map that was already on screen (TASK-105). */
+  restarting: boolean;
   setAssetProgress: (ratio: number) => void;
   setSceneProgress: (ratio: number) => void;
+  /** The canvas was replaced: the scene has to compile again. */
+  restartScene: () => void;
   finish: () => void;
   reset: () => void;
 }
@@ -24,10 +28,20 @@ export const useBootStore = create<BootState>()((set) => ({
   assetRatio: 0,
   sceneRatio: 0,
   ready: false,
+  restarting: false,
   setAssetProgress: (ratio) => set({ assetRatio: clampRatio(ratio) }),
-  setSceneProgress: (ratio) => set({ sceneRatio: clampRatio(ratio) }),
-  finish: () => set({ assetRatio: 1, sceneRatio: 1, ready: true }),
-  reset: () => set({ assetRatio: 0, sceneRatio: 0, ready: false }),
+  setSceneProgress: (ratio) =>
+    set((state) => ({
+      sceneRatio: clampRatio(ratio),
+      restarting: state.restarting && ratio < 1,
+    })),
+  restartScene: () =>
+    set((state) => ({
+      sceneRatio: 0,
+      restarting: state.restarting || (state.assetRatio >= 1 && state.sceneRatio >= 1),
+    })),
+  finish: () => set({ assetRatio: 1, sceneRatio: 1, ready: true, restarting: false }),
+  reset: () => set({ assetRatio: 0, sceneRatio: 0, ready: false, restarting: false }),
 }));
 
 const ASSET_SHARE = 0.7;

@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { vec2 } from 'three/tsl';
 import { describe, expect, it } from 'vitest';
-import { setNodePatch } from '../scene/nodePatches';
+import { patchShader } from '../scene/nodePatches';
 import { drawnReference, drawnTexture, patchTexture } from './drawnMaterial';
 
 /** What three's node frame passes to per-object updates. */
@@ -10,7 +10,11 @@ const frameFor = (material: THREE.Material | null) => ({ material }) as unknown 
 function glassWithSky(color: string) {
   const material = new THREE.MeshStandardMaterial();
   const sky = { value: new THREE.Color(color) };
-  setNodePatch(material, 'glass', { options: { transparent: false, sky: color }, sky });
+  patchShader(material, {
+    key: 'glass',
+    glsl: () => {},
+    nodes: { glass: { options: { transparent: false, sky: color }, sky } },
+  });
   return { material, sky };
 }
 

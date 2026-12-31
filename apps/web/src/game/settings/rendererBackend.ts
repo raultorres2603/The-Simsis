@@ -1,23 +1,28 @@
 /**
- * Renderer back-end helpers shared by the WebGL default and the opt-in WebGPU
- * path (see `docs/specs/webgpu-live-effects.md`).
+ * Renderer back-end helpers shared by both engines, and the choice between them (TASK-105).
  *
- * R3F types `state.gl` as `WebGLRenderer`. On the opt-in path it is a
- * `WebGPURenderer`, which has no `getContext()`, `capabilities` or
- * `webglcontextlost` events. The helpers here keep those differences in one
- * place; nothing in this module imports `three/webgpu`, so the default bundle
- * does not grow.
+ * WebGPU is asked for first and WebGL 2 is the way out. R3F types `state.gl` as
+ * `WebGLRenderer`; with WebGPU it is a `WebGPURenderer`, which has no
+ * `getContext()`, `capabilities` or `webglcontextlost` events. The helpers here
+ * keep those differences in one place; nothing in this module imports
+ * `three/webgpu`, so who plays with WebGL does not download it.
  */
 
 import type { Scene } from 'three';
 
-/** The query parameter that opts the live game into `WebGPURenderer`. */
-const RENDERER_QUERY = 'renderer';
+export type RendererBackend = 'webgl' | 'webgpu';
 
-export type RendererBackendRequest = 'webgl' | 'webgpu';
+export const RENDERER_PREFERENCES = ['auto', 'webgpu', 'webgl'] as const;
+export type RendererPreference = (typeof RENDERER_PREFERENCES)[number];
 
-export function readRendererRequest(search: string): RendererBackendRequest {
-  return new URLSearchParams(search).get(RENDERER_QUERY) === 'webgpu' ? 'webgpu' : 'webgl';
+export function isRendererPreference(value: unknown): value is RendererPreference {
+  return (RENDERER_PREFERENCES as readonly unknown[]).includes(value);
+}
+
+/** The engine that `?renderer=` forces, for tests and support. It wins over the setting and the memory. */
+export function readForcedRenderer(search: string): RendererBackend | null {
+  const value = new URLSearchParams(search).get('renderer');
+  return value === 'webgpu' || value === 'webgl' ? value : null;
 }
 
 /** Structural view of the members that differ between the two renderers. */
@@ -73,21 +78,57 @@ export function withDisplayOutput<T>(
   return output ? output.run(!postProcessing, scene, draw) : draw();
 }
 
+/** Why the game draws with WebGL although WebGPU was wanted. Settings explains each one. */
+export type WebGPUFailureReason =
+  | 'no-webgpu'
+  | 'no-adapter'
+  | 'software'
+  /** It failed in the last sessions (`rendererHealth.ts`). */
+  | 'remembered'
+  | 'download'
+  | 'slow'
+  | 'failed'
+  | 'lost';
+
+/** These do not change while the page is open, so there is nothing to try again. */
+const PERMANENT: ReadonlySet<WebGPUFailureReason> = new Set([
+  'no-webgpu',
+  'no-adapter',
+  'software',
+]);
+
+export class WebGPUFailure extends Error {
+  override name = 'WebGPUFailure';
+  readonly reason: WebGPUFailureReason;
+
+  constructor(reason: WebGPUFailureReason, message: string) {
+    super(message);
+    this.reason = reason;
+  }
+}
+
 /**
- * WebGPU fallback state for this page session. When the opt-in renderer
- * cannot start, or its GPU device is lost, the live canvas switches to the
- * default WebGL renderer and stays on it until the page reloads.
+ * WebGPU fallback state for this page session. When WebGPU cannot start, or its
+ * device is lost, the live canvas switches to WebGL and stays on it until the
+ * page reloads or the player chooses an engine.
  *
  * `remounts` changes only when the canvas itself must be replaced: a canvas
- * that already holds a WebGPU context cannot also give a WebGL one.
+ * keeps the type of its first context.
  */
 export interface WebGPUFallbackState {
-  readonly reason: string | null;
+  readonly reason: WebGPUFailureReason | null;
   readonly remounts: number;
 }
 
-let fallbackState: WebGPUFallbackState = { reason: null, remounts: 0 };
+const INITIAL_STATE: WebGPUFallbackState = { reason: null, remounts: 0 };
+let fallbackState = INITIAL_STATE;
 const fallbackListeners = new Set<() => void>();
+
+function setFallback(next: WebGPUFallbackState): void {
+  if (next.reason === fallbackState.reason && next.remounts === fallbackState.remounts) return;
+  fallbackState = next;
+  for (const listener of fallbackListeners) listener();
+}
 
 export function getWebGPUFallback(): WebGPUFallbackState {
   return fallbackState;
@@ -99,32 +140,40 @@ export function subscribeWebGPUFallback(listener: () => void): () => void {
 }
 
 /** Records the first failure; later failures only add a remount when one is needed. */
-export function recordWebGPUFallback(reason: string, options: { remount: boolean }): void {
-  const next: WebGPUFallbackState = {
-    reason: fallbackState.reason ?? reason,
+export function recordWebGPUFallback(failure: WebGPUFailure, options: { remount: boolean }): void {
+  console.warn(`[renderer] Using WebGL: ${failure.message}`);
+  setFallback({
+    reason: fallbackState.reason ?? failure.reason,
     remounts: fallbackState.remounts + (options.remount ? 1 : 0),
-  };
-  if (next.reason === fallbackState.reason && next.remounts === fallbackState.remounts) return;
-  fallbackState = next;
-  console.warn(`[renderer] WebGPU unavailable, using WebGL: ${reason}`);
-  for (const listener of fallbackListeners) listener();
+  });
+}
+
+/** The player chose another engine: tries WebGPU again if it may work, and replaces the canvas if the engine changes. */
+export function changeRendererPreference(
+  search: string,
+  from: RendererPreference,
+  to: RendererPreference,
+): void {
+  const { reason, remounts } = fallbackState;
+  const isWorthTrying = to !== 'webgl' && reason !== null && !PERMANENT.has(reason);
+  const next = { reason: isWorthTrying ? null : reason, remounts };
+  const isOther =
+    resolveRendererBackend(search, from, fallbackState) !==
+    resolveRendererBackend(search, to, next);
+  setFallback(isOther ? { ...next, remounts: remounts + 1 } : next);
 }
 
 /** Test helper: back to the initial state. */
 export function resetWebGPUFallback(): void {
-  fallbackState = { reason: null, remounts: 0 };
-  for (const listener of fallbackListeners) listener();
+  setFallback(INITIAL_STATE);
 }
 
 /** The back end the live canvas should create now. */
 export function resolveRendererBackend(
   search: string,
+  preference: RendererPreference,
   fallback: WebGPUFallbackState,
-): RendererBackendRequest {
-  return readRendererRequest(search) === 'webgpu' && fallback.reason === null ? 'webgpu' : 'webgl';
-}
-
-/** WebGPU failed before it touched the canvas, so WebGL can still use the same canvas. */
-export class WebGPUUnavailableError extends Error {
-  override name = 'WebGPUUnavailableError';
+): RendererBackend {
+  if (fallback.reason !== null) return 'webgl';
+  return readForcedRenderer(search) ?? (preference === 'webgl' ? 'webgl' : 'webgpu');
 }
