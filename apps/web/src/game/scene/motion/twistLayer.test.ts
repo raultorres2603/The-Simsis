@@ -55,4 +55,24 @@ describe('the share of the skin that twists', () => {
     expect(joints).toContain(2);
     expect(weights.reduce((sum, weight) => sum + weight, 0)).toBeCloseTo(1);
   });
+
+  it('leaves the skin behind the shoulder to the collarbone and not to the arm', () => {
+    const arm = createTwistRig(['LeftShoulder', 'LeftArm', 'LeftArmTwist', 'Spine2'], (name) =>
+      name === 'LeftArm' ? [0, 0, 0] : name === 'LeftForeArm' ? [10, 0, 0] : undefined,
+    );
+    const shares = (x: number) => {
+      const [joints, weights] = [
+        [1, 3, 0, 0],
+        [0.7, 0.3, 0, 0],
+      ];
+      splitTwist(arm, [x, 1, 0], joints, weights);
+      const of = (joint: number) =>
+        joints.reduce((sum, other, k) => sum + (other === joint ? weights[k]! : 0), 0);
+      return { collar: of(0), arm: of(1) + of(2), spine: of(3) };
+    };
+    expect(shares(-4).arm).toBeCloseTo(0);
+    expect(shares(-4).collar).toBeCloseTo(0.7);
+    expect(shares(0).arm).toBeCloseTo(0.5);
+    expect(shares(4)).toEqual({ collar: 0, arm: 0.7, spine: 0.3 });
+  });
 });

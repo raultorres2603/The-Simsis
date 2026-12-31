@@ -52,13 +52,24 @@ Ship assets and solver together only after review. Revert together if contacts o
 
 Proposed degrees: shoulder elevation 160, extension 50, external/internal twist 80/70; elbow 5–145; wrist flexion/extension 70 each, deviations 20/30; hip flexion/extension/abduction 115/20/40; knee 0–140; shared neck/head yaw ±70. Proposed extra CPU ≤0.1 ms per character; new action clips lazy and <3 MB total (none planned here).
 
+Values chosen during the work, also to be confirmed:
+
+| Value                                           | Chosen                                                                   | Why                                                                             |
+| ----------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| Most lift of the collarbone                     | 0.45 rad (26°)                                                           | 0.24 stopped short of the 1:2 rhythm at 98° of elevation and pinched the armpit |
+| Skin that the upper arm may own                 | grows from 22 % of its length before the shoulder joint to 22 % after it | the arm tore necklines and collars when it rose; the collarbone takes the rest  |
+| Step of an arm bone                             | 26° in a frame                                                           | a far posture is reached in a few frames and never in one                       |
+| Turn of an elbow round its limb                 | 35° in a frame                                                           | no jump to the other side                                                       |
+| Weight kept while an arm comes back to the clip | 6 %, for 0.5 s at most                                                   | letting go before it was there threw the hand 20 cm                             |
+| Elbow in the finished posture                   | 0–145°                                                                   | the 5° are for reaches; the recorded clips let an arm hang almost straight      |
+
 ### Mesh decision — owner approved Remy 0.75 and Kate 1
 
 [Silhouettes](../reviews/TASK-099/proportions.png) at one scale, from Blender 4.5.18 + MPFB `MH_ONLY=body` runs on temporary catalog copies varying only `proportions`. The 1.0 raw buffers matched the local TASK-062 originals byte for byte. These are front projections of bind triangles, not dressed runtime poses. Remy's upper body narrows but wrist to middle knuckle stays 11.2 cm. Kate's increases from 8.7 to 9.2 cm. The owner approved the middle male silhouette and the original female one.
 
 [Original](../reviews/TASK-099/before.png) and [candidate](../reviews/TASK-099/after.png) joint maps: the elbow, wrist, leg and head landmarks remain inside the projected skin. The shoulder moves up and inward. [Remy at 960×740](../reviews/TASK-099/remy.jpeg) still looks broad with large hands; [Kate at 390×844](../reviews/TASK-099/kate.jpeg) has a narrower upper body. Both are dressed WebGL character probes, not a wardrobe or motion sign-off. Local auth refresh on port 31886 refused connections but the probe rendered. These are pre-approval probes.
 
-After approval: [new joint maps](../reviews/TASK-099/approved.png), [Remy desktop](../reviews/TASK-099/remy-approved.jpeg) and [Kate mobile](../reviews/TASK-099/kate-approved.jpeg). The dressed WebGL stills show a narrower male shoulder line and intact default outfits. WebGPU lost the device (`VK_ERROR_OUT_OF_DEVICE_MEMORY`) before rendering Kate. No sign-off yet on the full action sweep, skin weights in motion, wardrobe, restoration or performance.
+After approval: [new joint maps](../reviews/TASK-099/approved.png), [Remy desktop](../reviews/TASK-099/remy-approved.jpeg) and [Kate mobile](../reviews/TASK-099/kate-approved.jpeg). The dressed WebGL stills show a narrower male shoulder line and intact default outfits. WebGPU lost the device (`VK_ERROR_OUT_OF_DEVICE_MEMORY`) before rendering Kate. That was the start of the browser with forced Vulkan on the NVIDIA GPU, and it happens on `main` too. The full checks came later: see the [evidence](../reviews/TASK-099/evidence.md).
 
 ## 14. Documentation impact
 

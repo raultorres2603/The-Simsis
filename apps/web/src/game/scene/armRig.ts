@@ -118,7 +118,7 @@ const TWIST = [0.2, 0.35, 0.45] as const;
 const NECK_SHARE = 0.4;
 /** Radians that a neck turns the face away from where the clip has it. */
 const NECK_LIMIT = THREE.MathUtils.degToRad(70);
-const COLLAR = { onset: Math.PI / 6, maxLift: 0.24, retraction: 0.22 } as const;
+const COLLAR = { onset: Math.PI / 6, maxLift: 0.45, retraction: 0.22 } as const;
 /** Share of its length that an arm uses before the back helps it. */
 const EASY_REACH = 0.93;
 /** Metres for each radian. When bending hardly brings the shoulder nearer, it is no use. */

@@ -26,7 +26,13 @@ rolls 60 % of the way with the hand ([`twistLayer.ts`](../../apps/web/src/game/s
 Garments get the same split of weights when they are first worn
 ([`twistWeights.ts`](../../apps/web/src/game/makehuman/twistWeights.ts)), so cloth and skin stay together.
 
-The [TASK-099 candidate](../specs/TASK-099-body-joints.md) places the shoulder pivots relative to the measured elbows during the canonical upgrade. Compare inverse bind positions with the A-pose skin, not rest node positions: the collar lift changes the latter. The combined collar follows estimated upper-arm elevation above 30°, capped at 0.24 radians. Work reaches remember the bend plane until release. `jointLimits.ts` constrains the IK directions relative to chest and pelvis, rolling the elbow around the shoulder-to-wrist ray before sacrificing contact. This does not constrain arbitrary clip tracks or guarantee limits after blending.
+The [TASK-099 candidate](../specs/TASK-099-body-joints.md) places the shoulder pivots relative to the measured elbows during the canonical upgrade. Compare inverse bind positions with the A-pose skin, not rest node positions: the collar lift changes the latter. The combined collar follows estimated upper-arm elevation above 30°, capped at 0.45 radians. Work reaches remember the bend plane until release. `jointLimits.ts` constrains the IK directions relative to chest and pelvis, rolling the elbow around the shoulder-to-wrist ray before sacrificing contact.
+
+An arm gets to a far posture in a few frames: `keepPace` in `armRig.ts` limits how far its bones and its elbow go in each one, and an arm that is late keeps a little weight until it is back at the clip. `bodySolids.ts` measures the head and the trunk of each body as ellipsoids, and no hand goes through them.
+
+The limits hold in the finished posture, after the clip and every layer. [`everyAction.test.ts`](../../apps/web/src/game/scene/everyAction.test.ts) plays each action of [`everyAction.testutil.ts`](../../apps/web/src/game/scene/everyAction.testutil.ts) with both bodies at 30 frames a second and reads the bones. Add a new action there. Clips alone (walking, gestures) are not in it.
+
+The skin behind the shoulder joint follows the collarbone and not the upper arm. The rule is in [`twistWeights.ts`](../../apps/web/src/game/makehuman/twistWeights.ts): the bodies get it when they are built and a garment when it is first worn, so that skin and cloth stay together. After a change there, build the bodies again.
 
 ## Who poses the body, and in which order
 
