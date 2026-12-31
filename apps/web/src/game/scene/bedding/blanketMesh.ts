@@ -27,7 +27,11 @@ export class BlanketSurface {
   private readonly places: THREE.BufferAttribute;
   private readonly normals: THREE.BufferAttribute;
 
-  constructor(private readonly size: BlanketSize) {
+  /** `from` is where its fabric begins along the bed, when it is a part of a blanket. */
+  constructor(
+    private readonly size: BlanketSize,
+    from = size.head,
+  ) {
     const { columns, rows, head, foot, half, hang } = size;
     const count = columns * rows;
     const vertices = () => new THREE.BufferAttribute(new Float32Array(count * 6), 3);
@@ -35,7 +39,7 @@ export class BlanketSurface {
     this.normals = vertices().setUsage(THREE.DynamicDrawUsage);
     const uvs = new Float32Array(count * 4);
     for (let i = 0; i < count * 2; i += 1) {
-      const u = ((i % columns) / (columns - 1)) * (foot - head);
+      const u = head - from + ((i % columns) / (columns - 1)) * (foot - head);
       const v = (Math.floor((i % count) / columns) / (rows - 1)) * 2 * (half + hang);
       uvs.set([u, v], i * 2);
     }
@@ -129,24 +133,26 @@ export function groupByMaterial(surface: BlanketSurface, kind: BedKind, size: Bl
   surface.geometry.addGroup(sheet.length, blanket.length, 1);
 }
 
-/** The blanket of a bed that nobody uses, as it is drawn with the rest of the furniture. */
+/**
+ * The blanket of a bed that nobody uses, as it is drawn with the rest of the furniture. It is the same all along the
+ * bed, so its two ends are enough.
+ */
 export function madeBlanket(
   kind: BedKind,
   detail: DetailLevel,
 ): readonly (readonly [BeddingSlot, THREE.BufferGeometry])[] {
   const size = blanketSize(kind, detail);
-  const shape = new BlanketShape(size);
-  shape.update(null, () => closedEdge(size));
-  const fold = sheetCells(kind, size);
+  const { head, foot, columns } = size;
   const part = (from: number, to: number): THREE.BufferGeometry => {
-    const surface = new BlanketSurface(size);
+    const own = { ...size, head: from, foot: to, columns: 2 };
+    const shape = new BlanketShape(own);
+    shape.update(null, () => closedEdge(own));
+    const surface = new BlanketSurface(own, head);
     surface.write(shape.places);
-    surface.geometry.setIndex(surface.cells(from, to));
-    // The rest of the points belong to the other material.
-    const own = surface.geometry.toNonIndexed();
-    surface.geometry.dispose();
-    return own;
+    surface.geometry.setIndex(surface.cells(0, 1));
+    return surface.geometry;
   };
-  const blanket = ['cloth2', part(fold, size.columns - 1)] as const;
-  return fold > 0 ? [['ceramic', part(0, fold)], blanket] : [blanket];
+  const fold = head + (sheetCells(kind, size) / (columns - 1)) * (foot - head);
+  const blanket = ['cloth2', part(fold, foot)] as const;
+  return fold > head ? [['ceramic', part(head, fold)], blanket] : [blanket];
 }

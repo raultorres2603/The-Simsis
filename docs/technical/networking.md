@@ -86,7 +86,8 @@ else, guests included. Visits are a later phase.
 
 ## Protocol v2
 
-`PROTOCOL_VERSION` is `16` (TASK-091: `bathroom` both ways, and the needs `bladder` and `hygiene`, which a v15 browser refuses).
+`PROTOCOL_VERSION` is `17` (TASK-098: `bed`, which a v16 browser refuses, and `sleep` is no longer answered with `player-action`).
+TASK-091 bumped it to `16` (`bathroom` both ways, and the needs `bladder` and `hygiene`, which a v15 browser refuses).
 TASK-087 bumped it to `15` (the seven messages of the kitchen, and recipes as `player-action.itemId`, which a v14 browser
 refuses). TASK-086 bumped it to `14` (pieces on the terrace, with a negative `x`). TASK-084
 bumped it to `13` (`home-assembly` both ways, `home-assembly-call`, and `assembly` in `home-save` and in the pieces). TASK-082
@@ -216,27 +217,28 @@ sends `stand`) is not triggered.
 
 ### Server messages
 
-| Type                    | Fields                                                                           |
-| ----------------------- | -------------------------------------------------------------------------------- |
-| `welcome`               | `selfId`, `roomId`, `players[]`                                                  |
-| `player-joined`         | `player` (`id`, `name`, `appearance`, `position`, `rotation`, `moving`)          |
-| `player-left`           | `playerId`                                                                       |
-| `player-moved`          | `playerId`, `position`, `rotation`, `moving`                                     |
-| `player-profile`        | `playerId`, `name`, `appearance`                                                 |
-| `player-equipment`      | `playerId`, `equipment` (eleven slots, catalog item ids or `null`)               |
-| `player-emote`          | `playerId`, `emote` (`'wave'`), `at` (server `Date.now()`)                       |
-| `player-action`         | `playerId`, `actionId`, `objectId?`, `seatIndex?`, `itemId?`, `at` (server time) |
-| `chat`                  | `message` (`id`, `playerId`, `author`, `text`, `sentAt`)                         |
-| `needs`                 | `needs` (one number for each need) or `null`, `activity`, `at`                   |
-| `home-layout`           | `revision` of the furniture the room walks by                                    |
-| `home-saved`            | `requestId`, `revision`, `coinsAfter`, `items[]`                                 |
-| `home-save-rejected`    | `requestId`, `code`                                                              |
-| `home-kitchen`          | `kitchen` (`cooking`, `dishes[]`, `plates[]`), `paid?`                           |
-| `home-serving`          | `orderId`, `recipeId`                                                            |
-| `home-kitchen-rejected` | `requestId?`, `code`                                                             |
-| `bathroom`              | `playerId`, `visit` (`itemId`, `act`, `from`, `heading`, `elapsedMs`) or `null`  |
-| `pong`                  | `timestamp`                                                                      |
-| `error`                 | `code`, `message`                                                                |
+| Type                    | Fields                                                                                                                      |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `welcome`               | `selfId`, `roomId`, `players[]`                                                                                             |
+| `player-joined`         | `player` (`id`, `name`, `appearance`, `position`, `rotation`, `moving`)                                                     |
+| `player-left`           | `playerId`                                                                                                                  |
+| `player-moved`          | `playerId`, `position`, `rotation`, `moving`                                                                                |
+| `player-profile`        | `playerId`, `name`, `appearance`                                                                                            |
+| `player-equipment`      | `playerId`, `equipment` (eleven slots, catalog item ids or `null`)                                                          |
+| `player-emote`          | `playerId`, `emote` (`'wave'`), `at` (server `Date.now()`)                                                                  |
+| `player-action`         | `playerId`, `actionId`, `objectId?`, `seatIndex?`, `itemId?`, `at` (server time)                                            |
+| `chat`                  | `message` (`id`, `playerId`, `author`, `text`, `sentAt`)                                                                    |
+| `needs`                 | `needs` (one number for each need) or `null`, `activity`, `at`                                                              |
+| `home-layout`           | `revision` of the furniture the room walks by                                                                               |
+| `home-saved`            | `requestId`, `revision`, `coinsAfter`, `items[]`                                                                            |
+| `home-save-rejected`    | `requestId`, `code`                                                                                                         |
+| `home-kitchen`          | `kitchen` (`cooking`, `dishes[]`, `plates[]`), `paid?`                                                                      |
+| `home-serving`          | `orderId`, `recipeId`                                                                                                       |
+| `home-kitchen-rejected` | `requestId?`, `code`                                                                                                        |
+| `bathroom`              | `playerId`, `visit` (`itemId`, `act`, `from`, `heading`, `elapsedMs`) or `null`                                             |
+| `bed`                   | `playerId`, `visit` (`objectId`, `seatIndex`, `from`, `heading`, `clothes`, `elapsedMs`, `leavesAtMs`) or `null` (TASK-098) |
+| `pong`                  | `timestamp`                                                                                                                 |
+| `error`                 | `code`, `message`                                                                                                           |
 
 The client parses each server message with the shared schema before trusting it. Unknown types and
 malformed payloads are ignored.
@@ -392,8 +394,8 @@ global loop.
   (`at` only orders snapshots) with the shared model, freezes them while disconnected, and never
   sends a value back.
 - **Sleep.** `sleep` is an anchored action on bed seats only (`objectId`, `seatIndex`, like `sit`),
-  one sleeper per bed. While asleep every action other than the `stand` release, and the wave emote, is
-  refused with `action-busy`, and movement is ignored as for any seat. Chat stays allowed (talking in
+  one sleeper per bed. From the request until they are up and dressed, every action other than the `stand` release, and the wave
+  emote, is refused with `action-busy`, and movement is ignored as for any seat. See "The bed" below. Chat stays allowed (talking in
   your sleep is harmless and keeps the room readable).
 - **Eat and Drink.** `{ "type": "action", "actionId": "drink", "orderId": "<uuid>" }`. The room claims
   the rate limit, then calls the service-role `consume_order` function, which marks the caller's
@@ -474,6 +476,12 @@ stops the work only because the browser says so. Every window gets `home-kitchen
 gets it; when it is used up the room leaves the plate where the player is. `home-kitchen-rejected` carries one of `KITCHEN_ERRORS`. What the
 hands do is only seen in the window of who does it.
 
+**The bed (TASK-098).** `action` with `sleep` asks for a bed and `stand` asks to get up; there is no new client message. The room (`Beds.ts`) keeps
+the seat from the request on, chooses where the clothes wait, and works the steps out with `planBedtime`, from where the player stands. Every window gets `bed` with the same
+start and works out the same steps. `leavesAtMs` is when they asked to get up: before they lie down, that turns them back after the step they are at. `visit: null` is the
+end. Who joins later is told of every visit that goes on. The needs count `sleeping` only between lying covered and beginning to uncover. The visit is kept in the
+socket attachment, so it survives hibernation; a lost connection ends it. Nothing of the pyjama is saved or sent: equipment does not change.
+
 **The bathroom (TASK-091).** `bathroom` with `start` asks for a toilet, a shower or a bathtub. The room (`HomeBathroom.ts`) refuses with `bathroom-refused` a
 piece that is not there or is on order, from more than 1 m away, from a seat, while the home is being saved or half a second after the last try,
 and with `bathroom-in-use` one that somebody is at. It picks the act by chance and works the steps out with `planBathroom`, from where the player stands.
@@ -522,7 +530,7 @@ unexpected close stops the ping timer before the reconnect attempt is scheduled.
 | `already-seated`      | Error   | A sit request arrived while the player already holds a seat.                                                                        |
 | `not-seated`          | Error   | A stand request arrived without a held seat.                                                                                        |
 | `too-far`             | Error   | The player is more than 2.5 units from the seat or contact.                                                                         |
-| `action-busy`         | Error   | The player is asleep, and only the `stand` release (wake up) and chat are accepted; or in the bathroom (TASK-091).                  |
+| `action-busy`         | Error   | The player is in a bed, and only the `stand` release and chat are accepted; or in the bathroom (TASK-091).                          |
 | `order-not-found`     | Error   | Eat/Drink without an order id, or the order is not the caller's or not of that kind.                                                |
 | `order-consumed`      | Error   | The order was already eaten or drunk.                                                                                               |
 | `order-expired`       | Error   | The order is older than the ten-minute hold window.                                                                                 |

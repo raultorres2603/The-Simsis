@@ -249,6 +249,9 @@ The client renderer is split into a scene shell, a settings layer, and a charact
 | `scene/home/activity/*`            | Furniture that opens, food, and where the body and hands are at each moment of it.                                                                         |
 | `world/bathroom.ts`                | Toilets, showers and bathtubs (TASK-091): what is asked for, the visits the room tells of, the way out and the closed door.                                |
 | `scene/home/bathroom/*`            | The body, the clothes and the water of a visit. `visitTimeline.ts` is pure and says where the body is and what is on.                                      |
+| `world/bed.ts`                     | Going to bed and getting up (TASK-098): the visits the room tells of, and what the player asks for.                                                        |
+| `scene/home/bed/*`                 | The body, the clothes and the blanket of a night. `bedTimeline.ts` and `bedPoses.ts` are pure.                                                             |
+| `scene/bedding/*`                  | The shape and the cloth of blankets, pillows, and which beds are drawn apart.                                                                              |
 | `cloth/*`                          | Loose clothes, carried clothes and curtains as cloth (TASK-096): solver, colliders, and the way to the visible mesh.                                       |
 | `scene/home/curtainCloth.ts`       | The curtains of the flat, and what the player does to them.                                                                                                |
 | `scene/modesty/*`                  | What a character has off, and the veil over it.                                                                                                            |

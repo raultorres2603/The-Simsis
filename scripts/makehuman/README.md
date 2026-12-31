@@ -80,6 +80,14 @@ node scripts/makehuman/build-cloth.mjs --check                        # are the 
 Look at it on both bodies, walking and sitting: `/?characterProbe=1&bench=1&worn=bottom-1727&grid=1`. A mesh with loose layers may not work;
 leave it out, and it follows the bones.
 
+## Pyjama
+
+The pyjama (TASK-098) has the meshes of `top-1800` and `bottom-1809` with a fabric of its own. It is not an item of the catalog.
+
+```sh
+node scripts/makehuman/build-pyjama.mjs   # paints both textures again
+```
+
 ## Pack the bodies again
 
 `pack.mjs` writes bodies on the old skeletons. `upgrade-bodies.mjs` finishes them; it needs the

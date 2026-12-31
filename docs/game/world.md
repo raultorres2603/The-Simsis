@@ -377,7 +377,7 @@ can use and a table you see blocks you.
 
 - **Café Terraza** in the west wing with its own counter and terrace.
 - **Casa Lumbre**, the west storefront, is an open furniture showroom (TASK-055) with three single
-  beds you can sleep in, one sleeper per bed.
+  beds you can sleep in without changing, one sleeper per bed.
 - Four decorative storefronts (display windows only, no entry; invented names such as Libreria Alba).
 - An open **atrium void** with a railing and viewing sofas, five sofa lounges, and the roof garden
   **Jardín Mirador** in the east wing. TASK-044 made the floor denser: thirteen tree planters, garden

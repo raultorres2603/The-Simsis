@@ -726,7 +726,7 @@ migration container (`podman compose run --rm migrate`).
 ```sh
 pnpm --filter @the-simsis/game-config test      # needs.test.ts, actions, cafe, mallSeating
 pnpm --filter @the-simsis/game-server test      # rooms/needs.test.ts, needs/needsStore.test.ts
-pnpm --filter @the-simsis/web test              # needsDisplay, heldItem, proceduralPose, actionStateMachine
+pnpm --filter @the-simsis/web test              # needsDisplay, heldItem, actionStateMachine
 podman compose run --rm migrate                 # verify.sql TASK-055 block
 ```
 
@@ -737,13 +737,22 @@ podman compose run --rm migrate                 # verify.sql TASK-055 block
 | `apps/game-server/src/needs/needsStore.test.ts`                 | RPC calls, sanitizing loaded rows, error mapping, no key in errors.             |
 | `apps/web/src/ui/hud/needsDisplay.test.ts`                      | Interpolation, no offline decay, rows and hints.                                |
 | `apps/web/src/game/world/heldItem.test.ts`                      | Hold, expiry, restore after reload, consume confirmation and errors.            |
-| `apps/web/src/game/scene/proceduralPose.test.ts`                | Lying transform (tilt and licensed-clip yaw).                                   |
 | `scripts/test-prepare-needs-clips.mjs` (`node --test`)          | Needs-clip trim, reverse and mirror helpers.                                    |
 | `scripts/test-prepare-mesh2motion-clips.mjs` (`node --test`)    | Mesh2Motion bone names, helper-offset rotation round trip, loop seam.           |
-| `apps/web/src/game/scene/actionStateMachine.test.ts` (extended) | Sleep clips, resume asleep, eat/drink without a body clip.                      |
+| `apps/web/src/game/scene/actionStateMachine.test.ts` (extended) | Sleep, eat and drink without a body clip.                                       |
 
-Not automated: the look of the licensed lying clips (and their procedural fallbacks) on real GPUs, and
-a two-browser check that a remote player sees the gestures but no values (spec TS-05).
+Not automated: a two-browser check that a remote player sees the gestures but no values (spec TS-05).
+
+## TASK-098 a night in bed
+
+| Suite                                                  | Focus                                                                                                  |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `packages/game-config/src/bedtime.test.ts`             | The plan at home and in the shop; getting up at any moment undoes what was done.                       |
+| `apps/game-server/src/rooms/Beds.test.ts`              | Energy only while covered, one bed for one, who joins late, a lost connection, the way beside the bed. |
+| `apps/web/src/game/world/bed.test.ts`                  | Follows the room, ends where it says, waits for a home that is not loaded.                             |
+| `apps/web/src/game/scene/home/bed/bedTimeline.test.ts` | What is worn at each moment, the veil over it, no jump in place or heading.                            |
+| `apps/web/src/game/scene/home/bed/bedContact.test.ts`  | Both shipped bodies in the pyjama against mattress, pillow and blanket, in both beds, on Low and High. |
+| `apps/web/src/game/scene/bedding/BlanketCloth.test.ts` | The cloth stays near its shape and stops when nothing moves.                                           |
 
 ## TASK-070 eating and drinking
 

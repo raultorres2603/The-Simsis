@@ -15,7 +15,13 @@ interface PillowPlace {
   readonly thick: number;
 }
 
-const CELLS: Readonly<Record<DetailLevel, number>> = { low: 10, medium: 16, high: 22, ultra: 28 };
+/** Cells of a pillow with a head on it. One that nobody presses needs half, but not fewer than Low. */
+export const PILLOW_CELLS: Readonly<Record<DetailLevel, number>> = {
+  low: 10,
+  medium: 16,
+  high: 22,
+  ultra: 28,
+};
 /** A skull with its hair, and how far around it the pillow is pulled down. */
 const SKULL = 0.104;
 const SLOPE = 1.1;
@@ -50,8 +56,7 @@ export class Pillow {
   private readonly places: THREE.BufferAttribute;
   private readonly surface: number;
 
-  constructor(kind: BedKind, place: PillowPlace, detail: DetailLevel) {
-    const cells = CELLS[detail];
+  constructor(kind: BedKind, place: PillowPlace, cells: number) {
     const side = cells + 1;
     const count = side * side;
     this.surface = SEATING_DEFINITIONS[kind].surfaceHeight;
@@ -110,5 +115,6 @@ export class Pillow {
 
 /** The pillows of a bed that nobody uses. */
 export function madePillows(kind: BedKind, detail: DetailLevel): THREE.BufferGeometry[] {
-  return pillowsOf(kind).map((place) => new Pillow(kind, place, detail).geometry);
+  const cells = Math.max(PILLOW_CELLS.low, PILLOW_CELLS[detail] / 2);
+  return pillowsOf(kind).map((place) => new Pillow(kind, place, cells).geometry);
 }

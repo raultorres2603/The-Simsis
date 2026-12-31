@@ -107,7 +107,7 @@ The top of the right stack shows the five needs of a signed-in player:
 - Between server updates the bars are smoothed locally and repainted every two seconds, never per
   frame. Offline they freeze. If the server cannot provide needs, the panel says they are
   unavailable.
-- Below the panel, **Wake up** appears while you are asleep, and **Eat** or **Drink** appears while
+- Below the panel, **Wake up** appears while you are asleep and **Stay up** while you are still going to bed, and **Eat** or **Drink** appears while
   you hold café food or a drink. Eat/Drink is disabled (with a reason toast) offline, asleep or
   while a previous eat or drink is still waiting for the server or being finished.
 

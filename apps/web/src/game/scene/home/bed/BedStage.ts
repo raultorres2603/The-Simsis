@@ -12,7 +12,7 @@ import {
   type BedKind,
   type BlanketSize,
 } from '../../bedding/blanketShape';
-import { PILLOW_SLOT, Pillow, pillowsOf } from '../../bedding/pillowShape';
+import { PILLOW_CELLS, PILLOW_SLOT, Pillow, pillowsOf } from '../../bedding/pillowShape';
 import { NO_SHADOW } from '../../mall/MallFurnishing';
 import { buildBareBed } from '../../mall/furnitureGeometry';
 import type { MallSlot } from '../../mall/geometryKit';
@@ -115,7 +115,7 @@ export class BedStage {
     this.keep(this.surface.geometry);
     this.cloth = detail === 'low' ? null : new BlanketCloth(this.shape);
     this.addMesh(this.surface.geometry, [palette.get('ceramic'), palette.get('cloth2')]);
-    this.pillows = pillowsOf(kind).map((place) => new Pillow(kind, place, detail));
+    this.pillows = pillowsOf(kind).map((place) => new Pillow(kind, place, PILLOW_CELLS[detail]));
     for (const { geometry } of this.pillows) {
       this.addMesh(this.keep(geometry), palette.get(PILLOW_SLOT[kind]));
     }
