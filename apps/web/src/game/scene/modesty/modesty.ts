@@ -1,10 +1,12 @@
 import type { Equipment } from '@the-simsis/game-config';
 import type { BodySex } from '../../makehuman/wornCatalog';
-import type { BodyPart } from '../../makehuman/wornLooks';
+import { DRESSED, type BodyPart, type Undress } from '../../makehuman/wornLooks';
 
-/** What a character has taken off (TASK-091). */
-export interface Modesty {
-  readonly bare: ReadonlySet<BodyPart>;
+/**
+ * What a character has taken off (TASK-091), and what they have on of the pyjama: null for who does not
+ * change into it, and nothing for who will (TASK-098).
+ */
+export interface Modesty extends Undress {
   /** Of who stands at a toilet with the trousers on. */
   readonly isFlyOpen: boolean;
 }
@@ -12,7 +14,11 @@ export interface Modesty {
 /** What nobody sees of a body. The groin is the pelvis of who still has the trousers on. */
 export type IntimateZone = 'pelvis' | 'groin' | 'chest';
 
-const without = (...bare: BodyPart[]): Modesty => ({ bare: new Set(bare), isFlyOpen: false });
+const without = (...bare: BodyPart[]): Modesty => ({
+  bare: new Set(bare),
+  pyjama: null,
+  isFlyOpen: false,
+});
 
 /** Each state is one object, so a character is only dressed again when it changes. */
 export const MODESTY = {
@@ -22,6 +28,22 @@ export const MODESTY = {
   barefoot: without('shoes'),
   topless: without('shoes', 'top'),
   naked: without('shoes', 'top', 'bottom'),
+} as const satisfies Record<string, Modesty>;
+
+const forBed = (off: readonly BodyPart[], ...on: BodyPart[]): Modesty => ({
+  ...without(...off),
+  pyjama: new Set(on),
+});
+const ALL = ['shoes', 'top', 'bottom'] as const;
+
+/** The same with a pyjama at hand (TASK-098). */
+export const BED_MODESTY = {
+  dressed: forBed([]),
+  barefoot: forBed(['shoes']),
+  topless: forBed(['shoes', 'top']),
+  naked: forBed(ALL),
+  halfPyjama: forBed(ALL, 'bottom'),
+  pyjama: forBed(ALL, 'top', 'bottom'),
 } as const satisfies Record<string, Modesty>;
 
 /** What the veil covers (TASK-094), from the parts with nothing over them (`bareParts`). */
@@ -37,8 +59,7 @@ export function veiledZones(
   return zones;
 }
 
-const NOTHING: ReadonlySet<BodyPart> = new Set();
-export const bareOf = (state: Modesty | undefined): ReadonlySet<BodyPart> => state?.bare ?? NOTHING;
+export const undressOf = (state: Modesty | undefined): Undress => state ?? DRESSED;
 
 /** What comes off with the clothes of the top: nobody washes with a hat, glasses or a bag. */
 const WITH_TOP = ['top', 'head', 'face', 'neck', 'bag'] as const;

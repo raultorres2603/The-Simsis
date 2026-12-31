@@ -72,7 +72,7 @@ describe('what is on (TASK-091)', () => {
 
   const zonesOf = ({ bare, isFlyOpen }: Modesty, { sex, looks, isLoaded }: Wearer) =>
     veiledZones(
-      bareParts(looks, bare, () => isLoaded),
+      bareParts(looks, { bare, pyjama: null }, () => isLoaded),
       isFlyOpen,
       sex,
     );

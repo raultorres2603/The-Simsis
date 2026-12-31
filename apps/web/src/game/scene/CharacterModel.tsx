@@ -40,9 +40,9 @@ import {
   useCharacterLook,
   type CharacterLook,
 } from '../makehuman/useCharacterLook';
-import { bodySex } from '../makehuman/wornCatalog';
+import { PYJAMA_COLOR, bodySex } from '../makehuman/wornCatalog';
 import { getWorn } from '../makehuman/wornLoader';
-import { bareParts, resolveWornLooks, type WornLook } from '../makehuman/wornLooks';
+import { PYJAMA_LOOKS, bareParts, resolveWornLooks, type WornLook } from '../makehuman/wornLooks';
 import {
   useCharacterWardrobe,
   useWardrobeMotion,
@@ -89,10 +89,11 @@ import type { Ground } from './motion/footPlanting';
 import { createCharacterFace } from './face/characterFace';
 import { mouthfulOf } from './face/expressionOf';
 import { useReducedMotion } from '../../boot/useReducedMotion';
+import { createLyingLayer } from './lyingLayer';
 import { createWorkLayer, type WorkPose } from './workLayer';
 import { Veil } from './modesty/Veil';
 import { capsulePicture, type CapsuleBand } from './modesty/veilPicture';
-import { bareOf, veiledZones, withoutBare, type Modesty } from './modesty/modesty';
+import { undressOf, veiledZones, withoutBare, type Modesty } from './modesty/modesty';
 import { createPoseLayer, createVariantPicker, type VariantHit } from './variantLayer';
 
 export type CharacterLod = 'full' | 'low' | 'hidden';
@@ -266,8 +267,10 @@ interface CharacterModelContentProps {
   ground?: Ground;
 }
 
+const hasPyjama = (modesty: Modesty | undefined): boolean => Boolean(modesty?.pyjama);
+
 const ownsFeet = (pose: WorkPose | null | undefined): boolean =>
-  Boolean(pose?.feet || pose?.sit || pose?.feetTogether);
+  Boolean(pose?.feet || pose?.sit || pose?.feetTogether || pose?.lying);
 
 interface VeilInput {
   /** The file of the body. */
@@ -298,7 +301,7 @@ function useVeil({ source, scene, look, modesty }: VeilInput): void {
     if (!modesty) return;
     const sex = bodySex(characterModel);
     const isLoaded = ({ asset }: WornLook) => getWorn(asset, sex) !== null;
-    const bare = bareParts(look.fitted, modesty.bare, isLoaded);
+    const bare = bareParts(look.fitted, modesty, isLoaded);
     veil.current?.show(veiledZones(bare, modesty.isFlyOpen, sex));
     // A new veil shows nothing yet.
   }, [characterModel, look, modesty, scene, skinTone, source]);
@@ -336,10 +339,19 @@ function CharacterModelContent({
 
   const scene = useClonedAssetScene(characterGltf.scene);
   // TASK-062: the body file has no textures and the clothes are separate files.
-  const look = useCharacterLook(wantedAppearance, wantedEquipment, debugLocal, fitted);
+  const look = useCharacterLook(
+    wantedAppearance,
+    wantedEquipment,
+    debugLocal,
+    fitted,
+    hasPyjama(modesty),
+  );
   const { appearance } = look;
-  const bare = bareOf(modesty);
-  const equipment = useMemo(() => withoutBare(look.equipment, bare), [look.equipment, bare]);
+  const undress = undressOf(modesty);
+  const equipment = useMemo(
+    () => withoutBare(look.equipment, undress.bare),
+    [look.equipment, undress],
+  );
   useVeil({ source: characterGltf.scene, scene, look, modesty });
   const awaitingLook = useAwaitingFirstLook(look.complete);
   const originals = useMemo<OriginalMaterials>(() => captureOriginalMaterials(scene), [scene]);
@@ -434,6 +446,7 @@ function CharacterModelContent({
   const face = useMemo(() => createCharacterFace(scene, variantSeed), [scene, variantSeed]);
   const calm = useReducedMotion();
   const mealLayer = useMemo(() => armRig && createMealLayer(scene, armRig), [scene, armRig]);
+  const lyingLayer = useMemo(() => armRig && createLyingLayer(scene, armRig), [scene, armRig]);
   const works = work !== undefined;
   const workLayer = useMemo(
     () =>
@@ -568,7 +581,7 @@ function CharacterModelContent({
     fitScale: fit.scale,
     castShadow: accessoriesCastShadow,
     isLocal: debugLocal,
-    bare,
+    undress,
   });
 
   // Link the body, hair and cosmetic programs off the main thread before the
@@ -709,6 +722,7 @@ function CharacterModelContent({
 
     // The layers come off in the opposite order before the mixer writes the clip pose again
     // (`motion/characterMotion.ts` lists them).
+    lyingLayer?.restore();
     mealLayer?.restore();
     workLayer?.restore();
     bodyMotionLayer.restorePlanting();
@@ -805,12 +819,15 @@ function CharacterModelContent({
     }
     const anchor = poseGroup?.parent;
     if (anchor) workLayer?.apply(anchor);
+    const lying = work?.current?.lying ?? null;
+    lyingLayer?.apply(lying?.pose ?? null);
     bodyMotionLayer.finish();
     const stance = bodyStance(overlayClip);
     bodyRest.current.support =
-      stance === 'seated' ? 'seat' : poseState.current.lying > 0 ? 'back' : 'feet';
+      lying?.support ??
+      (stance === 'seated' ? 'seat' : poseState.current.lying > 0 ? 'back' : 'feet');
     bodyRest.current.ground = ground?.height(x, z) ?? 0;
-    bodyRest.current.isTurning = isLyingDownOrUp(overlayClip);
+    bodyRest.current.isTurning = lying?.isTurning ?? isLyingDownOrUp(overlayClip);
     face?.update({
       delta: safeDelta,
       moment: {
@@ -818,6 +835,7 @@ function CharacterModelContent({
         variant: shownVariants.current.posture,
         waving: wavePlayback.current.active,
         working: Boolean(work?.current),
+        asleep: lying?.isAsleep ?? false,
         speed,
       },
       mouthful: mouthfulOf(heldItemId, meal && { ...meal, elapsedMs: Date.now() - meal.startedAt }),
@@ -1080,11 +1098,12 @@ function CharacterSilhouette({
   modesty: Modesty | undefined;
   scale?: number;
 }) {
-  const off = bareOf(modesty);
-  const bare = useMemo(
-    () => bareParts(resolveWornLooks(appearance, equipment), off, () => true),
-    [appearance, equipment, off],
-  );
+  const undress = undressOf(modesty);
+  const { pyjama } = undress;
+  const bare = useMemo(() => {
+    const looks = [...resolveWornLooks(appearance, equipment), ...PYJAMA_LOOKS];
+    return bareParts(looks, undress, () => true);
+  }, [appearance, equipment, undress]);
   const isWoman = bodySex(appearance.characterModel) === 'female';
   const colors = useMemo(() => {
     const base = resolveCharacterTint(appearance);
@@ -1103,7 +1122,7 @@ function CharacterSilhouette({
       <mesh castShadow position={[0, 0.45, 0]}>
         <capsuleGeometry args={[0.22, 0.46, 3, 8]} />
         <SilhouetteCloth
-          color={colors.bottom}
+          color={pyjama?.has('bottom') ? PYJAMA_COLOR : colors.bottom}
           skin={bare.has('bottom') ? colors.skin : null}
           bands={[LEGS_PELVIS]}
         />
@@ -1111,7 +1130,7 @@ function CharacterSilhouette({
       <mesh castShadow position={[0, 1.08, 0]}>
         <capsuleGeometry args={[0.26, 0.5, 3, 8]} />
         <SilhouetteCloth
-          color={colors.top}
+          color={pyjama?.has('top') ? PYJAMA_COLOR : colors.top}
           skin={bare.has('top') ? colors.skin : null}
           bands={isWoman ? [TRUNK_PELVIS, TRUNK_CHEST] : [TRUNK_PELVIS]}
         />

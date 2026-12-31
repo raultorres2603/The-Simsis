@@ -10,6 +10,7 @@ export interface FaceMoment {
   readonly variant: string | null;
   readonly waving: boolean;
   readonly working: boolean;
+  readonly asleep: boolean;
   /** Metres per second. */
   readonly speed: number;
 }
@@ -34,6 +35,7 @@ const EFFORT_SPEED = 3;
 const SPEECH = /^(Talk|SittingTalking|SittingChat)/;
 
 export function expressionOf(moment: FaceMoment): Expression {
+  if (moment.asleep) return 'asleep';
   if (moment.waving) return 'happy';
   if (moment.clip !== null) return BY_CLIP[moment.clip] ?? 'neutral';
   if (moment.working) return 'focused';

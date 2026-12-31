@@ -102,7 +102,14 @@ describe('a face over time', () => {
 });
 
 describe('which face goes with what', () => {
-  const standing = { clip: null, variant: null, waving: false, working: false, speed: 0 };
+  const standing = {
+    clip: null,
+    variant: null,
+    waving: false,
+    working: false,
+    asleep: false,
+    speed: 0,
+  };
 
   it('follows the body', () => {
     expect(expressionOf(standing)).toBe('neutral');
@@ -111,6 +118,7 @@ describe('which face goes with what', () => {
     expect(expressionOf({ ...standing, clip: 'TalkLaugh' })).toBe('laughing');
     expect(expressionOf({ ...standing, variant: 'sigh' })).toBe('relieved');
     expect(expressionOf({ ...standing, working: true })).toBe('focused');
+    expect(expressionOf({ ...standing, working: true, asleep: true })).toBe('asleep');
     expect(expressionOf({ ...standing, speed: 5.8 })).toBe('effort');
   });
 

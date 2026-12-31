@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { ArmRig, ArmSide, HandTarget } from './armRig';
+import type { Lying } from './lyingLayer';
 import { createLegRig, type LegRig, type PlantHow } from './legRig';
 import { HandPath, reachLeft } from './motion/handPath';
 import { HIPS_SHARE, hipsAhead, type Posture } from './motion/posture';
@@ -32,6 +33,8 @@ export interface WorkPose {
   /** Smooth, clock-driven body targets with no automatic sway or bend for hand position. */
   readonly authored?: boolean;
   readonly weightShift?: number;
+  /** The whole body in a bed, instead of all of this as its weight grows (TASK-098). */
+  readonly lying?: Lying | null;
 }
 
 export interface SittingPose {
