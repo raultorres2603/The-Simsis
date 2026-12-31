@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { bodySolids, pushOut } from './bodySolids';
+import { limitShoulder, shoulderExcess } from './jointLimits';
 
 /**
  * Two-bone arm and finger posing for held items (TASK-070).
@@ -45,6 +47,20 @@ interface Finger {
 }
 
 interface Arm {
+  /** 1 on the left and -1 on the right. */
+  readonly sign: number;
+  /** Where the elbow was on the frame before, in the frame of the chest. */
+  readonly bend: THREE.Vector3;
+  /** And the way of both bones, in the same frame. */
+  readonly upperBefore: THREE.Vector3;
+  readonly foreBefore: THREE.Vector3;
+  isHeld: boolean;
+  isPosed: boolean;
+  /** It is still on its way to the posture it was told. */
+  isLate: boolean;
+  /** The way each bone goes, in its own frame. */
+  readonly upperAxis: THREE.Vector3;
+  readonly foreAxis: THREE.Vector3;
   readonly side: ArmSide;
   /** The collarbone, that goes with the arm when it reaches far. */
   readonly collar: THREE.Object3D | null;
@@ -86,6 +102,8 @@ export interface ArmRig {
   /** Upper arm, forearm and wrist-to-palm lengths in world units. */
   lengths(side: ArmSide): readonly [number, number, number];
   pose(side: ArmSide, target: HandTarget, pole: THREE.Vector3, weight: number): void;
+  /** True while an arm goes to where it was told slower than it was asked. */
+  isLate(side: ArmSide): boolean;
 }
 
 /** How much of a bend each joint of the back takes. */
@@ -99,15 +117,14 @@ const TWIST = [0.2, 0.35, 0.45] as const;
 /** Of a movement of the head, what the neck does. */
 const NECK_SHARE = 0.4;
 /** Radians that a neck turns the face away from where the clip has it. */
-const NECK_LIMIT = 0.8;
-/** Shares of the length of the arm between which the shoulder begins to go with the hand, and how far. */
-const COLLAR = { from: 0.78, to: 1.08, most: 0.32 } as const;
+const NECK_LIMIT = THREE.MathUtils.degToRad(70);
+const COLLAR = { onset: Math.PI / 6, maxLift: 0.45, retraction: 0.22 } as const;
 /** Share of its length that an arm uses before the back helps it. */
 const EASY_REACH = 0.93;
 /** Metres for each radian. When bending hardly brings the shoulder nearer, it is no use. */
 const LEAST_GAIN = 0.15;
 /** Radians between the forearm and the fingers that a wrist can do. */
-const WRIST_LIMIT = 1.05;
+const WRIST_LIMIT = THREE.MathUtils.degToRad(70);
 
 const baseName = (name: string): string => name.replace(/^mixamorig:?/, '');
 
@@ -115,6 +132,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 /** From the joint of the head to the eyes, in metres. */
 const EYES_UP = 0.09;
 const matrix = new THREE.Matrix4();
+const swing = new THREE.Quaternion();
 const axisA = new THREE.Vector3();
 const axisB = new THREE.Vector3();
 const axisC = new THREE.Vector3();
@@ -132,8 +150,27 @@ function frameOf(main: THREE.Vector3, side: THREE.Vector3, out: THREE.Quaternion
   return out.setFromRotationMatrix(matrix.makeBasis(axisA, axisB, axisC));
 }
 
-/** Largest share of the full stretch the solver uses, so an elbow never locks. */
-const MAX_STRETCH = 0.985;
+const ELBOW = [5, 145] as const;
+/** What an impossible shoulder costs, against missing the way the elbow was told. */
+const LIMITS_COST = 40;
+/** Radians that an elbow goes round in a frame. The scene is capped at 30 frames a second. */
+const ELBOW_STEP = THREE.MathUtils.degToRad(20);
+/** Radians that a bone of an arm turns in a frame, at most: the nearest way that a shoulder can do may be far. */
+const ARM_STEP = THREE.MathUtils.degToRad(26);
+/** Shares of that step that are tried, from the whole of it to staying. */
+const PACES = [1, 0.6, 0.3, 0.15, 0] as const;
+/** Radians that an elbow goes round the line to the hand in a frame, when it is bent enough to be seen. */
+const ROUND_STEP = THREE.MathUtils.degToRad(35);
+const SEEN_BEND = THREE.MathUtils.degToRad(20);
+/** Places that are tried to each side. */
+const ELBOW_TRIES = 5;
+
+/** Law of cosines, with zero flexion at full extension. */
+function span(upper: number, lower: number, degrees: number): number {
+  return Math.sqrt(
+    upper ** 2 + lower ** 2 + 2 * upper * lower * Math.cos(THREE.MathUtils.degToRad(degrees)),
+  );
+}
 
 /** Elbow of a two-bone chain, bent towards `pole`; also pulls `wrist` into reach. */
 export function solveElbow(
@@ -143,23 +180,54 @@ export function solveElbow(
   fore: number,
   pole: THREE.Vector3,
   out: THREE.Vector3,
+  limits: readonly [number, number] = ELBOW,
 ): THREE.Vector3 {
   axisA.subVectors(wrist, shoulder);
   const distance = axisA.length();
   if (distance < 1e-6) axisA.set(0, -1, 0);
   else axisA.divideScalar(distance);
   const reach = Math.min(
-    (upper + fore) * MAX_STRETCH,
-    Math.max(Math.abs(upper - fore) + 0.01, distance),
+    Math.min((upper + fore) * 0.985, span(upper, fore, limits[0])),
+    Math.max(span(upper, fore, limits[1]), distance),
   );
   wrist.copy(shoulder).addScaledVector(axisA, reach);
   const along = (upper * upper - fore * fore + reach * reach) / (2 * reach);
   const height = Math.sqrt(Math.max(0, upper * upper - along * along));
   axisB.copy(pole).addScaledVector(axisA, -pole.dot(axisA));
-  if (axisB.lengthSq() < 1e-8) axisB.set(0, 0, -1).addScaledVector(axisA, axisA.z);
+  if (axisB.lengthSq() < 1e-8) {
+    axisB.set(Math.abs(axisA.z) > 0.9 ? 1 : 0, 0, -1);
+    axisB.addScaledVector(axisA, -axisB.dot(axisA));
+  }
   axisB.normalize();
   return out.copy(shoulder).addScaledVector(axisA, along).addScaledVector(axisB, height);
 }
+
+/** Brings `to` within `most` radians of `from`. */
+function nearTo(from: THREE.Vector3, to: THREE.Vector3, most: number): void {
+  if (from.angleTo(to) <= most) return;
+  axisA.crossVectors(from, to);
+  if (axisA.lengthSq() < 1e-8) axisA.set(1, 0, 0).cross(from);
+  to.copy(from).applyAxisAngle(axisA.normalize(), most);
+}
+
+/** Radians that an elbow went round the limb, apart from how the whole limb moved. */
+function roundOf(
+  upper: THREE.Vector3,
+  fore: THREE.Vector3,
+  upperNow: THREE.Vector3,
+  foreNow: THREE.Vector3,
+): number {
+  if (upper.angleTo(fore) < SEEN_BEND || upperNow.angleTo(foreNow) < SEEN_BEND) return 0;
+  // Both bones are about as long, so what is between their ways goes along the limb.
+  axisA.addVectors(upper, fore).normalize();
+  axisB.addVectors(upperNow, foreNow).normalize();
+  swing.setFromUnitVectors(axisA, axisB);
+  axisA.subVectors(upper, fore).applyQuaternion(swing);
+  return axisA.angleTo(axisB.subVectors(upperNow, foreNow));
+}
+
+/** The same angle, by the short way round. */
+const shortWay = (angle: number): number => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 /** Null when the rig misses a bone the poses need. Call at rest, before any animation. */
 export function createArmRig(root: THREE.Object3D): ArmRig | null {
@@ -195,6 +263,9 @@ export function createArmRig(root: THREE.Object3D): ArmRig | null {
     const forwards = new THREE.Vector3(0, 0, 1);
     const inverseFrame = (from: THREE.Vector3, to: THREE.Vector3, towards: THREE.Vector3) =>
       frameOf(to.clone().sub(from), towards, new THREE.Quaternion()).invert();
+    /** The way a bone goes, in its own frame. */
+    const axisOf = ({ rest }: RestBone, from: THREE.Vector3, to: THREE.Vector3) =>
+      to.clone().sub(from).normalize().applyQuaternion(rest.clone().invert());
     const fingers = FINGERS.map((finger): Finger => {
       const joints = [1, 2, 3]
         .map((joint) => restOf(`${prefix}Hand${finger}${joint}`))
@@ -203,6 +274,15 @@ export function createArmRig(root: THREE.Object3D): ArmRig | null {
     });
     return {
       side,
+      sign: side === 'left' ? 1 : -1,
+      bend: new THREE.Vector3(),
+      upperBefore: new THREE.Vector3(),
+      foreBefore: new THREE.Vector3(),
+      isHeld: false,
+      isPosed: false,
+      isLate: false,
+      upperAxis: axisOf(upper, shoulderPoint, elbowPoint),
+      foreAxis: axisOf(fore, elbowPoint, wristPoint),
       collar: bones.get(`${prefix}Shoulder`) ?? null,
       upper,
       fore,
@@ -229,7 +309,13 @@ export function createArmRig(root: THREE.Object3D): ArmRig | null {
   const neck = bones.get('Neck');
   const head = headRest.bone;
   const headFrame = headRest.rest.clone().invert();
+  const chest = left.collar?.parent ?? null;
+  const chestFrame = chest
+    ?.getWorldQuaternion(new THREE.Quaternion())
+    .premultiply(rootInverse)
+    .invert();
   const arms: Record<ArmSide, Arm> = { left, right };
+  const solids = bodySolids(root);
 
   const saved = new Map<THREE.Object3D, THREE.Quaternion>();
   const touched: THREE.Object3D[] = [];
@@ -266,6 +352,19 @@ export function createArmRig(root: THREE.Object3D): ArmRig | null {
 
   const rootWorld = new THREE.Quaternion();
   const handActual = new THREE.Quaternion();
+  const chestTurn = new THREE.Quaternion();
+  const blended = new THREE.Quaternion();
+  const clipElbow = new THREE.Vector3();
+  const clipWrist = new THREE.Vector3();
+  const clipBend = new THREE.Vector3();
+  const blendedPole = new THREE.Vector3();
+  const ray = new THREE.Vector3();
+  const bendA = new THREE.Vector3();
+  const bendB = new THREE.Vector3();
+  const upperFrom = new THREE.Vector3();
+  const foreFrom = new THREE.Vector3();
+  const upperTo = new THREE.Vector3();
+  const foreTo = new THREE.Vector3();
 
   /**
    * World orientation of `node`, from the local rotations below a known ancestor. Every joint
@@ -325,19 +424,22 @@ export function createArmRig(root: THREE.Object3D): ArmRig | null {
     rotateWorld(head, axis, neck ? angle * (1 - NECK_SHARE) : angle);
   };
 
-  /** The shoulder goes towards what is almost out of reach. */
-  const reachOut = (arm: Arm, wrist: THREE.Vector3, length: number, weight: number): void => {
+  /** Estimate humeral elevation before lifting the combined scapula/collar pivot. */
+  const reachOut = (arm: Arm, wrist: THREE.Vector3, pole: THREE.Vector3, weight: number): void => {
     const upper = arm.upper.bone;
     upper.updateWorldMatrix(true, false);
     shoulderPoint.setFromMatrixPosition(upper.matrixWorld);
     if (!arm.collar) return;
-    const share = shoulderPoint.distanceTo(wrist) / length;
-    const amount = THREE.MathUtils.smoothstep(share, COLLAR.from, COLLAR.to) * weight;
-    if (amount < 1e-3) return;
-    flex.setFromMatrixPosition(arm.collar.matrixWorld).sub(shoulderPoint).negate();
-    hinge.crossVectors(flex, wanted.subVectors(wrist, shoulderPoint));
-    if (hinge.lengthSq() < 1e-8) return;
-    rotateWorld(arm.collar, hinge.normalize(), amount * COLLAR.most);
+    const [upperLength, foreLength] = lengths(arm.side);
+    solveElbow(shoulderPoint, wristPoint.copy(wrist), upperLength, foreLength, pole, elbowPoint);
+    if (!chest || !chestFrame) return;
+    orientationOf(chest, root, rootWorld, world).multiply(chestFrame);
+    flex.set(0, -1, 0).applyQuaternion(world);
+    const elevation = wanted.subVectors(elbowPoint, shoulderPoint).angleTo(flex);
+    const lift = Math.min(COLLAR.maxLift, (elevation - COLLAR.onset) / 3) * weight;
+    if (lift < 1e-3) return;
+    hinge.set(0, COLLAR.retraction, 1).normalize().applyQuaternion(world);
+    rotateWorld(arm.collar, hinge, arm.side === 'left' ? lift : -lift);
     upper.updateWorldMatrix(true, false);
     shoulderPoint.setFromMatrixPosition(upper.matrixWorld);
   };
@@ -350,16 +452,166 @@ export function createArmRig(root: THREE.Object3D): ArmRig | null {
   };
 
   /** Turns the hand back towards the forearm when it asks for more than a wrist can do. */
-  const spareWrist = (target: HandTarget): void => {
-    fingers.copy(target.fingers);
-    palm.copy(target.palm);
-    const excess = fingers.angleTo(foreDirection) - WRIST_LIMIT;
-    if (excess <= 0) return;
-    hinge.crossVectors(fingers, foreDirection);
-    if (hinge.lengthSq() < 1e-8) return;
-    turn.setFromAxisAngle(hinge.normalize(), excess);
+  const spareWrist = (sign: number): void => {
+    thumbSide.crossVectors(palm, fingers).multiplyScalar(sign);
+    const lateral = THREE.MathUtils.clamp(
+      foreDirection.dot(thumbSide),
+      -Math.sin(Math.PI / 9),
+      0.5,
+    );
+    const bend = THREE.MathUtils.clamp(
+      Math.atan2(foreDirection.dot(palm), foreDirection.dot(fingers)),
+      -WRIST_LIMIT,
+      WRIST_LIMIT,
+    );
+    const length = Math.sqrt(1 - lateral * lateral);
+    wanted
+      .copy(fingers)
+      .multiplyScalar(length * Math.cos(bend))
+      .addScaledVector(palm, length * Math.sin(bend))
+      .addScaledVector(thumbSide, lateral);
+    turn.setFromUnitVectors(wanted, foreDirection);
     fingers.applyQuaternion(turn);
     palm.applyQuaternion(turn);
+    thumbSide.applyQuaternion(turn);
+  };
+
+  /** Part of the way from where the clip has the hand to where it belongs, and the same for the elbow. */
+  const blendFromClip = (arm: Arm, pole: THREE.Vector3, weight: number): void => {
+    arm.hand.bone.updateWorldMatrix(true, false);
+    clipElbow.setFromMatrixPosition(arm.fore.bone.matrixWorld).sub(shoulderPoint);
+    clipWrist.setFromMatrixPosition(arm.hand.bone.matrixWorld).sub(shoulderPoint);
+    wristPoint.sub(shoulderPoint);
+    clipElbow.addScaledVector(clipWrist, -clipElbow.dot(clipWrist) / clipWrist.lengthSq());
+    clipBend.copy(clipElbow).normalize();
+    blendedPole
+      .copy(pole)
+      .normalize()
+      .multiplyScalar(weight)
+      .addScaledVector(clipBend, 1 - weight);
+    wristPoint.lerp(clipWrist, 1 - weight).add(shoulderPoint);
+  };
+
+  /** The wrist and the knuckles go round the head and the trunk, not through them. */
+  const keepOut = (target: HandTarget, palmLength: number): void => {
+    head.updateWorldMatrix(true, false);
+    for (const share of [0, 1]) {
+      flex.copy(wristPoint).addScaledVector(target.fingers, share * palmLength);
+      pushOut(solids, flex, wristPoint);
+    }
+  };
+
+  /** Sets both directions for an elbow that is at `angle` round the line to the hand. */
+  const elbowAt = (angle: number, along: number, height: number): void => {
+    elbowPoint
+      .copy(shoulderPoint)
+      .addScaledVector(ray, along)
+      .addScaledVector(bendA, Math.cos(angle) * height)
+      .addScaledVector(bendB, Math.sin(angle) * height);
+    upperDirection.subVectors(elbowPoint, shoulderPoint).normalize();
+    foreDirection.subVectors(wristPoint, elbowPoint).normalize();
+  };
+
+  /**
+   * An arm gets to a far posture in a few frames, and is one that a person has in each of them. Where the way is
+   * through one that nobody has, it goes slower, and in the end waits for the hand to be asked for another place.
+   */
+  const keepPace = (arm: Arm): void => {
+    upperFrom.copy(arm.upperBefore).applyQuaternion(chestTurn);
+    foreFrom.copy(arm.foreBefore).applyQuaternion(chestTurn);
+    const isNear = (most: number): boolean =>
+      upperFrom.angleTo(upperDirection) <= most &&
+      foreFrom.angleTo(foreDirection) <= most &&
+      roundOf(upperFrom, foreFrom, upperDirection, foreDirection) <= ROUND_STEP;
+    arm.isLate = arm.isHeld && !isNear(ARM_STEP);
+    if (arm.isLate) {
+      upperTo.copy(upperDirection);
+      foreTo.copy(foreDirection);
+      for (const pace of PACES) {
+        nearTo(upperFrom, upperDirection.copy(upperTo), ARM_STEP * pace);
+        nearTo(foreFrom, foreDirection.copy(foreTo), ARM_STEP * pace);
+        nearTo(upperDirection, foreDirection, THREE.MathUtils.degToRad(ELBOW[1]));
+        limitShoulder(chestTurn, upperDirection, foreDirection, arm.sign);
+        if (isNear(ARM_STEP * 1.1)) break;
+      }
+    }
+    turn.copy(chestTurn).invert();
+    arm.upperBefore.copy(upperDirection).applyQuaternion(turn);
+    arm.foreBefore.copy(foreDirection).applyQuaternion(turn);
+  };
+
+  /**
+   * The hand leaves an elbow one freedom: to go round the line from the shoulder. From where it was, it goes a
+   * little to where it was told while a shoulder can do it, so it never jumps to the other side.
+   */
+  const placeElbow = (arm: Arm): void => {
+    ray.subVectors(wristPoint, shoulderPoint).normalize();
+    const along = flex.subVectors(elbowPoint, shoulderPoint).dot(ray);
+    bendA.copy(flex).addScaledVector(ray, -along);
+    const height = bendA.length();
+    bendA.normalize();
+    bendB.crossVectors(ray, bendA);
+    if (!chest || !chestFrame) return elbowAt(0, along, height);
+    orientationOf(chest, root, rootWorld, chestTurn).multiply(chestFrame);
+    if (arm.isHeld) flex.copy(arm.bend).applyQuaternion(chestTurn);
+    else flex.copy(clipBend);
+    const before = Math.atan2(flex.dot(bendB), flex.dot(bendA));
+
+    let angle = before;
+    let least = Infinity;
+    for (let step = -ELBOW_TRIES; step <= ELBOW_TRIES; step += 1) {
+      const tried = shortWay(before + (step / ELBOW_TRIES) * ELBOW_STEP);
+      elbowAt(tried, along, height);
+      const excess = shoulderExcess(chestTurn, upperDirection, foreDirection, arm.sign);
+      const cost = excess * LIMITS_COST + Math.abs(tried);
+      if (cost >= least) continue;
+      least = cost;
+      angle = tried;
+    }
+    elbowAt(angle, along, height);
+    arm.bend.copy(bendA).multiplyScalar(Math.cos(angle)).addScaledVector(bendB, Math.sin(angle));
+    arm.bend.applyQuaternion(turn.copy(chestTurn).invert());
+    limitShoulder(chestTurn, upperDirection, foreDirection, arm.sign);
+    keepPace(arm);
+    arm.isHeld = true;
+  };
+
+  /** Blends a bone to `target` and then lays it along `direction`, which is already blended and in its limits. */
+  const layBone = (
+    { bone }: RestBone,
+    axis: THREE.Vector3,
+    direction: THREE.Vector3,
+    target: THREE.Quaternion,
+    weight: number,
+  ): void => {
+    save(bone);
+    orientationOf(bone.parent!, root, rootWorld, parentWorld);
+    blended.copy(parentWorld).multiply(bone.quaternion).slerp(target, weight);
+    blended.premultiply(
+      turn.setFromUnitVectors(wanted.copy(axis).applyQuaternion(blended), direction),
+    );
+    bone.quaternion.copy(parentWorld.invert().multiply(blended));
+  };
+
+  /** The hand on its way from the clip, as far as the wrist lets it. */
+  const layHand = (arm: Arm, target: HandTarget, weight: number): void => {
+    const { bone, rest } = arm.hand;
+    fingers.copy(target.fingers).normalize();
+    palm.copy(target.palm).addScaledVector(fingers, -target.palm.dot(fingers)).normalize();
+    thumbSide.crossVectors(palm, fingers).multiplyScalar(arm.sign);
+    frameOf(fingers, thumbSide, handWorld).multiply(arm.handFrame).multiply(rest);
+    save(bone);
+    orientationOf(bone.parent!, root, rootWorld, parentWorld);
+    blended.copy(parentWorld).multiply(bone.quaternion).slerp(handWorld, weight);
+    // Back to its directions: the frame of a hand has the fingers in X and the side of the thumb in Y.
+    world.copy(arm.handFrame).multiply(rest).invert().premultiply(blended);
+    fingers.set(1, 0, 0).applyQuaternion(world);
+    thumbSide.set(0, 1, 0).applyQuaternion(world);
+    palm.crossVectors(fingers, thumbSide).multiplyScalar(arm.sign);
+    spareWrist(arm.sign);
+    frameOf(fingers, thumbSide, handWorld).multiply(arm.handFrame);
+    handActual.copy(handWorld).multiply(rest);
+    bone.quaternion.copy(parentWorld.invert().multiply(handActual));
   };
 
   return {
@@ -372,6 +624,14 @@ export function createArmRig(root: THREE.Object3D): ArmRig | null {
     restore() {
       for (const bone of touched) bone.quaternion.copy(saved.get(bone)!);
       touched.length = 0;
+      for (const arm of [left, right]) {
+        // An arm that no layer asked for in a whole frame starts again from the clip.
+        if (!arm.isPosed) {
+          arm.isHeld = false;
+          arm.isLate = false;
+        }
+        arm.isPosed = false;
+      }
       armLengths.left[0] = 0;
       armLengths.right[0] = 0;
     },
@@ -417,38 +677,33 @@ export function createArmRig(root: THREE.Object3D): ArmRig | null {
       return out.setFromMatrixPosition(bone.matrixWorld);
     },
     lengths,
+    isLate: (side) => arms[side].isLate,
     pose(side, target, pole, weight) {
-      if (!(weight > 0.001)) return;
       const arm = arms[side];
-      const [upperLength, foreLength] = lengths(side);
-      reachOut(arm, target.wrist, upperLength + foreLength, weight);
+      if (!(weight > 0.001)) return;
+      arm.isPosed = true;
+      const [upperLength, foreLength, palmLength] = lengths(side);
+      reachOut(arm, target.wrist, pole, weight);
       wristPoint.copy(target.wrist);
-      solveElbow(shoulderPoint, wristPoint, upperLength, foreLength, pole, elbowPoint);
-      upperDirection.subVectors(elbowPoint, shoulderPoint).normalize();
-      foreDirection.subVectors(wristPoint, elbowPoint).normalize();
-      spareWrist(target);
+      blendFromClip(arm, pole, weight);
+      keepOut(target, palmLength);
+      solveElbow(shoulderPoint, wristPoint, upperLength, foreLength, blendedPole, elbowPoint);
+      placeElbow(arm);
       elbowHinge(pole);
 
       flex.crossVectors(hinge, upperDirection);
       frameOf(upperDirection, flex, world).multiply(arm.upperFrame).multiply(arm.upper.rest);
-      setWorld(arm.upper.bone, world, weight);
-
-      // Thumb side of the hand: the third axis of (fingers, palm).
-      if (side === 'right') thumbSide.crossVectors(fingers, palm);
-      else thumbSide.crossVectors(palm, fingers);
+      layBone(arm.upper, arm.upperAxis, upperDirection, world, weight);
 
       // The forearm shares the wrist's twist, as the two forearm bones do.
+      axisB.copy(target.palm).cross(target.fingers).multiplyScalar(arm.sign).normalize();
       flex.crossVectors(hinge, foreDirection).normalize();
-      axisA.copy(thumbSide).addScaledVector(foreDirection, -thumbSide.dot(foreDirection));
-      if (axisA.lengthSq() > 1e-4) flex.addScaledVector(axisA.normalize(), 0.9);
+      axisB.addScaledVector(foreDirection, -axisB.dot(foreDirection));
+      if (axisB.lengthSq() > 1e-4) flex.addScaledVector(axisB.normalize(), 0.9);
       frameOf(foreDirection, flex, world).multiply(arm.foreFrame).multiply(arm.fore.rest);
-      setWorld(arm.fore.bone, world, weight);
-
-      frameOf(fingers, thumbSide, handWorld).multiply(arm.handFrame);
-      world.copy(handWorld).multiply(arm.hand.rest);
-      setWorld(arm.hand.bone, world, weight);
+      layBone(arm.fore, arm.foreAxis, foreDirection, world, weight);
+      layHand(arm, target, weight);
       const hand = arm.hand.bone;
-      handActual.copy(parentWorld).multiply(hand.quaternion);
 
       // Fingers fold towards the palm; the thumb folds across it.
       curlAxis.crossVectors(fingers, palm).normalize();

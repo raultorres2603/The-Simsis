@@ -366,7 +366,7 @@ export class BedPoses {
 
   cover(t: number): BedBody {
     const held = this.holding(this.edgeAt(t, HANDS_AT));
-    const taken = mixBody(this.flat, held, t / COVER.reach, { raise: 0.06 });
+    const taken = mixBody(this.flat, held, t / COVER.reach, { raise: 0.12 });
     return mixBody(taken, this.postures.back, (t - COVER.pull) / (1 - COVER.pull), {
       leftHand: [0, 0.8],
       rightHand: [0.1, 1],

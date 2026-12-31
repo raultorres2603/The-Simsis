@@ -81,11 +81,16 @@ const HEAD_SHARE = 0.6;
 /** Nobody stands still: a slow change of weight, in metres and radians a second. */
 const SWAY = { metres: 0.007, rate: 1.1 } as const;
 
+/** Weight that an arm keeps until it is back at the clip, and seconds that it may take over its own. */
+const COMING_BACK = { weight: 0.06, seconds: 0.5 } as const;
+
 interface Arm {
   readonly path: HandPath;
   readonly world: HandTarget;
   /** From 0, the clip has it, to 1, in a straight line. */
   weight: number;
+  /** Seconds that it has been late in coming back to the clip. */
+  late: number;
   isWanted: boolean;
   /** Seconds from the clip to the target: longer when it is far. */
   seconds: number;
@@ -104,6 +109,7 @@ function newArm(): Arm {
     path,
     world: copyTarget(path.shown),
     weight: 0,
+    late: 0,
     isWanted: false,
     seconds: ARM_SECONDS.least,
   };
@@ -115,6 +121,7 @@ function advanceArm(
   target: HandTarget | null,
   hand: THREE.Vector3 | null,
   delta: number,
+  isLate: boolean,
 ): void {
   arm.isWanted = target !== null;
   if (target) {
@@ -127,7 +134,16 @@ function advanceArm(
     arm.path.follow(target, delta);
   }
   const change = target ? delta / arm.seconds : -delta / ARM_SECONDS.leave;
-  arm.weight = Math.min(1, Math.max(0, arm.weight + change));
+  const next = arm.weight + change;
+  // Letting go of an arm that is not there yet would throw the hand to the clip in one frame.
+  const isKept =
+    !target &&
+    arm.weight > 0 &&
+    isLate &&
+    next < COMING_BACK.weight &&
+    arm.late < COMING_BACK.seconds;
+  arm.late = isKept ? arm.late + delta : 0;
+  arm.weight = isKept ? COMING_BACK.weight : Math.min(1, Math.max(0, next));
 }
 
 /** From the weight of an arm to how much of it applies: it starts and ends at rest. */
@@ -248,17 +264,23 @@ interface PoleFrame {
   readonly side: ArmSide;
   readonly across: THREE.Vector3;
   readonly forward: THREE.Vector3;
-  readonly fingers: THREE.Vector3;
-  readonly high: number;
+  readonly arm: Arm;
+  readonly arms: ArmRig;
 }
 
-/** Elbows hang by default; reaching above the head opens them away from the torso. */
-function armPole(out: THREE.Vector3, { side, across, forward, fingers, high }: PoleFrame): void {
+/** Keep the bend in front when reaching over the chest or up to the hair. */
+function poseArm(out: THREE.Vector3, { side, across, forward, arm, arms }: PoleFrame): void {
+  const { path, world, weight } = arm;
+  if (weight === 0) return;
+  const { wrist } = path.shown;
+  const high = THREE.MathUtils.smoothstep(world.wrist.y - arms.shoulder(side, out).y, -0.12, 0.12);
+  const sign = side === 'left' ? 1 : -1;
+  const cross = THREE.MathUtils.smoothstep(-sign * wrist.x, -0.08, 0.16);
   out
-    .set(0, -1 + high * 0.8, 0)
-    .addScaledVector(across, (side === 'left' ? 1 : -1) * (0.5 + high * 0.65))
-    .addScaledVector(forward, -0.35)
-    .addScaledVector(fingers, -0.35);
+    .set(0, -1 + high * 0.95, 0)
+    .addScaledVector(across, sign * (0.38 - cross * 0.28))
+    .addScaledVector(forward, high + cross * 0.75);
+  arms.pose(side, world, out, share(weight));
 }
 
 export function createWorkLayer(
@@ -337,14 +359,6 @@ export function createWorkLayer(
     if (more > 0) arms.bend(forward, { lean: Math.min(MOST_HELP, more) });
   };
 
-  const poseArm = (side: ArmSide): void => {
-    const { path, world, weight } = state[side];
-    if (weight === 0) return;
-    const high = authored ? THREE.MathUtils.smoothstep(path.shown.wrist.y, 1.43, 1.63) : 0;
-    armPole(pole, { side, across, forward, fingers: world.fingers, high });
-    arms.pose(side, world, pole, share(weight));
-  };
-
   return {
     restore: () => hips.restore(),
     advance(pose, delta) {
@@ -353,7 +367,7 @@ export function createWorkLayer(
       for (const side of SIDES) {
         const bone = wrists[side];
         if (bone) clipHand.setFromMatrixPosition(bone.matrixWorld).applyMatrix4(toCharacter);
-        advanceArm(state[side], pose?.[side] ?? null, bone && clipHand, step);
+        advanceArm(state[side], pose?.[side] ?? null, bone && clipHand, step, arms.isLate(side));
       }
       authored = pose?.authored ?? false;
       const body = pose && !authored ? bodyFor(pose) : { twist: 0, aside: pose?.weightShift ?? 0 };
@@ -388,7 +402,7 @@ export function createWorkLayer(
       for (const side of SIDES) placeHand(side, anchor);
       helpArms();
       arms.look(gaze.at(lookAt).applyMatrix4(anchor.matrixWorld), attention.value * HEAD_SHARE);
-      for (const side of SIDES) poseArm(side);
+      for (const side of SIDES) poseArm(pole, { side, across, forward, arms, arm: state[side] });
     },
   };
 }

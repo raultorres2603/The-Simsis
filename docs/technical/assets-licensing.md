@@ -206,6 +206,10 @@ role, handoff, permission, or artifact contract changes.
    a smoke read succeeded. Rollback is deleting only the `mcp.servers.3dassets` object; no
    application rollback is needed.
 
+## TASK-099 comparison
+
+The [body comparison](../reviews/TASK-099/proportions.png) uses local MPFB exports of the existing MakeHuman base with only the proportions macro varied. The approved male 0.75 and female 1 rebuild uses the same pack and [MakeHuman face units](https://files.makehumancommunity.org/functional/faceunits01.zip) for the existing expression targets; no new third-party mesh, texture or motion source was added.
+
 ## Current inventory
 
 > **Today** `node scripts/verify-assets.mjs` counts 171 files and 27,744,370 B here, and 1,407 files and

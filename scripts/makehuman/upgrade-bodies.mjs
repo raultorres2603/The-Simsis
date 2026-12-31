@@ -14,7 +14,7 @@ import { EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { io, load, MeshoptEncoder, MeshoptSimplifier, sharp } from './gltf-tools.mjs';
 import { SHAPE_REACH } from '../../apps/web/src/game/scene/face/faceShapes.ts';
 import { canonicalRig, EYE_JOINTS, TWIST_JOINTS } from './canonical-rig.mjs';
-import { PREFIX, solveRig, THREE } from './rig.mjs';
+import { positionShoulders, PREFIX, solveRig, THREE } from './rig.mjs';
 import { createTwistRig, splitTwist } from '../../apps/web/src/game/makehuman/twistWeights.ts';
 
 const { quantize, prune, dedup, reorder } = await load('@gltf-transform/functions');
@@ -288,10 +288,21 @@ async function upgrade(sex) {
   const skin = document.getRoot().listSkins()[0];
   const buffer = document.getRoot().listBuffers()[0];
   const legacy = skin.listJoints().map((joint) => joint.getName());
+  const measured = jointPoints(skin);
+  positionShoulders(measured, sex);
+  if (argv.includes('--rebind')) {
+    const order = legacy.slice(0, -TWIST_JOINTS.length);
+    const solved = solveRig({ ...canonicalRig(), joints: order }, measured, 1);
+    const twists = twistJoints(solved);
+    if (twists.some(({ name }, i) => legacy[order.length + i] !== name))
+      throw new Error('Expected canonical body with trailing twist joints');
+    replaceSkeleton(document, solved, twists, legacy);
+    await writeBody(document, sex, legacy);
+    return;
+  }
   if (legacy.some((name) => name.endsWith('Twist')))
     throw new Error(`${sex}.glb is already upgraded: pass the output of pack.mjs with --from`);
   const raw = JSON.parse(readFileSync(join(rawDir, sex, 'face.json'), 'utf8'));
-  const measured = jointPoints(skin);
   for (const eye of EYE_JOINTS)
     measured[PREFIX + eye] = {
       head: raw.eyes[eye.replace('Eye', '')].center.map((c) => c * UNITS),
@@ -331,6 +342,10 @@ async function upgrade(sex) {
     reorder({ encoder: MeshoptEncoder, target: 'size' }),
     quantize({ pattern: /^(NORMAL|TEXCOORD_0)$/, quantizeNormal: 10, quantizeTexcoord: 12 }),
   );
+  await writeBody(document, sex, joints);
+}
+
+async function writeBody(document, sex, joints) {
   document
     .createExtension(EXTMeshoptCompression)
     .setRequired(true)
@@ -341,7 +356,8 @@ async function upgrade(sex) {
 }
 
 for (const sex of ['male', 'female']) await upgrade(sex);
-await sharp(join(library, 'unpacked/makehuman_system_assets/teeth/teeth_base/teeth.png'))
-  .resize(256, 256, { fit: 'fill' })
-  .webp({ quality: 82, effort: 6 })
-  .toFile(join(outDir, '../textures/teeth.webp'));
+if (!argv.includes('--rebind'))
+  await sharp(join(library, 'unpacked/makehuman_system_assets/teeth/teeth_base/teeth.png'))
+    .resize(256, 256, { fit: 'fill' })
+    .webp({ quality: 82, effort: 6 })
+    .toFile(join(outDir, '../textures/teeth.webp'));

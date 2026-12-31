@@ -34,7 +34,7 @@
         "age": 0.52,
         "muscle": 0.6,
         "weight": 0.5,
-        "proportions": 1,
+        "proportions": 0.75,
         "height": 0.5,
         "race": {
           "asian": 0.2,

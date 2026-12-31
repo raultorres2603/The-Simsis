@@ -90,6 +90,29 @@ for (const sex of ['male', 'female']) {
     }
   });
 
+  test(`${sex}: both upper arms fit adult proportions`, async () => {
+    const { measured, root } = await bodyOf(sex);
+    const height = Math.max(
+      ...root
+        .listMeshes()
+        .filter((mesh) => ['Body', 'Face'].includes(mesh.getName()))
+        .flatMap((mesh) =>
+          mesh.listPrimitives().map((p) => p.getAttribute('POSITION').getMax([])[1]),
+        ),
+    );
+    const reference = sex === 'male' ? 0.162 : 0.159;
+    for (const side of ['Left', 'Right']) {
+      const at = (name) => new THREE.Vector3(...measured[PREFIX + side + name].head);
+      const upper = at('Arm').distanceTo(at('ForeArm'));
+      const fore = at('ForeArm').distanceTo(at('Hand'));
+      assert.ok(
+        Math.abs(upper / height - reference) <= 0.01,
+        `${side}: ${upper / height} of stature`,
+      );
+      assert.ok(upper > fore, `${side}: ${upper} vs ${fore} cm`);
+    }
+  });
+
   test(`${sex}: the shipped body has the canonical skeleton`, async () => {
     const { root, names } = await bodyOf(sex);
     const nodes = root.listNodes().map((node) => node.getName());
