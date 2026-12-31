@@ -5,6 +5,7 @@ import type { Vec2 } from '@the-simsis/game-types';
 import type { NeedsSessionState } from '../needs/needsSession';
 import type { Assembling } from './assembling';
 import type { Bathing } from './bathing';
+import type { Resting } from './Beds';
 import type { Cooking } from './cooking';
 
 /** TASK-060: `equipment-changed` per socket: this burst, then one per second. */
@@ -38,6 +39,8 @@ export interface SocketAttachment {
   cooking: Cooking | null;
   /** TASK-091: the toilet, shower or bathtub they are using. */
   bathing: Bathing | null;
+  /** TASK-098: the bed they are going to, asleep in or getting up from. */
+  resting: Resting | null;
   /** TASK-055: owner needs; null for guests and before join. */
   needs: NeedsSessionState | null;
   /** TASK-060: token bucket of `equipment-changed`. */
@@ -74,6 +77,7 @@ export function createSocketAttachment(
     assembling: null,
     cooking: null,
     bathing: null,
+    resting: null,
     needs: null,
     equipmentTokens: EQUIPMENT_REFRESH_BURST,
     equipmentTokensUpdatedAt: 0,

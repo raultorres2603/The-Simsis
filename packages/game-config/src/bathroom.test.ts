@@ -4,15 +4,14 @@ import { describe, expect, it } from 'vitest';
 import {
   bathroomRestore,
   bathroomStand,
-  clothesSpot,
   entersRoom,
-  homeRoomAt,
   pickBathroomAct,
   planBathroom,
   privateRoomOf,
   wayOut,
   type BathroomPlace,
 } from './bathroom';
+import { clothesSpot, homeRoomAt } from './homeErrand';
 import { STARTER_HOME, buildHouse, homeIssues } from './homeLayout';
 import { createWorldNavGrid, planRoute } from './navigation';
 import { demolish } from './homeStructure';

@@ -358,6 +358,37 @@ export type BathroomClientMessage =
   | { type: 'bathroom'; action: 'start'; itemId: string }
   | { type: 'bathroom'; action: 'finish' | 'cancel' };
 
+/** Where what somebody takes off to sleep waits, and from where it is left and taken (TASK-098). */
+export interface BedClothes extends Vec2 {
+  readonly y: number;
+  readonly rotation: number;
+  /** On a hook, or folded on something. */
+  readonly isHung: boolean;
+  readonly stand: Vec2;
+  /** In a public place nobody changes into pyjamas. */
+  readonly isOnlyShoes: boolean;
+}
+
+/** Somebody going to bed, asleep or getting up. Every browser works the rest out from this. */
+export interface BedVisit {
+  readonly objectId: string;
+  readonly seatIndex: number;
+  /** Where the character stood when it was asked for. */
+  readonly from: Vec2;
+  readonly heading: number;
+  readonly clothes: BedClothes;
+  readonly elapsedMs: number;
+  /** When they were asked to get up, since it began, or null until then. */
+  readonly leavesAtMs: number | null;
+}
+
+/** v17 (TASK-098): somebody in a bed, or `null` when they have got up. */
+export interface BedServerMessage {
+  type: 'bed';
+  playerId: string;
+  visit: BedVisit | null;
+}
+
 /** The visit of the workers who bring what was bought, in milliseconds from now (TASK-082). */
 export interface HomeDelivery {
   readonly arrivesInMs: number;
@@ -426,6 +457,7 @@ export type ServerMessage =
   | HomeServingServerMessage
   | HomeKitchenRejectedServerMessage
   | BathroomServerMessage
+  | BedServerMessage
   | {
       type: 'error';
       code: string;
@@ -623,8 +655,11 @@ export interface RoomSnapshot {
  *
  * v16 (TASK-091): toilets, showers and bathtubs. Adds `bathroom` both ways and the needs `bladder` and
  * `hygiene`, which a v15 browser refuses.
+ *
+ * v17 (TASK-098): going to bed and getting up take time. Adds `bed`, which a v16 browser refuses, and
+ * `sleep` no longer answers with `player-action`.
  */
-export const PROTOCOL_VERSION = 16;
+export const PROTOCOL_VERSION = 17;
 
 export const EMOTE_KINDS = ['wave'] as const;
 export type EmoteKind = (typeof EMOTE_KINDS)[number];

@@ -1,5 +1,6 @@
 export * from './actions';
 export * from './bathroom';
+export * from './bedtime';
 export * from './cafe';
 export * from './characters';
 export * from './characterVariants';
@@ -7,6 +8,7 @@ export * from './gameplay';
 export * from './furniture';
 export * from './homeAssembly';
 export * from './homeDelivery';
+export * from './homeErrand';
 export * from './homeFinishes';
 export * from './homeGrid';
 export * from './homeLayout';

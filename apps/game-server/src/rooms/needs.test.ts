@@ -235,8 +235,13 @@ describe('PlazaRoom needs (TASK-055)', () => {
 
     await send({ type: 'action', actionId: 'sleep', objectId: bed.id, seatIndex: 0 });
     expect(sender.attachment.seat?.actionId).toBe('sleep');
-    expect(lastNeeds(sender).activity).toBe('sleeping');
-    expect(other.sent.at(-1)).toMatchObject({ type: 'player-action', actionId: 'sleep' });
+    expect(other.sent.at(-1)).toMatchObject({ type: 'bed', visit: { objectId: bed.id } });
+    // Undressing does not count as sleeping.
+    const { startedAt, sleepsAt } = sender.attachment.resting!;
+    expect(lastNeeds(sender).activity).toBe('none');
+    vi.setSystemTime(sleepsAt! + 1000);
+    await send({ type: 'ping', timestamp: 1 });
+    expect(sender.attachment.needs?.activity).toBe('sleeping');
     expect(needsOf(other)).toEqual([]);
 
     // Movement is locked while asleep.
@@ -248,9 +253,16 @@ describe('PlazaRoom needs (TASK-055)', () => {
     await send({ type: 'action', actionId: 'stand' });
     const woke = lastNeeds(sender);
     expect(woke.activity).toBe('none');
-    expect(woke.needs?.energy).toBeCloseTo(10 + 2 * NEEDS_BALANCE.sleepEnergyPerMinute, 2);
-    expect(store.saves.at(-1)?.values.energy).toBeCloseTo(58, 2);
+    const awake = (sleepsAt! - startedAt) / 60_000;
+    const energy = 10 - (awake * 100) / 120 + (2 - awake) * NEEDS_BALANCE.sleepEnergyPerMinute;
+    expect(woke.needs?.energy).toBeCloseTo(energy, 1);
+    expect(store.saves.at(-1)?.values.energy).toBeCloseTo(energy, 1);
+    // The bed stays theirs until they have got up.
+    expect(sender.attachment.seat).not.toBeNull();
+    vi.setSystemTime(sender.attachment.resting!.leaving!.endsAt);
+    await send({ type: 'ping', timestamp: 2 });
     expect(sender.attachment.seat).toBeNull();
+    expect(other.sent.at(-1)).toMatchObject({ type: 'bed', visit: null });
   });
 
   it('sits with slower recovery and stops recovering when standing', async () => {
@@ -469,9 +481,14 @@ describe('PlazaRoom needs (TASK-055)', () => {
     await join();
     standAtBed(sender);
     await send({ type: 'action', actionId: 'sleep', objectId: bed.id, seatIndex: 0 });
+    const awake = (sender.attachment.resting!.sleepsAt! - T0) / 60_000;
     vi.setSystemTime(T0 + 60_000);
     await room.webSocketClose(sender as unknown as WebSocket, 1001, '', true);
-    expect(store.saves.at(-1)?.values.energy).toBeCloseTo(34, 2);
+    expect(store.saves.at(-1)?.values.energy).toBeCloseTo(
+      10 - (awake * 100) / 120 + (1 - awake) * NEEDS_BALANCE.sleepEnergyPerMinute,
+      1,
+    );
+    expect(sender.attachment.resting).toBeNull();
     expect(store.saves.at(-1)?.observedAt).toBe(T0 + 60_000);
     expect(sender.attachment.needs).toBeNull();
   });
@@ -495,7 +512,7 @@ describe('PlazaRoom needs (TASK-055)', () => {
     expect(other.sent.length).toBe(otherBefore);
     vi.setSystemTime(T0 + 10_000);
     await send({ type: 'action', actionId: 'stand' });
-    expect(sender.attachment.seat).toBeNull();
+    expect(sender.attachment.resting?.leaving).not.toBeNull();
   });
 
   it('throttles release checkpoints so a sit/stand loop is not a write per release', async () => {
