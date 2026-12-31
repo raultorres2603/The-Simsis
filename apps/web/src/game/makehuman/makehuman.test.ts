@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import {
   EMPTY_EQUIPMENT,
   EYE_COLORS,
@@ -9,10 +9,8 @@ import {
 } from '@the-simsis/game-config';
 import type { AvatarAppearance } from '@the-simsis/game-types';
 import * as THREE from 'three';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { afterEach, describe, expect, it } from 'vitest';
-import { analyzeBodyRig, jointOf } from '../wardrobe/bodyRig';
+import { jointOf } from '../wardrobe/bodyRig';
 import {
   BODY_VERTEX_COUNT,
   coveredBody,
@@ -21,22 +19,10 @@ import {
   unionBits,
 } from './bodyCoverage';
 import { hairInHood, hairUnderHat, waistUnderTop } from './innerLayer';
+import { loadBody, loadWorn, publicFile } from './shipped.testutil';
 import { FACIAL_HAIR_ASSETS, HAIR_STYLE_ASSETS } from './styleAssets';
-import {
-  bodyModelPath,
-  EYE_TEXTURES,
-  getWornAsset,
-  makeHumanFilePaths,
-  texturePath,
-  wornModelPath,
-  type BodySex,
-} from './wornCatalog';
-import {
-  bakeWornGeometry,
-  registerResource,
-  resetResourcesForTests,
-  type WornGeometry,
-} from './wornLoader';
+import { EYE_TEXTURES, getWornAsset, makeHumanFilePaths } from './wornCatalog';
+import { resetResourcesForTests } from './wornLoader';
 import wornAssets from './wornAssets.json';
 import { MODESTY } from '../scene/modesty/modesty';
 import { bareParts, resolveWornLooks, type WornLook } from './wornLooks';
@@ -45,8 +31,6 @@ import { WornOutfit } from './wornOutfit';
 import { cutAtHeight, legCut, readShape } from './wornShape';
 
 /** These tests read the shipped files: a repack that breaks the fit fails here. */
-
-const publicFile = (path: string) => new URL(`../../../public${path}`, import.meta.url);
 
 const appearance = (model: 'remy' | 'kate'): AvatarAppearance => ({
   hairStyle: 1,
@@ -57,38 +41,6 @@ const appearance = (model: 'remy' | 'kate'): AvatarAppearance => ({
   shoeColor: 0,
   characterModel: model,
 });
-
-async function parse(path: string): Promise<GLTF> {
-  const bytes = readFileSync(publicFile(path));
-  const loader = new GLTFLoader();
-  loader.setMeshoptDecoder(MeshoptDecoder);
-  const buffer = new Uint8Array(bytes).buffer;
-  return loader.parseAsync(buffer, '');
-}
-
-async function loadBody(sex: BodySex) {
-  const { scene } = await parse(bodyModelPath(sex));
-  scene.updateMatrixWorld(true);
-  return { scene, rig: analyzeBodyRig(scene)! };
-}
-
-async function loadWorn(id: string, sex: BodySex): Promise<WornGeometry> {
-  const { scene } = await parse(wornModelPath(id, sex));
-  let mesh: THREE.Mesh | undefined;
-  scene.traverse((object) => {
-    if (object instanceof THREE.Mesh) mesh ??= object;
-  });
-  const worn = {
-    geometry: bakeWornGeometry(mesh!),
-    hidden: decodeVertexBits(scene.userData.hidden),
-    shape: readShape(scene.userData),
-  };
-  registerResource(wornModelPath(id, sex), worn);
-  const asset = getWornAsset(id)!;
-  if (asset.texture.map) registerResource(texturePath(id), new THREE.Texture());
-  if (asset.texture.normal) registerResource(texturePath(`${id}.normal`), new THREE.Texture());
-  return worn;
-}
 
 const triangles = (geometry: THREE.BufferGeometry) => geometry.getIndex()!.count / 3;
 

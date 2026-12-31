@@ -56,21 +56,11 @@ export interface PendantSpec {
   readonly radius: number;
 }
 
-export interface SkirtRest {
-  readonly columns: number;
-  readonly rows: number;
-  /** Rest particles in bind space, row-major from the waist down. */
-  readonly rest: Float32Array;
-  /** Thigh capsule radius in metres. */
-  readonly legRadius: number;
-}
-
 export interface GarmentBuild {
   readonly geometry: THREE.BufferGeometry;
   /** Metres covered by one unit of the original UVs (for the base fabric repeat). */
   readonly baseMetresPerUv: number;
   readonly pendants: readonly PendantSpec[];
-  readonly skirt: SkirtRest | null;
   readonly triangles: number;
 }
 
@@ -80,7 +70,7 @@ const SKIN_INSET_METRES = 0.0025;
 const cache = new Map<string, GarmentBuild>();
 
 function garmentCacheKey(rig: BodyRig, specKey: string, quality: WardrobeQuality): string {
-  return `${rig.key}|${specKey}|${quality.garmentSegments}|${quality.garmentRingsPerMetre}|${quality.clothColumns}x${quality.clothRows}`;
+  return `${rig.key}|${specKey}|${quality.garmentSegments}|${quality.garmentRingsPerMetre}`;
 }
 
 /** Builds (or reuses) the geometry of one garment slot. */
@@ -116,7 +106,6 @@ class GarmentWorkshop {
   private readonly donor: WeightDonor;
   private readonly paths: Record<'arm' | 'leg', Record<Side, THREE.Vector3[]>>;
   private readonly pendants: PendantSpec[] = [];
-  private skirt: SkirtRest | null = null;
   private baseMetresPerUv = 0.5;
 
   constructor(
@@ -147,7 +136,6 @@ class GarmentWorkshop {
       geometry,
       baseMetresPerUv: this.baseMetresPerUv,
       pendants: this.pendants,
-      skirt: this.skirt,
       triangles: this.builder.triangleCount(),
     };
   }
@@ -982,7 +970,6 @@ class GarmentWorkshop {
 
     const waist = this.maxCoord(bottom, 'torso');
     if (spec.belt) this.buildBelt(bottom, waist);
-    if (spec.skirt) this.buildSkirt(spec, bottom, body, waist);
     return true;
   }
 
@@ -1138,62 +1125,6 @@ class GarmentWorkshop {
         0.9,
       );
     }
-  }
-
-  private buildSkirt(spec: BottomSpec, bottom: PartSource, body: PartSource, waist: number): void {
-    const skirt = spec.skirt!;
-    const hips = jointOf(this.rig, 'Hips');
-    const neck = jointOf(this.rig, 'Neck');
-    const waistY = hips.y + (neck.y - hips.y) * (waist - 0.03);
-    const columns = this.quality.clothColumns;
-    const rows = this.quality.clothRows;
-    const samples = this.samples([bottom, body], (region, point) => {
-      return (
-        point.y <= waistY + 0.02 * this.upm &&
-        point.y >= waistY - (skirt.length + 0.05) * this.upm &&
-        (region.chain === 'torso' || (region.chain === 'leg' && region.coord < 1.1))
-      );
-    });
-    const stations = Array.from({ length: rows }, (_, r) => ({
-      point: new THREE.Vector3(0, waistY - (skirt.length * this.upm * r) / (rows - 1), hips.z),
-      tangent: new THREE.Vector3(0, -1, 0),
-      arc: 0,
-    }));
-    const fitted = fitRings(stations, samples, columns, 0.03 * this.upm, 0.22 * this.upm, false);
-    const rest = new Float32Array(columns * rows * 3);
-    const running = new Float32Array(columns).fill(0);
-    const point = new THREE.Vector3();
-    for (let r = 0; r < rows; r += 1) {
-      const t = r / (rows - 1);
-      const ring = fitted[r]!;
-      for (let c = 0; c < columns; c += 1) {
-        // Columns run around the skirt; angle 0 is the front.
-        const angle = (c / columns) * Math.PI * 2;
-        const bin = c % ring.radii.length;
-        const fit = ring.radii[bin]! + (EASE_METRES + 0.006) * this.upm;
-        running[c] = Math.max(running[c]!, fit);
-        const pleat = skirt.pleats > 0 ? 1 + 0.035 * Math.sqrt(t) * (c % 2 === 0 ? 1 : -1) : 1;
-        const radius =
-          running[c]! * (1 + skirt.flare * t * t * 0.6 + skirt.flare * t * 0.25) * pleat;
-        ringPoint(ring.frame, angle, radius, point);
-        point.toArray(rest, (r * columns + c) * 3);
-      }
-    }
-    // Waistband over the pinned row.
-    this.torsoBand({
-      from: waist - 0.075,
-      to: waist - 0.005,
-      parts: [bottom],
-      ease: 0.007,
-      slot: SLOT.accent,
-      shade: 0.9,
-    });
-    const thigh = this.surfaceAt('leg', 'Left', 0.3, 0, [bottom, body], 0);
-    const legCenter = limbPath(this.rig, 'leg', 'Left')[0]!
-      .clone()
-      .lerp(limbPath(this.rig, 'leg', 'Left')[1]!, 0.3);
-    const legRadius = Math.max(0.05, thigh.point.distanceTo(legCenter) / this.upm);
-    this.skirt = { columns, rows, rest, legRadius };
   }
 
   // -------------------------------------------------------------------------

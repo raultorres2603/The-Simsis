@@ -237,7 +237,7 @@ describe('character wardrobe', () => {
     expect(wardrobe.hair).not.toBeNull();
     expect(mannequin.meshes.get('Hair')!.visible).toBe(false);
 
-    const stats: WardrobeStepStats = { springSteps: 0, clothSteps: 0 };
+    const stats: WardrobeStepStats = { springSteps: 0 };
     const budget = effectiveMotionBudget('high', 0);
     const hips = mannequin.bones.get('Hips')!;
     for (let frame = 0; frame < 60; frame += 1) {
@@ -255,55 +255,10 @@ describe('character wardrobe', () => {
 
   it('stops simulating when the scheduler disallows it', () => {
     const { mannequin, wardrobe } = wardrobeFor(appearance({ hairStyle: 4 }), equipment(), 'high');
-    const stats: WardrobeStepStats = { springSteps: 0, clothSteps: 0 };
+    const stats: WardrobeStepStats = { springSteps: 0 };
     mannequin.root.updateMatrixWorld(true);
     wardrobe.update(1 / 60, false, effectiveMotionBudget('high', 0), stats);
     expect(stats.springSteps).toBe(0);
-    expect(stats.clothSteps).toBe(0);
-    wardrobe.dispose();
-  });
-
-  it('drapes the skirt over the lap when seated and keeps walking pure cloth', () => {
-    const { mannequin, wardrobe } = wardrobeFor(
-      appearance(),
-      equipment({ bottom: 'bottom.ateliernorte.pleated-skirt' }),
-      'high',
-    );
-    const skirt = wardrobe.skirt!;
-    const budget = effectiveMotionBudget('high', 0);
-    const stats: WardrobeStepStats = { springSteps: 0, clothSteps: 0 };
-    const run = (frames: number) => {
-      for (let frame = 0; frame < frames; frame += 1) {
-        mannequin.root.updateMatrixWorld(true);
-        wardrobe.update(1 / 60, true, budget, stats);
-      }
-    };
-    run(30);
-    expect(wardrobe.clothDrape).toBe(0);
-    const { columns, rows, positions } = skirt.cloth;
-    const hem = (rows - 1) * columns;
-    let front = hem;
-    for (let c = hem; c < hem + columns; c += 1) {
-      if (positions[c * 3 + 2]! > positions[front * 3 + 2]!) front = c;
-    }
-    const hip = new THREE.Vector3().setFromMatrixPosition(
-      mannequin.bones.get('LeftUpLeg')!.matrixWorld,
-    );
-    expect(positions[front * 3 + 1]!).toBeLessThan(hip.y);
-
-    // A small walking swing stays below the drape threshold.
-    mannequin.bones.get('LeftUpLeg')!.rotation.x = -0.4;
-    run(10);
-    expect(wardrobe.clothDrape).toBe(0);
-
-    // Seated: thighs forward; the front hem rides on top of the lap.
-    mannequin.bones.get('LeftUpLeg')!.rotation.x = -Math.PI / 2;
-    mannequin.bones.get('RightUpLeg')!.rotation.x = -Math.PI / 2;
-    run(120);
-    expect(wardrobe.clothDrape).toBe(1);
-    expect(positions[front * 3 + 1]!).toBeGreaterThan(hip.y);
-    expect(positions[front * 3 + 2]!).toBeGreaterThan(hip.z);
-    for (const value of positions) expect(Number.isFinite(value)).toBe(true);
     wardrobe.dispose();
   });
 
@@ -320,15 +275,6 @@ describe('character wardrobe', () => {
     const low = wardrobeFor(look, worn, 'low');
     const ultra = wardrobeFor(look, worn, 'ultra');
     expect(ultra.wardrobe.triangles).toBeGreaterThan(low.wardrobe.triangles);
-    expect(low.wardrobe.skirt).not.toBeNull();
-
-    const stats: WardrobeStepStats = { springSteps: 0, clothSteps: 0 };
-    low.mannequin.root.updateMatrixWorld(true);
-    low.wardrobe.update(0.1, true, effectiveMotionBudget('low', 0), stats);
-    expect(stats.clothSteps).toBe(0); // Verlet cloth is off on Low.
-    ultra.mannequin.root.updateMatrixWorld(true);
-    ultra.wardrobe.update(0.1, true, effectiveMotionBudget('ultra', 0), stats);
-    expect(stats.clothSteps).toBeGreaterThan(0);
     low.wardrobe.dispose();
     ultra.wardrobe.dispose();
   });
@@ -361,7 +307,7 @@ describe('character wardrobe', () => {
       quality: getWardrobeQuality('high'),
       castShadow: false,
     });
-    const stats: WardrobeStepStats = { springSteps: 0, clothSteps: 0 };
+    const stats: WardrobeStepStats = { springSteps: 0 };
     const spine = mannequin.bones.get('Spine2')!;
     for (let frame = 0; frame < 30; frame += 1) {
       spine.rotation.y += 0.05;

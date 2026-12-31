@@ -40,7 +40,7 @@ gives back what it found, in the opposite order, before the next frame, so nothi
 | 5     | Foot planting                | Legs and the height of the hips                            |
 | 6     | Work and meal layers         | Arms, shoulders, back and head; the hips over the feet     |
 | 7     | Twist joints, then the face  | Forearm and shoulder skin; face shapes and eyes            |
-| 8     | Springs and cloth (wardrobe) | Hair, bags and skirts, over the finished pose              |
+| 8     | Springs and cloth (wardrobe) | Hair, bags and loose clothes, over the finished pose       |
 
 Whoever moves a character does it with the frame priority `MOVE_FIRST`, before the character is posed:
 feet meet the floor where the character stands now.
@@ -183,23 +183,47 @@ variants, sit, lie, talk, gestures) drives them with no per-clip work. On top of
 [`wardrobe/`](../../apps/web/src/game/wardrobe/) adds secondary motion that reads the pose the
 mixer has just written (it runs in `useFrame` after the animation callback):
 
-| Effect                           | Kind                            | Notes                                                                                            |
-| -------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Long hair, ponytail              | Spring bones (`springBones.ts`) | Tail-follow springs with gravity, drag, length limits, head, upper-back and shoulder colliders.  |
-| Bag, hood drawstrings            | Spring bones                    | One-joint pendulum on the `cosmetic-bag-pivot` bone; two-joint string chains.                    |
-| Pleated skirt                    | Verlet cloth (`verletCloth.ts`) | Waist pinned to the hips, leg capsules; seated, the thigh flex blends the target to a lap shape. |
-| Garments, short hair, buns, hats | Skeletal only                   | Skinned to the body (weights copied from the nearest body vertex) or rigid on a bone.            |
+| Effect                          | Kind                            | Notes                                                                                           |
+| ------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Long hair, ponytail             | Spring bones (`springBones.ts`) | Tail-follow springs with gravity, drag, length limits, head, upper-back and shoulder colliders. |
+| Bag, hood drawstrings           | Spring bones                    | One-joint pendulum on the `cosmetic-bag-pivot` bone; two-joint string chains.                   |
+| Loose clothes                   | XPBD cloth (`cloth/`)           | See [Cloth](#cloth-task-096).                                                                   |
+| Other clothes, short hair, hats | Skeletal only                   | Skinned to the body (weights copied from the nearest body vertex) or rigid on a bone.           |
 
-Both solvers use a fixed step (20–60 Hz by tier), cap the steps per frame, interpolate for display
-and reset after a teleport, so a stop, a turn or a long frame cannot make them explode. Walking,
+Both use a fixed step (springs 20–60 Hz by tier, cloth 60 Hz), cap the steps per frame, interpolate for
+display and reset after a teleport, so a stop, a turn or a long frame cannot make them explode. Walking,
 running, stopping, turning and gestures move hair and hem through the pose alone. The scheduler
 (`motionScheduler.ts`) lets the local player and the nearest visible characters simulate, up to the
 tier cap; the rest hold their rest pose. Details and tiers:
 [TASK-059 spec](../specs/TASK-059-character-realism.md) and
 [rendering and performance](rendering-performance.md#task-059-garments-hair-cards-and-secondary-motion).
 
+## Cloth (TASK-096)
+
+[`cloth/`](../../apps/web/src/game/cloth/) moves the loose part of 80 garments ([specification](../specs/TASK-096-cloth-simulation.md)).
+A simple grid of particles is simulated on the CPU, and the visible mesh follows it on the GPU.
+
+- **Solver** (`xpbdSolver.ts`): XPBD with one iteration for each substep. Stretch, shear and bend have a compliance in physical units, so the number of
+  particles or steps of a quality does not change the fabric. `fabrics.ts` has cotton, denim, silk, wool and knit. It sits behind the interface
+  `ClothSolver`, so another one can take its place.
+- **It belongs to the animation.** Each particle has a place on the finished pose and a longest distance from it: 0 at the waist, more
+  towards the hem. It never goes further into the body than its gap at rest. `clothPart.ts` has the limits for each kind of part.
+- **What it touches.** Capsules on the bones (`bodyCapsules.ts`) for trunk, hips, thighs, calves and arms, a box for the seat, and the floor, with friction.
+- **Drawing.** Each particle is a matrix of a skeleton (`clothSkeleton.ts`) and each loose vertex takes four of them (`clothBinding.ts`). Shadows and
+  WebGPU need nothing of their own.
+- **Rest.** After 0.6 s still it sleeps: only the check that wakes it is left, when a limb moves 8 mm. A new garment, a new map or a teleport starts at rest.
+- **Crouching** gives the garment back to the bones without a jump (`crouch.ts`), and so do lying down and getting up (`isLyingDownOrUp` in `motion/stance.ts`).
+- **Skin.** The files name the skin under loose cloth. It is drawn, so a lifted hem shows a leg and not a hole, and goes in up to 1.5 cm.
+- **Sheets.** `clothSheet.ts` is a rectangle with points that are held and released. Clothes carried in the bathroom and the curtains of the flat use it.
+
+The grids are files made by [`build-cloth.mjs`](../../scripts/makehuman/README.md#cloth). Try a garment, a fabric and a movement at
+`/?characterProbe=1&bench=1&worn=full-3171`; `grid=1` shows the grid and the capsules.
+
 ## Limitations
 
+- Cloth does not collide with itself or with the cloth of another garment, so deep folds may cross.
+- The cloth of a character that crouches, lies down or gets up, of anybody on Low and of far characters follows the bones.
+- Only the player moves the curtains.
 - Other players see an empty plate being served; the food or cup replaces it when the diner starts to eat,
   because the room learns the item from the consumed receipt. Someone who joins during a meal sees the
   diner sitting without a dish until the next one.

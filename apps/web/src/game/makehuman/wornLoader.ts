@@ -2,9 +2,10 @@ import { useEffect, useSyncExternalStore } from 'react';
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { decodeClothFile, type ClothFile } from '../cloth/clothFile';
 import { decodeVertexBits } from './bodyCoverage';
 import { readShape, type WornShape } from './wornShape';
-import { getWornAsset, texturePath, wornModelPath, type BodySex } from './wornCatalog';
+import { clothPath, getWornAsset, texturePath, wornModelPath, type BodySex } from './wornCatalog';
 
 /**
  * TASK-062 lazy files of the character: worn meshes and every body texture.
@@ -24,7 +25,7 @@ export interface WornGeometry {
   readonly shape: WornShape;
 }
 
-type Resource = WornGeometry | THREE.Texture;
+type Resource = WornGeometry | THREE.Texture | ClothFile;
 
 interface Entry {
   value: Resource | null;
@@ -80,6 +81,17 @@ async function loadModel(path: string): Promise<WornGeometry> {
   };
 }
 
+async function loadCloth(path: string): Promise<ClothFile> {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error(`${path} answered ${response.status}`);
+  return decodeClothFile(await response.arrayBuffer());
+}
+
+function load(path: string): Promise<Resource> {
+  if (path.endsWith('.glb')) return loadModel(path);
+  return path.endsWith('.cloth') ? loadCloth(path) : loadTexture(path);
+}
+
 async function loadTexture(path: string): Promise<THREE.Texture> {
   textureLoader ??= new THREE.TextureLoader();
   const texture = await textureLoader.loadAsync(path);
@@ -94,7 +106,7 @@ async function loadTexture(path: string): Promise<THREE.Texture> {
 
 function disposeResource(resource: Resource): void {
   if (resource instanceof THREE.Texture) resource.dispose();
-  else resource.geometry.dispose();
+  else if ('geometry' in resource) resource.geometry.dispose();
 }
 
 function evictIdle(): void {
@@ -119,8 +131,7 @@ function loadResource(path: string): Promise<void> {
   entry ??= { value: null, failedAt: 0, users: 0, task: null };
   entries.set(path, entry);
   const current = entry;
-  const load: Promise<Resource> = path.endsWith('.glb') ? loadModel(path) : loadTexture(path);
-  current.task = load
+  current.task = load(path)
     .then((value) => {
       current.value = value;
       current.failedAt = 0;
@@ -144,7 +155,19 @@ export function getTexture(name: string): THREE.Texture | null {
 export function getWorn(id: string, sex: BodySex): WornGeometry | null {
   if (!wornFiles([id], sex).every((path) => entries.get(path)?.value)) return null;
   const value = entries.get(wornModelPath(id, sex))?.value;
-  return value && !(value instanceof THREE.Texture) ? value : null;
+  return value && 'geometry' in value ? value : null;
+}
+
+/**
+ * How a garment moves as cloth; null when it does not, or its file is not here or was made for
+ * another mesh, as after a deployment: then it stays on its bones.
+ */
+export function getCloth(id: string, sex: BodySex): ClothFile | null {
+  const path = clothPath(id, sex);
+  const value = path ? entries.get(path)?.value : null;
+  if (!value || !('partOf' in value)) return null;
+  const vertices = getWorn(id, sex)?.geometry.getAttribute('position').count;
+  return value.vertexCount === vertices ? value : null;
 }
 
 /** The files a set of worn assets needs on one body. Unknown and unfitted ids need none. */
@@ -158,6 +181,10 @@ export function wornFiles(ids: readonly string[], sex: BodySex): string[] {
     if (asset.texture.normal) paths.push(texturePath(`${id}.normal`));
   }
   return paths;
+}
+
+export function clothFiles(ids: readonly string[], sex: BodySex): string[] {
+  return ids.flatMap((id) => clothPath(id, sex) ?? []);
 }
 
 /** Loaded, or given up on: waiting longer changes nothing. */

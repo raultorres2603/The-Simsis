@@ -14,6 +14,7 @@ import {
 import type { AvatarAppearance, CharacterModel as CharacterModelId } from '@the-simsis/game-types';
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import * as THREE from 'three';
+import { ClothBenchPanel, ClothView, setUpClothBench } from './ClothBench';
 import { useGameStore } from '../../state/useGameStore';
 import type { PlayerMealState } from '../../state/useRoomStore';
 import type { CharacterActionFrame } from '../scene/CharacterActionOverlay';
@@ -29,6 +30,7 @@ import { createGaitRecorder, createRoute, GAIT_ROUTES, type GaitRoute } from './
 import { Lighting } from '../scene/Lighting';
 import { Fixtures, SeatingInstances } from '../scene/mall/MallFurnishing';
 import { createMallMaterials } from '../scene/mall/mallMaterials';
+import { CappedFrameLoop } from '../settings/CappedFrameLoop';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 
 /**
@@ -53,6 +55,8 @@ import { getGraphicsConfig } from '../settings/GraphicsConfig';
  * - `motion=talk|sleep` talks, or lies asleep on the floor
  * - `cam=front|side|back|table|tableLeft|close|face|headFront|headSide|headBack|iso|wide|track|follow|followBack`
  * - `pose=still` holds the character's reduced-motion idle pose; `count=<n>` builds a grid
+ * - `bench=1`, `grid=1`, `fabric=<id>` and `cloth=all` are for the cloth (see `ClothBench.tsx`)
+ * - `capped=1` draws at the frame rate of the game (TASK-075) instead of that of the screen
  * - `freeze=<seconds>` stops the frame loop after that long (stable screenshots)
  * - `renderer=webgpu` opts into the experimental renderer and reports the actual backend
  */
@@ -353,6 +357,7 @@ function DiningCharacter({ params }: { params: ProbeParams }) {
         equipment={params.equipment}
         variantSeed="probe-0"
         debugKey="probe:probe-0"
+        debugLocal
         action={trigger}
         seated={trigger !== null}
         seatedActionId={trigger ? 'dine' : null}
@@ -432,6 +437,7 @@ function ProbeCharacter({
         animated={!params.still}
         variantSeed={seed}
         debugKey={`probe:${seed}`}
+        debugLocal={seed === 'probe-0' || params.gallery.length > 0}
         action={action?.trigger ?? null}
         seated={action?.seated ?? false}
         heldItemId={params.item}
@@ -622,10 +628,14 @@ const ORIGIN = { x: 0, z: 0 };
 const GALLERY_SPACING: Record<string, number> = { full: 0.95, head: 0.42, feet: 0.62 };
 
 export default function CharacterProbe() {
-  const params = useMemo(() => readParams(), []);
+  const params = useMemo(() => {
+    setUpClothBench();
+    return readParams();
+  }, []);
   const tryWebGPU = new URLSearchParams(window.location.search).get('renderer') === 'webgpu';
   const graphics = useGameStore((state) => state.graphics);
   const config = getGraphicsConfig(graphics);
+  const capped = new URLSearchParams(window.location.search).get('capped') === '1';
   const [frozen, setFrozen] = useState(false);
   const dining = params.motion === 'dine';
   const count = params.gallery.length || params.count;
@@ -650,7 +660,7 @@ export default function CharacterProbe() {
       <Canvas
         shadows={config.shadowType === 'hard' ? 'basic' : 'percentage'}
         dpr={[1, config.dprCap]}
-        frameloop={frozen ? 'never' : 'always'}
+        frameloop={frozen || capped ? 'never' : 'always'}
         camera={{ position: [0, 1.25, 3.6], fov: 32, near: 0.05, far: 200 }}
         gl={
           tryWebGPU ? createProbeWebGPURenderer : { antialias: true, preserveDrawingBuffer: true }
@@ -658,6 +668,7 @@ export default function CharacterProbe() {
       >
         <color attach="background" args={['#cfe6f3']} />
         <ProbeCamera cam={params.cam} origin={dining ? DINE_ORIGIN : ORIGIN} />
+        {capped ? <CappedFrameLoop paused={frozen} /> : null}
         <Lighting />
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[60, 60]} />
@@ -682,8 +693,10 @@ export default function CharacterProbe() {
         {params.face ? <FacePose shapes={params.face} /> : null}
         <ProbeGround name={params.ground} />
         {params.motion === 'route' ? <GaitRecording speed={params.speed} /> : null}
+        <ClothView />
         <ProbeStats freeze={params.freeze} onFreeze={() => setFrozen(true)} />
       </Canvas>
+      <ClothBenchPanel />
     </div>
   );
 }

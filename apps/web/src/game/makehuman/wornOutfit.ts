@@ -1,7 +1,15 @@
 import * as THREE from 'three';
-import { coveredBody, decodeVertexBits, disposeSharedGeometry, unionBits } from './bodyCoverage';
+import {
+  coveredBody,
+  decodeVertexBits,
+  disposeSharedGeometry,
+  sinkSkin,
+  unionBits,
+  withoutBits,
+} from './bodyCoverage';
 import { bodySex } from './wornCatalog';
-import { getWorn } from './wornLoader';
+import { WornCloth, type ClothDetail } from '../cloth/wornCloth';
+import { getCloth, getWorn } from './wornLoader';
 import { bareParts, isOff, type BodyPart, type WornLook } from './wornLooks';
 import { createWornMaterial, type WornKind } from './wornMaterials';
 import type { AvatarAppearance } from '@the-simsis/game-types';
@@ -31,6 +39,8 @@ export interface WornOutfitInput {
   readonly castShadow: boolean;
   /** Parts of the body with nothing on, not even the default garment (TASK-091). */
   readonly bare?: ReadonlySet<BodyPart>;
+  /** Null: every garment follows the bones. */
+  readonly cloth?: ClothDetail | null;
 }
 
 /**
@@ -40,6 +50,8 @@ export interface WornOutfitInput {
  */
 export class WornOutfit {
   readonly meshes: THREE.SkinnedMesh[] = [];
+  /** The garments with loose parts (TASK-096). */
+  readonly cloths: WornCloth[] = [];
   /** Default garments and worn slots that a loaded item replaces. */
   readonly covered: ReadonlySet<BodyPart>;
   /** The looks that are on screen. */
@@ -59,6 +71,7 @@ export class WornOutfit {
     const covered = new Set<BodyPart>();
     const shown: WornLook[] = [];
     const hidden: Uint8Array[] = [];
+    const underCloth: Uint8Array[] = [];
     let triangles = 0;
 
     const hat = looks.find((look) => look.slot === 'head');
@@ -119,7 +132,13 @@ export class WornOutfit {
       this.materials.push(material);
       triangles += (geometry.getIndex()?.count ?? 0) / 3;
       shown.push(look);
-      hidden.push(worn.hidden);
+      const file = input.cloth ? getCloth(look.asset, sex) : null;
+      if (file && input.cloth) {
+        const source = worn.geometry;
+        underCloth.push(file.bare);
+        this.cloths.push(new WornCloth({ mesh, source, file, rig, detail: input.cloth }));
+      }
+      hidden.push(file ? withoutBits(worn.hidden, file.bare) : worn.hidden);
       for (const part of look.covers) covered.add(part);
     }
 
@@ -136,6 +155,9 @@ export class WornOutfit {
     for (const mesh of [rig.reference, face]) {
       if (mesh) this.replaceGeometry(mesh, coveredBody(mesh.geometry, covers));
     }
+    // Only a cut body has vertices of its own to move.
+    if (this.cut.some(({ mesh }) => mesh === rig.reference))
+      sinkSkin(rig.reference.geometry, unionBits(underCloth));
     for (const part of ['bottom', 'shoes'] as const) {
       const mesh = rig.parts.get(part)?.mesh;
       if (mesh && !covered.has(part)) this.replaceGeometry(mesh, fitLegs(mesh.geometry, part));
@@ -157,6 +179,8 @@ export class WornOutfit {
       mesh.geometry = source;
     }
     this.cut.length = 0;
+    for (const cloth of this.cloths) cloth.dispose();
+    this.cloths.length = 0;
     for (const mesh of this.meshes) mesh.removeFromParent();
     for (const material of this.materials) material.dispose();
     for (const geometry of this.ownGeometry) disposeSharedGeometry(geometry);

@@ -61,6 +61,8 @@ copy. The HUD dock count uses the same `SELECTABLE_AVATAR_OPTION_COUNT` value th
   and no longer swings as the strips of TASK-059 did.
 - **Clothes:** one file per item and body, loaded only when somebody wears it. Skin that a garment hides is
   not drawn, a top stays over the waistband, and trousers go into boots or over shoes according to the cut.
+- **Movement of clothes** (TASK-096): dresses, skirts, robes, long coats and scarves swing, stop after the body and lie on the legs of
+  who sits. Loose hems, sleeves and trouser legs move a little. Low graphics leave them on the body. See [cloth](../technical/character-animation.md#cloth-task-096).
 - **Undressing** (TASK-091): only to wash, and the trousers to sit on the toilet. The garments come off one after another and squares of
   skin colour cover the body until it is dressed again. See [the bathroom](systems.md#the-bathroom-task-091).
 - **Changing clothes:** the previous outfit stays until the new files are ready. A file that fails
@@ -384,8 +386,8 @@ Wave action. The HUD Wave button is `aria-disabled` while seated or during those
 - [`AvatarPanel.tsx`](../../apps/web/src/ui/panels/AvatarPanel.tsx) — character selector, color
   controls, hairstyle picker, preview, and save.
 - [`makehuman/`](../../apps/web/src/game/makehuman/) — loading, fitting and swapping the MakeHuman looks.
-- [`wardrobe/`](../../apps/web/src/game/wardrobe/) — TASK-059 fallback garments, hair cards, spring bones, skirt
-  cloth and the secondary-motion budget.
+- [`wardrobe/`](../../apps/web/src/game/wardrobe/) — TASK-059 fallback garments, hair cards, spring bones
+  and the secondary-motion budget.
 - [`i18n.ts`](../../packages/game-config/src/i18n.ts) — player-facing labels for every field.
 - [TASK-003 character-selection spec](../specs/TASK-003-character-selection.md) — approved appearance
   contract and runtime.

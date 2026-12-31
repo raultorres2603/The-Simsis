@@ -1,4 +1,5 @@
 import type { CharacterModel } from '@the-simsis/game-types';
+import clothGarments from '../cloth/clothGarments.json' with { type: 'json' };
 import wornAssets from './wornAssets.json' with { type: 'json' };
 
 /**
@@ -54,6 +55,13 @@ export function wornModelPath(id: string, sex: BodySex): string {
   return `${MAKEHUMAN_DIR}/worn/${id}.${sex}.glb`;
 }
 
+const CLOTH_GARMENTS: ReadonlySet<string> = new Set(clothGarments);
+
+/** What moves as cloth in a garment (TASK-096); null when nothing does. */
+export function clothPath(id: string, sex: BodySex): string | null {
+  return CLOTH_GARMENTS.has(id) ? `${MAKEHUMAN_DIR}/worn/${id}.${sex}.cloth` : null;
+}
+
 export function texturePath(name: string): string {
   return `${MAKEHUMAN_DIR}/textures/${name}.webp`;
 }
@@ -81,7 +89,11 @@ export function makeHumanFilePaths(): string[] {
   const paths = (['male', 'female'] as const).map(bodyModelPath);
   for (const id of wornAssetIds()) {
     const asset = getWornAsset(id)!;
-    for (const sex of asset.bodies) paths.push(wornModelPath(id, sex));
+    for (const sex of asset.bodies) {
+      paths.push(wornModelPath(id, sex));
+      const cloth = clothPath(id, sex);
+      if (cloth) paths.push(cloth);
+    }
     if (asset.texture.map) paths.push(texturePath(id));
     if (asset.texture.normal) paths.push(texturePath(`${id}.normal`));
   }

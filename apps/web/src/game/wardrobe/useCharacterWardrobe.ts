@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type * as THREE from 'three';
+import type { BodySupport } from '../cloth/clothPart';
 import { useGameStore } from '../../state/useGameStore';
 import type { AttachmentFrames } from '../cosmetics/applyCosmetics';
 import type { BodyPart } from '../makehuman/wornLooks';
@@ -14,12 +15,21 @@ import {
 import { motionSchedulerFor, registerMotionClient, type MotionClient } from './motionScheduler';
 import { getWardrobeQuality } from './wardrobeQuality';
 
+export interface BodyRest {
+  support: BodySupport;
+  /** Height of the ground in the world. */
+  ground: number;
+  /** Lying down or getting up: the clothes follow the bones. */
+  isTurning: boolean;
+}
+
 export interface CharacterWardrobeInput {
   readonly scene: THREE.Object3D;
   readonly look: CharacterLook;
   readonly frames: AttachmentFrames;
   readonly fitScale: number;
   readonly castShadow: boolean;
+  readonly isLocal: boolean;
   /** Parts with nothing on (TASK-091). The files of what is off stay loaded, to put it on again at once. */
   readonly bare: ReadonlySet<BodyPart>;
 }
@@ -30,7 +40,7 @@ export interface CharacterWardrobeInput {
  * passing the returned structure key as the warm-compile version.
  */
 export function useCharacterWardrobe(input: CharacterWardrobeInput) {
-  const { scene, look, frames, fitScale, castShadow, bare } = input;
+  const { scene, look, frames, fitScale, castShadow, isLocal, bare } = input;
   const setting = useGameStore((state) => state.graphics);
   const quality = getWardrobeQuality(setting);
   const wardrobeRef = useRef<CharacterWardrobe | null>(null);
@@ -50,6 +60,7 @@ export function useCharacterWardrobe(input: CharacterWardrobeInput) {
       fitScale,
       quality,
       castShadow,
+      isLocal,
       bare,
     });
     wardrobeRef.current = wardrobe;
@@ -57,7 +68,7 @@ export function useCharacterWardrobe(input: CharacterWardrobeInput) {
       wardrobe.dispose();
       if (wardrobeRef.current === wardrobe) wardrobeRef.current = null;
     };
-  }, [bare, castShadow, fitScale, frames, look, quality, scene]);
+  }, [bare, castShadow, fitScale, frames, isLocal, look, quality, scene]);
 
   return { wardrobeRef, structure };
 }
@@ -71,10 +82,13 @@ export function useWardrobeMotion(
   anchor: { readonly current: THREE.Object3D | null },
   local: boolean,
   active: boolean,
+  /** What the body rests on, written by the animation callback of the same frame. */
+  resting: { readonly current: BodyRest },
 ): void {
   const clientRef = useRef<{ client: MotionClient; unregister: () => void } | null>(null);
   const schedulerRef = useRef<ReturnType<typeof motionSchedulerFor> | null>(null);
-  const scratch = useRef<WardrobeStepStats>({ springSteps: 0, clothSteps: 0 });
+  const scratch = useRef<WardrobeStepStats>({ springSteps: 0 });
+  const clothFrame = useRef({ delta: 0, support: 'feet' as BodyRest['support'], ground: 0 });
 
   useEffect(
     () => () => {
@@ -110,12 +124,20 @@ export function useWardrobeMotion(
     const client = clientRef.current.client;
     const stats = scratch.current;
     stats.springSteps = 0;
-    stats.clothSteps = 0;
     wardrobe.update(Math.min(delta, 0.1), client.allowed, scheduler.budget, stats);
     client.stats.springJoints = wardrobe.springJoints;
     client.stats.clothParticles = wardrobe.clothParticles;
-    client.stats.clothDrape = wardrobe.clothDrape;
     client.stats.springSteps += stats.springSteps;
-    client.stats.clothSteps += stats.clothSteps;
+    if (wardrobe.clothParticles === 0) return;
+    const started = performance.now();
+    const frame = clothFrame.current;
+    frame.delta = delta;
+    frame.support = resting.current.support;
+    frame.ground = resting.current.ground;
+    client.stats.clothSteps += wardrobe.updateCloth(
+      frame,
+      client.clothAllowed && !resting.current.isTurning,
+    );
+    scheduler.spendCloth(performance.now() - started);
   });
 }

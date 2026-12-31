@@ -9,6 +9,8 @@ allowBuilds:
   esbuild: true
   workerd: true
 
-# Only used by the command line of glTF Transform, which asks for versions with known advisories.
+# Development tools that ask for versions with known advisories: the command line of glTF Transform
+# and the local server of Wrangler.
 overrides:
-  '@donmccurdy/caporal>glob': ^14.0.0
+  '@donmccurdy/caporal>glob': ^15.0.5
+  'miniflare>ws': ^8.23.2

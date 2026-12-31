@@ -11,7 +11,8 @@ import { SlotMeshes } from '../mall/MallFurnishing';
 import { disposeSlots } from '../mall/geometryKit';
 import type { MallMaterials } from '../mall/mallMaterials';
 import { SurfaceMeshes } from './SurfaceMeshes';
-import { buildFacade, buildTerraceLeaves, type TerraceLeaf } from './facade';
+import { Curtains } from './Curtains';
+import { buildFacade, buildTerraceLeaves, hasClothCurtains, type TerraceLeaf } from './facade';
 import { facadeIsDown, facadeView } from './facadeView';
 import type { FinishMaterials } from './finishMaterials';
 import { buildFacadeFaces } from './homeSurfaces';
@@ -72,6 +73,7 @@ export function TerraceFacade({ materials, finishes, structure, detail }: Props)
       <group ref={wall}>
         <SlotMeshes geometries={facade} materials={materials} />
         <SurfaceMeshes surfaces={faces} finishes={finishes} />
+        {hasClothCurtains(detail) && <Curtains materials={materials} />}
       </group>
       {leaves.map((leaf) => (
         <Leaf key={leaf.z} leaf={leaf} materials={materials} />

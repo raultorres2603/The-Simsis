@@ -1,9 +1,11 @@
 import type { Equipment } from '@the-simsis/game-config';
 import type { AvatarAppearance } from '@the-simsis/game-types';
 import { useEffect, useMemo, useState } from 'react';
+import { useGameStore } from '../../state/useGameStore';
 import { bodyTexturePaths } from './bodyTextures';
+import { clothDetailOf, getWardrobeQuality } from '../wardrobe/wardrobeQuality';
 import { bodySex } from './wornCatalog';
-import { useResources, wornFiles } from './wornLoader';
+import { clothFiles, useResources, wornFiles } from './wornLoader';
 import { resolveWornLooks, type WornLook } from './wornLooks';
 
 export interface CharacterLook {
@@ -12,13 +14,19 @@ export interface CharacterLook {
   readonly fitted: readonly WornLook[];
   /** Every file of this look has loaded or failed. */
   readonly complete: boolean;
+  /** The files of its cloth are among them. */
+  readonly hasCloth: boolean;
 }
 
-function lookFiles(look: Pick<CharacterLook, 'appearance' | 'fitted'>): string[] {
+type Files = Pick<CharacterLook, 'appearance' | 'fitted' | 'hasCloth'>;
+
+function lookFiles(look: Files): string[] {
   const assets = look.fitted.map((item) => item.asset);
+  const sex = bodySex(look.appearance.characterModel);
   return [
     ...bodyTexturePaths(look.appearance),
-    ...wornFiles(assets, bodySex(look.appearance.characterModel)),
+    ...wornFiles(assets, sex),
+    ...(look.hasCloth ? clothFiles(assets, sex) : []),
   ];
 }
 
@@ -31,6 +39,7 @@ function lookFiles(look: Pick<CharacterLook, 'appearance' | 'fitted'>): string[]
 export function useCharacterLook(
   appearance: AvatarAppearance,
   equipment: Equipment,
+  isLocal: boolean,
   /** Dev gallery only: fitted items to show instead of the equipped ones. */
   override?: readonly WornLook[],
 ): CharacterLook {
@@ -38,12 +47,19 @@ export function useCharacterLook(
     () => override ?? resolveWornLooks(appearance, equipment),
     [appearance, equipment, override],
   );
-  const wanted = useMemo(() => lookFiles({ appearance, fitted }), [appearance, fitted]);
+  const hasCloth = useGameStore(
+    (state) => clothDetailOf(getWardrobeQuality(state.graphics), isLocal) !== null,
+  );
+  const wanted = useMemo(
+    () => lookFiles({ appearance, fitted, hasCloth }),
+    [appearance, fitted, hasCloth],
+  );
   const [shown, setShown] = useState<CharacterLook>({
     appearance,
     equipment,
     fitted,
     complete: false,
+    hasCloth,
   });
   // The files on screen stay in memory while the next look loads.
   const ready = useResources(wanted);
@@ -53,14 +69,15 @@ export function useCharacterLook(
     shown.complete &&
     shown.appearance === appearance &&
     shown.equipment === equipment &&
-    shown.fitted === fitted;
+    shown.fitted === fitted &&
+    shown.hasCloth === hasCloth;
   if (ready && !current) {
-    const next = { appearance, equipment, fitted, complete: true };
+    const next = { appearance, equipment, fitted, complete: true, hasCloth };
     setShown(next);
     return next;
   }
   if (!ready && shown.appearance.characterModel !== appearance.characterModel) {
-    const next = { appearance, equipment, fitted, complete: false };
+    const next = { appearance, equipment, fitted, complete: false, hasCloth };
     setShown(next);
     return next;
   }

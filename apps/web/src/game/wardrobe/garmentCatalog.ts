@@ -123,21 +123,11 @@ export interface TopSpec {
   readonly trim?: TrimSpec;
 }
 
-export interface SkirtSpec {
-  /** Length from the waist, metres. */
-  readonly length: number;
-  /** Hem radius growth over the length (0 = straight). */
-  readonly flare: number;
-  /** Number of knife pleats around the skirt (0 = plain). */
-  readonly pleats: number;
-}
-
 export interface BottomSpec {
   readonly kind: 'bottom';
   readonly fabric: FabricId;
   /** Leg coordinate where the leg ends: 0 hip, 1 knee, 2 ankle. */
   readonly leg: number;
-  readonly skirt?: SkirtSpec;
   readonly pockets: 'none' | 'cargo';
   readonly belt?: TrimSpec;
   readonly hem: 'plain' | 'rib' | 'cuffed';
@@ -242,7 +232,6 @@ const GARMENTS: Readonly<Record<string, GarmentSpec>> = {
     kind: 'bottom',
     fabric: 'wool_suiting',
     leg: 0.2,
-    skirt: { length: 0.42, flare: 0.55, pleats: 14 },
     pockets: 'none',
     hem: 'plain',
     crease: false,

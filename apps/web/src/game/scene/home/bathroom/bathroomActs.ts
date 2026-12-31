@@ -214,13 +214,14 @@ const riseFromToilet: VisitShow = (scene) => {
 const inHands = (bench: Workbench): THREE.Vector3 => bench.onChest(0, 1.02, 0.34);
 
 function carryGarment(
-  { bench, isHung }: VisitScene,
+  { bench, isHung, clock }: VisitScene,
   garment: Garment,
   at: THREE.Vector3,
-  { yaw, crumple }: { yaw: number; crumple: number },
+  { yaw, crumple, isPinched = false }: { yaw: number; crumple: number; isPinched?: boolean },
 ): void {
   garment.show(isHung && crumple === 0, crumple);
   bench.put(garment.object, at, yaw);
+  garment.carry(isPinched, crumple, clock);
 }
 
 /** From the hands to its place, or back when `amount` goes down. */
@@ -229,7 +230,8 @@ function putAway(scene: VisitScene, which: 'top' | 'bottom', amount: number): vo
   if (!rest) return;
   const at = arc(inHands(bench), rest[which], amount, 0.06);
   const isDown = isHung && amount > 0.6;
-  carryGarment(scene, props[which], at, { yaw: bench.heading, crumple: isDown ? 0 : 1 - amount });
+  const crumple = isDown ? 0 : 1 - amount;
+  carryGarment(scene, props[which], at, { yaw: bench.heading, crumple, isPinched: isHung });
   if (isHung) bench.touch('right', at, [0, -0.2, 1], 0.6);
   else bench.carry(at.clone().setY(at.y + 0.03), 0.13);
 }

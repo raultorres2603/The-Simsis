@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { SpringBoneSystem, type SpringSettings } from './springBones';
-import { VerletCloth, type CapsuleCollider } from './verletCloth';
 import { effectiveMotionBudget, getWardrobeQuality } from './wardrobeQuality';
 import { GRAPHICS_SETTINGS } from '../settings/GraphicsConfig';
 
@@ -52,15 +51,14 @@ describe('wardrobe quality tiers', () => {
       expect(current.maxSimulatedCharacters).toBeGreaterThanOrEqual(
         previous.maxSimulatedCharacters,
       );
-      expect(current.clothIterations).toBeGreaterThanOrEqual(previous.clothIterations);
+      expect(current.maxClothCharacters).toBeGreaterThanOrEqual(previous.maxClothCharacters);
     }
   });
 
-  it('turns Verlet cloth off on Low only', () => {
-    expect(getWardrobeQuality('low').verletCloth).toBe(false);
-    expect(getWardrobeQuality('medium').verletCloth).toBe(true);
-    expect(getWardrobeQuality('high').verletCloth).toBe(true);
-    expect(getWardrobeQuality('ultra').verletCloth).toBe(true);
+  it('leaves the clothes on the bones on Low only', () => {
+    const [low, ...others] = GRAPHICS_SETTINGS.map(getWardrobeQuality);
+    expect(low!.cloth).toBeNull();
+    for (const quality of others) expect(quality.cloth).not.toBeNull();
   });
 
   it('never lets adaptive quality exceed the preset ceiling', () => {
@@ -71,9 +69,8 @@ describe('wardrobe quality tiers', () => {
         expect(budget.springHz).toBeLessThanOrEqual(preset.springHz);
         expect(budget.maxSimulatedCharacters).toBeLessThanOrEqual(preset.maxSimulatedCharacters);
         expect(budget.maxSimulatedCharacters).toBeGreaterThanOrEqual(1);
-        expect(budget.clothIterations).toBeLessThanOrEqual(preset.clothIterations);
+        expect(budget.maxClothCharacters).toBeLessThanOrEqual(preset.maxClothCharacters);
         expect(budget.simulationDistance).toBeLessThanOrEqual(preset.simulationDistance);
-        expect(budget.verletCloth).toBe(preset.verletCloth);
       }
       const base = effectiveMotionBudget(setting, 0);
       expect(base.maxSimulatedCharacters).toBe(preset.maxSimulatedCharacters);
@@ -193,122 +190,5 @@ describe('spring bones', () => {
     runSway(system, root, 20, 1 / 60);
     system.dispose();
     bones.forEach((bone, i) => expect(bone.quaternion.angleTo(rest[i]!)).toBeLessThan(1e-6));
-  });
-});
-
-function skirtRest(columns: number, rows: number) {
-  const rest = new Float32Array(columns * rows * 3);
-  for (let r = 0; r < rows; r += 1) {
-    const radius = 0.16 + r * 0.03;
-    for (let c = 0; c < columns; c += 1) {
-      const angle = (c / columns) * Math.PI * 2;
-      const i = (r * columns + c) * 3;
-      rest[i] = Math.sin(angle) * radius;
-      rest[i + 1] = -r * 0.07;
-      rest[i + 2] = Math.cos(angle) * radius;
-    }
-  }
-  return rest;
-}
-
-function makeCloth(iterations = 4) {
-  return new VerletCloth({
-    columns: 24,
-    rows: 6,
-    rest: skirtRest(24, 6),
-    iterations,
-    damping: 0.96,
-    gravity: 9.8,
-    shapeStiffness: 0.04,
-  });
-}
-
-function hemCenter(cloth: VerletCloth): THREE.Vector3 {
-  const center = new THREE.Vector3();
-  const start = (cloth.rows - 1) * cloth.columns;
-  for (let c = 0; c < cloth.columns; c += 1) {
-    const i = (start + c) * 3;
-    center.x += cloth.positions[i]!;
-    center.y += cloth.positions[i + 1]!;
-    center.z += cloth.positions[i + 2]!;
-  }
-  return center.divideScalar(cloth.columns);
-}
-
-describe('Verlet cloth', () => {
-  it('rests stably on a still anchor', () => {
-    const cloth = makeCloth();
-    const anchor = new THREE.Matrix4();
-    for (let i = 0; i < 300; i += 1) cloth.step(1 / 60, anchor, []);
-    expect(cloth.maxStretch()).toBeLessThan(0.08);
-    expect(cloth.positions.every(Number.isFinite)).toBe(true);
-  });
-
-  it('trails the hem behind a moving waist and recovers', () => {
-    const cloth = makeCloth();
-    const anchor = new THREE.Matrix4();
-    for (let i = 0; i < 60; i += 1) cloth.step(1 / 60, anchor, []);
-    const restHem = hemCenter(cloth).x;
-    let waist = 0;
-    for (let i = 1; i <= 20; i += 1) {
-      const t = i / 60;
-      waist = 0.5 * 8 * t * t; // accelerate at 8 m/s^2
-      anchor.makeTranslation(waist, 0, 0);
-      cloth.step(1 / 60, anchor, []);
-    }
-    const lag = waist - hemCenter(cloth).x;
-    expect(lag).toBeGreaterThan(0.01);
-    for (let i = 0; i < 600; i += 1) cloth.step(1 / 60, anchor, []);
-    expect(Math.abs(hemCenter(cloth).x - waist - restHem)).toBeLessThan(0.01);
-  });
-
-  it('keeps particles outside the leg capsules', () => {
-    const cloth = makeCloth();
-    const legs: CapsuleCollider[] = [
-      { a: new THREE.Vector3(0.09, 0, 0), b: new THREE.Vector3(0.09, -0.5, 0.15), radius: 0.12 },
-      { a: new THREE.Vector3(-0.09, 0, 0), b: new THREE.Vector3(-0.09, -0.5, 0), radius: 0.12 },
-    ];
-    const anchor = new THREE.Matrix4();
-    for (let i = 0; i < 120; i += 1) cloth.step(1 / 60, anchor, legs);
-    const p = new THREE.Vector3();
-    const closest = new THREE.Vector3();
-    const line = new THREE.Line3();
-    for (let i = cloth.columns; i < cloth.particleCount; i += 1) {
-      p.fromArray(cloth.positions, i * 3);
-      for (const leg of legs) {
-        line.set(leg.a, leg.b).closestPointToPoint(p, true, closest);
-        expect(p.distanceTo(closest)).toBeGreaterThanOrEqual(leg.radius - 2e-3);
-      }
-    }
-  });
-
-  it('is deterministic', () => {
-    const a = makeCloth();
-    const b = makeCloth();
-    const anchor = new THREE.Matrix4();
-    for (let i = 0; i < 90; i += 1) {
-      anchor.makeRotationY(Math.sin(i * 0.1)).setPosition(Math.sin(i * 0.05), 0, 0);
-      a.update(1 / 50, 60, anchor, []);
-      b.update(1 / 50, 60, anchor, []);
-    }
-    expect(Array.from(a.positions)).toEqual(Array.from(b.positions));
-  });
-
-  it('ignores a NaN frame time and keeps stepping afterwards', () => {
-    const cloth = makeCloth();
-    const anchor = new THREE.Matrix4();
-    expect(cloth.update(Number.NaN, 60, anchor, [])).toBe(0);
-    expect(cloth.update(1 / 60, 60, anchor, [])).toBe(1);
-    expect(cloth.positions.every(Number.isFinite)).toBe(true);
-  });
-
-  it('falls back to the kinematic rest shape at 0 Hz', () => {
-    const cloth = makeCloth(0);
-    const anchor = new THREE.Matrix4().makeTranslation(0, 1, 0);
-    expect(cloth.update(1 / 60, 0, anchor, [])).toBe(0);
-    const rest = skirtRest(24, 6);
-    for (let i = 0; i < rest.length; i += 3) {
-      expect(cloth.positions[i + 1]).toBeCloseTo(rest[i + 1]! + 1, 5);
-    }
   });
 });

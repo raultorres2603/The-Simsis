@@ -43,7 +43,11 @@ import {
 import { bodySex } from '../makehuman/wornCatalog';
 import { getWorn } from '../makehuman/wornLoader';
 import { bareParts, resolveWornLooks, type WornLook } from '../makehuman/wornLooks';
-import { useCharacterWardrobe, useWardrobeMotion } from '../wardrobe/useCharacterWardrobe';
+import {
+  useCharacterWardrobe,
+  useWardrobeMotion,
+  type BodyRest,
+} from '../wardrobe/useCharacterWardrobe';
 import {
   ActionClipLoader,
   CharacterActionOverlay,
@@ -80,7 +84,7 @@ import {
 import { leanPitch, leanRoll } from './locomotion';
 import { createCharacterMotion } from './motion/characterMotion';
 import type { GaitMode } from './motion/gaitController';
-import { bodyStance } from './motion/stance';
+import { bodyStance, isLyingDownOrUp } from './motion/stance';
 import type { Ground } from './motion/footPlanting';
 import { createCharacterFace } from './face/characterFace';
 import { mouthfulOf } from './face/expressionOf';
@@ -332,7 +336,7 @@ function CharacterModelContent({
 
   const scene = useClonedAssetScene(characterGltf.scene);
   // TASK-062: the body file has no textures and the clothes are separate files.
-  const look = useCharacterLook(wantedAppearance, wantedEquipment, fitted);
+  const look = useCharacterLook(wantedAppearance, wantedEquipment, debugLocal, fitted);
   const { appearance } = look;
   const bare = bareOf(modesty);
   const equipment = useMemo(() => withoutBare(look.equipment, bare), [look.equipment, bare]);
@@ -456,6 +460,7 @@ function CharacterModelContent({
   const waveArbitration = useRef<WaveArbitrationState>(IDLE_WAVE_ARBITRATION);
   const waveStartAgeMs = useRef<number | null>(null);
   const seatedMeasureClock = useRef(0);
+  const bodyRest = useRef<BodyRest>({ support: 'feet', ground: 0, isTurning: false });
   const actionPlayback = useRef<ActionOverlayPlayback>({ active: false, clip: null });
   const overlayDebug = useRef<ActionOverlayDebug | null>(null);
   const emoteCapable = emote !== undefined;
@@ -562,6 +567,7 @@ function CharacterModelContent({
     frames: attachmentFrames,
     fitScale: fit.scale,
     castShadow: accessoriesCastShadow,
+    isLocal: debugLocal,
     bare,
   });
 
@@ -800,6 +806,11 @@ function CharacterModelContent({
     const anchor = poseGroup?.parent;
     if (anchor) workLayer?.apply(anchor);
     bodyMotionLayer.finish();
+    const stance = bodyStance(overlayClip);
+    bodyRest.current.support =
+      stance === 'seated' ? 'seat' : poseState.current.lying > 0 ? 'back' : 'feet';
+    bodyRest.current.ground = ground?.height(x, z) ?? 0;
+    bodyRest.current.isTurning = isLyingDownOrUp(overlayClip);
     face?.update({
       delta: safeDelta,
       moment: {
@@ -818,7 +829,7 @@ function CharacterModelContent({
 
   // Springs and cloth read the pose the animation callback above just wrote.
   const motionAnchor = useMemo(() => ({ current: scene }), [scene]);
-  useWardrobeMotion(wardrobe.wardrobeRef, motionAnchor, debugLocal, active);
+  useWardrobeMotion(wardrobe.wardrobeRef, motionAnchor, debugLocal, active, bodyRest);
 
   // DEV-only seated leg-reach measurement. It samples the live sitting pose so
   // the evidence reports the actual hip → foot XZ reach used by the blocker.

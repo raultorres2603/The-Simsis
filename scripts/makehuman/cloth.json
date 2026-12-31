@@ -1,0 +1,325 @@
+{
+  "garments": {
+    "full-1159": {
+      "fabric": "silk",
+      "parts": ["skirt"]
+    },
+    "full-1234": {
+      "fabric": "silk",
+      "parts": ["skirt"]
+    },
+    "full-1277": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "full-137": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "full-1379": {
+      "fabric": "cotton",
+      "parts": ["skirt", "sleeveLeft", "sleeveRight"]
+    },
+    "full-1424": {
+      "fabric": "silk",
+      "parts": ["skirt"]
+    },
+    "full-1482": {
+      "fabric": "wool",
+      "parts": ["skirt"]
+    },
+    "full-1494": {
+      "fabric": "silk",
+      "parts": ["skirt"]
+    },
+    "full-1515": {
+      "fabric": "cotton",
+      "parts": ["skirt", "sleeveLeft", "sleeveRight"]
+    },
+    "full-1613": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "full-1640": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "full-1705": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "full-1706": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "full-1730": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "full-1853": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "full-1854": {
+      "fabric": "knit",
+      "parts": ["skirt"]
+    },
+    "full-1919": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "full-1922": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "full-1923": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "full-222": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "full-226": {
+      "fabric": "cotton",
+      "parts": ["skirt", "sleeveLeft", "sleeveRight"],
+      "isClosed": true
+    },
+    "full-2440": {
+      "fabric": "knit",
+      "parts": ["skirt"]
+    },
+    "full-2494": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "full-2521": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "full-2558": {
+      "fabric": "silk",
+      "parts": ["skirt"]
+    },
+    "full-2559": {
+      "fabric": "silk",
+      "parts": ["skirt"]
+    },
+    "full-2561": {
+      "fabric": "silk",
+      "parts": ["skirt"]
+    },
+    "full-2562": {
+      "fabric": "silk",
+      "parts": ["skirt"]
+    },
+    "full-2564": {
+      "fabric": "silk",
+      "parts": ["skirt"]
+    },
+    "full-3171": {
+      "fabric": "silk",
+      "parts": ["skirt", "sleeveLeft", "sleeveRight"]
+    },
+    "full-3238": {
+      "fabric": "wool",
+      "parts": ["skirt", "sleeveLeft", "sleeveRight"]
+    },
+    "full-343": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "full-346": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "full-354": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "full-563": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "full-581": {
+      "fabric": "silk",
+      "parts": ["skirt"]
+    },
+    "full-657": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "full-806": {
+      "fabric": "silk",
+      "parts": ["skirt"]
+    },
+    "bottom-1252": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "bottom-131": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "bottom-1321": {
+      "fabric": "cotton",
+      "parts": ["legLeft", "legRight"]
+    },
+    "bottom-1418": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "bottom-1439": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "bottom-1641": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "bottom-1727": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "bottom-1731": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "bottom-1796": {
+      "fabric": "cotton",
+      "parts": ["legLeft", "legRight"]
+    },
+    "bottom-1797": {
+      "fabric": "wool",
+      "parts": ["skirt"]
+    },
+    "bottom-1798": {
+      "fabric": "denim",
+      "parts": ["legLeft", "legRight"]
+    },
+    "bottom-1805": {
+      "fabric": "cotton",
+      "parts": ["legLeft", "legRight"]
+    },
+    "bottom-1809": {
+      "fabric": "cotton",
+      "parts": ["legLeft", "legRight"]
+    },
+    "bottom-1925": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "bottom-1961": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "bottom-2576": {
+      "fabric": "wool",
+      "parts": ["skirt"]
+    },
+    "bottom-2578": {
+      "fabric": "cotton",
+      "parts": ["legLeft", "legRight"]
+    },
+    "bottom-2579": {
+      "fabric": "denim",
+      "parts": ["legLeft", "legRight"]
+    },
+    "bottom-27": {
+      "fabric": "cotton",
+      "parts": ["legLeft", "legRight"]
+    },
+    "bottom-2798": {
+      "fabric": "denim",
+      "parts": ["legLeft", "legRight"]
+    },
+    "bottom-3244": {
+      "fabric": "cotton",
+      "parts": ["legLeft", "legRight"]
+    },
+    "bottom-329": {
+      "fabric": "cotton",
+      "parts": ["legLeft", "legRight"]
+    },
+    "bottom-780": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "bottom-807": {
+      "fabric": "denim",
+      "parts": ["legLeft", "legRight"]
+    },
+    "bottom-923": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "bottom-pleated": {
+      "fabric": "cotton",
+      "parts": ["skirt"]
+    },
+    "bottom-sprint": {
+      "fabric": "cotton",
+      "parts": ["legLeft", "legRight"]
+    },
+    "top-1256": {
+      "fabric": "cotton",
+      "parts": ["hem"]
+    },
+    "top-1528": {
+      "fabric": "knit",
+      "parts": ["coat"]
+    },
+    "top-1775": {
+      "fabric": "cotton",
+      "parts": ["hem"]
+    },
+    "top-1800": {
+      "fabric": "cotton",
+      "parts": ["hem"]
+    },
+    "top-1808": {
+      "fabric": "cotton",
+      "parts": ["hem", "sleeveLeft", "sleeveRight"]
+    },
+    "top-1815": {
+      "fabric": "cotton",
+      "parts": ["coat"]
+    },
+    "top-2580": {
+      "fabric": "silk",
+      "parts": ["hem"]
+    },
+    "top-2909": {
+      "fabric": "knit",
+      "parts": ["hem"]
+    },
+    "top-419": {
+      "fabric": "knit",
+      "parts": ["hem"]
+    },
+    "top-443": {
+      "fabric": "wool",
+      "parts": ["coat"]
+    },
+    "top-791": {
+      "fabric": "knit",
+      "parts": ["hem"]
+    },
+    "top-861": {
+      "fabric": "wool",
+      "parts": ["coat"]
+    },
+    "top-linen": {
+      "fabric": "cotton",
+      "parts": ["hem"]
+    },
+    "neck-2090": {
+      "fabric": "wool",
+      "parts": ["ends"]
+    },
+    "neck-2545": {
+      "fabric": "wool",
+      "parts": ["ends"]
+    }
+  }
+}
