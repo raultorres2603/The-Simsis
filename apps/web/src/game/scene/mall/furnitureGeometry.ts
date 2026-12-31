@@ -1,3 +1,6 @@
+import { madeBlanket } from '../bedding/blanketMesh';
+import type { BedKind } from '../bedding/blanketShape';
+import { PILLOW_SLOT, madePillows } from '../bedding/pillowShape';
 import { SEATING_DEFINITIONS, type SeatingKind } from '@the-simsis/game-config';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
 import { PartBuilder, type SlotGeometries } from './geometryKit';
@@ -263,12 +266,16 @@ function buildBed(builder: PartBuilder): void {
   });
   builder.step({ fix: 'press' });
   builder.box('fabric', length - 0.1, mattress, width - 0.08, { y: baseTop + mattress / 2 }, 0.06);
+}
+
+/** The blanket and the pillows, that somebody in the bed moves (TASK-098). */
+function drawBedding(builder: PartBuilder, kind: BedKind): void {
   builder.step({ fix: 'press' });
-  const blanket = { x: halfWidth * 0.36, y: surfaceHeight + 0.01 };
-  builder.box('cloth2', length * 0.6, 0.04, width - 0.02, blanket, 0.015);
-  builder.step({ fix: 'press' });
-  const pillow = { x: -halfWidth + 0.3, y: surfaceHeight + 0.05 };
-  builder.box('cloth1', 0.34, 0.1, width - 0.24, pillow, 0.04);
+  for (const [slot, geometry] of madeBlanket(kind, builder.level)) builder.add(slot, geometry);
+  for (const pillow of madePillows(kind, builder.level)) {
+    builder.step({ fix: 'press' });
+    builder.add(PILLOW_SLOT[kind], pillow);
+  }
 }
 
 /**
@@ -318,7 +325,7 @@ function bedBase(
   }
 }
 
-/** TASK-076: upholstered headboard, a mattress with a fold of white sheet, and two pillows. */
+/** TASK-076: upholstered headboard and a mattress. */
 function buildDoubleBed(builder: PartBuilder): void {
   const { halfWidth, halfDepth, surfaceHeight } = SEATING_DEFINITIONS.doubleBed;
   const length = halfWidth * 2;
@@ -352,22 +359,6 @@ function buildDoubleBed(builder: PartBuilder): void {
   builder.step({ fix: 'press' });
   const mattressAt = { x: 0.03, y: baseTop + mattress / 2 };
   builder.box('ceramic', length - 0.14, mattress, width - 0.08, mattressAt, 0.06);
-  // Duvet over the foot two thirds, hanging a little at the sides, with the sheet folded on it.
-  builder.step({ fix: 'press' });
-  const duvet = { x: halfWidth * 0.36, y: surfaceHeight - 0.06 };
-  builder.box('cloth2', length * 0.62, 0.17, width + 0.01, duvet, 0.05);
-  const fold = { x: -halfWidth * 0.2, y: surfaceHeight + 0.012 };
-  builder.box('ceramic', 0.2, 0.05, width + 0.015, fold, 0.02);
-  for (const side of BOTH) {
-    builder.step({ fix: 'press' });
-    const pillow = {
-      x: -halfWidth + 0.32,
-      y: surfaceHeight + 0.055,
-      z: side * (width / 4 - 0.01),
-      rz: 0.12,
-    };
-    builder.box('ceramic', 0.36, 0.13, width / 2 - 0.12, pillow, 0.055);
-  }
 }
 
 /** TASK-084: five wheels, a gas lift, a padded seat with arms and a mesh back. */
@@ -408,8 +399,14 @@ const BUILDERS: Record<SeatingKind, (builder: PartBuilder) => void> = {
   armchair: buildArmchair,
   chair: buildChair,
   gardenBench: buildGardenBench,
-  bed: buildBed,
-  doubleBed: buildDoubleBed,
+  bed: (builder) => {
+    buildBed(builder);
+    drawBedding(builder, 'bed');
+  },
+  doubleBed: (builder) => {
+    buildDoubleBed(builder);
+    drawBedding(builder, 'doubleBed');
+  },
   officeChair: buildOfficeChair,
 };
 
@@ -422,5 +419,13 @@ export function drawSeating(builder: PartBuilder, kind: SeatingKind): void {
 export function buildSeatingGeometry(kind: SeatingKind, detail: DetailLevel): SlotGeometries {
   const builder = new PartBuilder(detail);
   drawSeating(builder, kind);
+  return builder.build();
+}
+
+/** A bed without its blanket and pillows, for who is in it (TASK-098). The caller owns disposal. */
+export function buildBareBed(kind: BedKind, detail: DetailLevel): SlotGeometries {
+  const builder = new PartBuilder(detail);
+  if (kind === 'bed') buildBed(builder);
+  else buildDoubleBed(builder);
   return builder.build();
 }

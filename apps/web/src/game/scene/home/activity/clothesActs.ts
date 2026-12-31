@@ -61,7 +61,7 @@ function handleTrousers({ bench, props }: ClothesScene, height: number, isOff: b
 }
 
 /** Where a garment is while it is carried: before the belly. */
-const inHands = (bench: Workbench): THREE.Vector3 => bench.onChest(0, 1.02, 0.34);
+export const inHands = (bench: Workbench): THREE.Vector3 => bench.onChest(0, 1.02, 0.34);
 
 function carryGarment(
   { bench, isHung, clock }: ClothesScene,

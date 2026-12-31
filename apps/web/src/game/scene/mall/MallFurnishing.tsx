@@ -1,3 +1,5 @@
+import { useWorldStore } from '../../../state/useWorldStore';
+import { bedsInUse } from '../bedding/bedsInUse';
 import {
   SEATING_KINDS,
   type SeatingKind,
@@ -35,6 +37,10 @@ export const NO_SHADOW: ReadonlySet<MallSlot> = new Set([
 
 /** Upholstery colours, picked per seat by id so a lounge mixes tones but never changes. */
 const UPHOLSTERY = ['#6b7d8c', '#a2674a', '#7d8c6c', '#cbb99e', '#3f4b5c', '#8d5a62'] as const;
+
+/** The colour of a piece of the mall, by its id. */
+export const upholsteryOf = (id: string): (typeof UPHOLSTERY)[number] =>
+  UPHOLSTERY[hashString(id) % UPHOLSTERY.length]!;
 
 interface Props {
   materials: MallMaterials;
@@ -102,7 +108,7 @@ function SeatingKindInstances({
         matrix.compose(new THREE.Vector3(spec.position.x, 0, spec.position.z), rotation, scale);
         mesh.setMatrixAt(index, matrix);
         if (slot === 'fabric') {
-          colour.set(UPHOLSTERY[hashString(spec.id) % UPHOLSTERY.length]!);
+          colour.set(upholsteryOf(spec.id));
           mesh.setColorAt(index, colour);
         }
       });
@@ -135,10 +141,14 @@ function SeatingKindInstances({
 
 /** Sofas, benches, armchairs and chairs: one instanced mesh per kind and material. */
 export function SeatingInstances({ world, materials, detail }: Props & { world: WorldDefinition }) {
+  // A bed with somebody in it is drawn apart (TASK-098).
+  const inUse = useWorldStore((state) => bedsInUse(state.beds));
   return (
     <>
       {SEATING_KINDS.map((kind) => {
-        const specs = world.seating.filter((spec) => spec.kind === kind);
+        const specs = world.seating.filter(
+          (spec) => spec.kind === kind && !inUse.split(' ').includes(spec.id),
+        );
         return specs.length > 0 ? (
           <SeatingKindInstances
             key={kind}

@@ -1,13 +1,7 @@
-import {
-  getFurniture,
-  isCircleClear,
-  pieceCentre,
-  type BathroomPlan,
-} from '@the-simsis/game-config';
+import { getFurniture, pieceCentre, type BathroomPlan } from '@the-simsis/game-config';
 import type { HomeItem } from '@the-simsis/game-types';
 import * as THREE from 'three';
 import type { DetailLevel } from '../../../settings/GraphicsConfig';
-import { getActiveHouse } from '../../../world/activeWorld';
 import type { Modesty } from '../../modesty/modesty';
 import { ArticulatedPiece } from '../activity/articulated';
 import { Workbench } from '../activity/Workbench';
@@ -18,7 +12,8 @@ import type { HomePalette } from '../HomeFurniture';
 import type { ClothesProps } from '../activity/clothesActs';
 import { secondsAt } from '../activity/errandTimeline';
 import { LID, liftOfStep, showAct, type VisitScene } from './bathroomActs';
-import { FOLDED, Garment, LoweredTrousers, Shoes, type ClothesColors } from '../activity/clothes';
+import { layClothes } from '../activity/layClothes';
+import { Garment, LoweredTrousers, Shoes, type ClothesColors } from '../activity/clothes';
 import { modestyAt, visitMoment, type VisitMoment } from './visitTimeline';
 import { BathWater, Mist, ShowerWater, Stream } from './water';
 import { ShowerFoam } from './showerFoam';
@@ -36,9 +31,6 @@ const BUBBLES: Readonly<Record<DetailLevel, number>> = {
   high: 210,
   ultra: 260,
 };
-/** Metres from who undresses to their shoes, and the room these need. */
-const SHOES_ASIDE = 0.42;
-const SHOES_ROOM = 0.13;
 /** Seconds that a bathtub takes to be empty again. */
 const EMPTYING_SECONDS = 9;
 
@@ -95,7 +87,7 @@ export class BathroomStage {
       trousers: this.own(new LoweredTrousers(colors.bottom)),
     };
     for (const { object } of Object.values(this.props)) this.group.add(object);
-    this.rest = this.layClothes();
+    this.rest = plan.clothes && layClothes(plan.clothes, this.props);
     switch (plan.act) {
       case 'shower':
         this.shower = this.own(new ShowerWater(DROPS[detail], shape.halfZ));
@@ -128,37 +120,6 @@ export class BathroomStage {
 
   private readonly point = (x: number, y: number, z: number): THREE.Vector3 =>
     new THREE.Vector3(x, y, z).applyMatrix4(this.frame.matrixWorld);
-
-  /** Where each garment is left, and the shoes beside who takes them off. */
-  private layClothes(): VisitScene['rest'] {
-    const { clothes } = this.options.plan;
-    if (!clothes) return null;
-    const { x, y, z, rotation, isHung, stand } = clothes;
-    const heading = Math.atan2(x - stand.x, z - stand.z);
-    const across = new THREE.Vector3(Math.cos(heading), 0, -Math.sin(heading));
-    const place = new THREE.Vector3(x, y, z);
-    // On a hook, one on each side; otherwise the trousers on top.
-    const top = isHung ? place.clone().addScaledVector(across, 0.09) : place;
-    const bottom = isHung
-      ? place.clone().addScaledVector(across, -0.09)
-      : place.clone().setY(y + FOLDED.thick);
-    for (const [garment, at] of [
-      [this.props.top, top],
-      [this.props.bottom, bottom],
-    ] as const) {
-      garment.object.position.copy(at);
-      garment.object.rotation.y = isHung ? heading : rotation;
-    }
-    const shoes = this.props.shoes.object;
-    const { geometry } = getActiveHouse().world;
-    const beside = [SHOES_ASIDE, -SHOES_ASIDE].map((away) =>
-      new THREE.Vector3(stand.x, 0.002, stand.z).addScaledVector(across, away),
-    );
-    const isFree = (spot: THREE.Vector3): boolean => isCircleClear(spot, SHOES_ROOM, geometry);
-    shoes.position.copy(beside.find(isFree) ?? beside[0]!);
-    shoes.rotation.y = heading;
-    return { top, bottom };
-  }
 
   /** The clothes that wait, for who is somewhere else. */
   private showResting(seconds: number): void {

@@ -59,6 +59,7 @@ import { CharacterModel, type CharacterLod } from './CharacterModel';
 import { arrivalSpeed, rampSpeed, updateRemoteSpeed } from './locomotion';
 import { activityPerformer } from './home/activity/activityPerformer';
 import { bathers } from './home/bathroom/bathers';
+import { sleepers } from './home/bed/sleepers';
 import type { Performance } from './home/assembly/AssemblyStage';
 import { ownPerformance, performanceOf } from './home/assembly/performer';
 import type { WorkPose } from './workLayer';
@@ -447,10 +448,12 @@ export function Npcs() {
   );
 }
 
-/** What the player of this window does in the bathroom, if they are in it (TASK-091). */
-const ownBathing = () => {
+/** What somebody does in a bathroom (TASK-091) or with a bed (TASK-098), if anything. */
+const errandOf = (playerId: string) => bathers.get(playerId) ?? sleepers.get(playerId) ?? null;
+
+const ownErrand = () => {
   const { selfId } = useRoomStore.getState();
-  return selfId ? (bathers.get(selfId) ?? null) : null;
+  return selfId ? errandOf(selfId) : null;
 };
 
 export function PlayerAvatar() {
@@ -519,7 +522,7 @@ export function PlayerAvatar() {
     if (group.current) {
       group.current.position.set(
         localPlayerRuntime.position.x,
-        localPlayerRuntime.visualOffsetY + (ownBathing()?.lift ?? 0),
+        localPlayerRuntime.visualOffsetY + (ownErrand()?.lift ?? 0),
         localPlayerRuntime.position.z,
       );
       group.current.rotation.y = localPlayerRuntime.rotation;
@@ -613,7 +616,7 @@ export function PlayerAvatar() {
       stopActivity();
       cancelBathroom();
     }
-    const building = ownPerformance() ?? ownBathing();
+    const building = ownPerformance() ?? ownErrand();
     const working = building ?? activityPerformer.performance;
     const seatedAtStart = localPlayerRuntime.seated !== null;
     const transitionAtStart = localPlayerRuntime.transition;
@@ -998,8 +1001,8 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
   const emote = latestEmotes[player.id] ?? null;
   const latestAction = useRoomStore((state) => state.latestActions[player.id]);
   const seated = latestAction?.seated != null;
-  const atHome = useWorldStore((state) => state.mapId === 'house');
   const modesty = useWorldStore((state) => state.modesty[player.id]);
+  const bed = useWorldStore((state) => state.beds[player.id]);
   const isBathroomPerformer = useWorldStore((state) => {
     const visit = state.bathrooms[player.id];
     return visit !== undefined && visit.startedAt !== null && visit.plan.act !== 'bath';
@@ -1018,9 +1021,10 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
         : player.position,
     thresholds,
   );
-  // A capsule has no joints for fixture contact; only visible performers need the rig.
+  // A capsule has no joints for fixture contact or to lie down; only visible performers need the rig.
+  const needsRig = isBathroomPerformer || bed !== undefined;
   const lod: CharacterLod =
-    selected && isBathroomPerformer ? 'full' : selected ? distanceLod : 'hidden';
+    selected && needsRig ? 'full' : selected ? distanceLod : 'hidden';
   const getRemotePosition = useCallback(() => {
     const runtime = remoteRuntime.get(player.id);
     return runtime
@@ -1041,7 +1045,7 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
     if (!runtime || !group.current) return;
 
     const safeDelta = Math.min(delta, 0.05);
-    const performance = performanceOf(player.id) ?? bathers.get(player.id) ?? null;
+    const performance = performanceOf(player.id) ?? errandOf(player.id);
     hands.current = performance?.work ?? null;
     if (followPerformance(group.current, motion.current, performance)) return;
     const fromX = group.current.position.x;
@@ -1087,7 +1091,7 @@ function RemoteAvatar({ player, thresholds, selected }: RemoteAvatarProps) {
         seated={seated}
         seatedActionId={seatedActionId}
         onActionFrame={handleActionFrame}
-        work={atHome ? hands : undefined}
+        work={hands}
         modesty={modesty}
         debugKey={`remote:${player.id}`}
         variantSeed={player.id}

@@ -15,6 +15,8 @@ const DOTS = { apart: 15, radius: 1.9 };
 /** Metres of the white edge, and how far from a triangle one is looked for. */
 const EDGE = 0.011;
 const NEAR = 0.08;
+/** Metres: what is smaller than this is a hole under a button and not the end of the cloth. */
+const SMALLEST_HEM = 0.1;
 const FABRIC = [126, 158, 190];
 const DOT = [226, 234, 242];
 const TRIM = [240, 240, 236];
@@ -64,7 +66,32 @@ function hems(mesh, hasButtons) {
       edges.set(key, edges.has(key) ? null : ends);
     }
   }
-  return [...edges.values()].filter(Boolean).map((ends) => ends.map((i) => places[i]));
+  const open = [...edges].filter(([, ends]) => ends);
+  return outlines(open.map(([key, ends]) => [key.split('|'), ends.map((i) => places[i])]))
+    .filter((outline) => extentOf(outline) > SMALLEST_HEM)
+    .flat();
+}
+
+/** The edges that follow one another, together. Each comes as the keys of its ends and the ends. */
+function outlines(edges) {
+  const parent = new Map();
+  const rootOf = (key) => {
+    let at = key;
+    while (parent.has(at)) at = parent.get(at);
+    return at;
+  };
+  for (const [[a, b]] of edges) {
+    const [from, to] = [rootOf(a), rootOf(b)];
+    if (from !== to) parent.set(from, to);
+  }
+  const groups = Map.groupBy(edges, ([[a]]) => rootOf(a));
+  return [...groups.values()].map((group) => group.map(([, ends]) => ends));
+}
+
+function extentOf(outline) {
+  const points = outline.flat();
+  const sides = [0, 1, 2].map((axis) => points.map((point) => point[axis]));
+  return Math.max(...sides.map((side) => Math.max(...side) - Math.min(...side)));
 }
 
 function distanceTo([a, b], point) {

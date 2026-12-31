@@ -1098,12 +1098,10 @@ function CharacterSilhouette({
   modesty: Modesty | undefined;
   scale?: number;
 }) {
-  const undress = undressOf(modesty);
-  const { pyjama } = undress;
   const bare = useMemo(() => {
     const looks = [...resolveWornLooks(appearance, equipment), ...PYJAMA_LOOKS];
-    return bareParts(looks, undress, () => true);
-  }, [appearance, equipment, undress]);
+    return bareParts(looks, undressOf(modesty), () => true);
+  }, [appearance, equipment, modesty]);
   const isWoman = bodySex(appearance.characterModel) === 'female';
   const colors = useMemo(() => {
     const base = resolveCharacterTint(appearance);
@@ -1122,7 +1120,7 @@ function CharacterSilhouette({
       <mesh castShadow position={[0, 0.45, 0]}>
         <capsuleGeometry args={[0.22, 0.46, 3, 8]} />
         <SilhouetteCloth
-          color={pyjama?.has('bottom') ? PYJAMA_COLOR : colors.bottom}
+          color={modesty?.pyjama?.has('bottom') ? PYJAMA_COLOR : colors.bottom}
           skin={bare.has('bottom') ? colors.skin : null}
           bands={[LEGS_PELVIS]}
         />
@@ -1130,7 +1128,7 @@ function CharacterSilhouette({
       <mesh castShadow position={[0, 1.08, 0]}>
         <capsuleGeometry args={[0.26, 0.5, 3, 8]} />
         <SilhouetteCloth
-          color={pyjama?.has('top') ? PYJAMA_COLOR : colors.top}
+          color={modesty?.pyjama?.has('top') ? PYJAMA_COLOR : colors.top}
           skin={bare.has('top') ? colors.skin : null}
           bands={isWoman ? [TRUNK_PELVIS, TRUNK_CHEST] : [TRUNK_PELVIS]}
         />
