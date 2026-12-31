@@ -42,24 +42,50 @@ export interface JointAudit {
   handDepth(): { readonly head: number; readonly trunk: number };
 }
 
-/** Call at rest, before any animation. */
+/** The deepest of some points in the solids of the head and of the trunk, in metres. */
+function depthIn(volumes: ReturnType<typeof bodySolids>, points: readonly THREE.Vector3[]) {
+  const deep = { head: 0, trunk: 0 };
+  for (const { bone, centre, half } of volumes) {
+    const inverse = bone.matrixWorld.clone().invert();
+    const scale = new THREE.Vector3().setFromMatrixScale(bone.matrixWorld).x;
+    const part = bone.name.endsWith('Head') ? 'head' : 'trunk';
+    for (const point of points) {
+      const share = point.clone().applyMatrix4(inverse).sub(centre).divide(half).length();
+      if (share >= 1) continue;
+      const depth = (1 - share) * Math.min(half.x, half.y, half.z) * scale;
+      deep[part] = Math.max(deep[part], depth);
+    }
+  }
+  return deep;
+}
+
+/**
+ * Call at rest, before any animation. It reads the world matrices as they are, so update them after each change:
+ * to walk up the bones in each reading made the test of every action several times slower.
+ */
 export function createJointAudit(root: THREE.Object3D): JointAudit {
   root.updateWorldMatrix(true, true);
-  const bone = (name: string) => root.getObjectByName(`mixamorig${name}`)!;
+  const bones = new Map<string, THREE.Object3D>();
+  root.traverse((node) => {
+    if (!bones.has(node.name)) bones.set(node.name, node);
+  });
+  const bone = (name: string) => bones.get(`mixamorig${name}`)!;
+  const unused = new THREE.Vector3();
+  const worldTurn = (name: string): THREE.Quaternion => {
+    const turn = new THREE.Quaternion();
+    bone(name).matrixWorld.decompose(unused, turn, new THREE.Vector3());
+    return turn;
+  };
   const rootInverse = root.getWorldQuaternion(new THREE.Quaternion()).invert();
   const rest = new Map<string, THREE.Quaternion>();
-  const turnOf = (name: string): THREE.Quaternion => {
-    const world = bone(name).getWorldQuaternion(new THREE.Quaternion());
-    return world.multiply(rest.get(name)!);
-  };
+  const turnOf = (name: string): THREE.Quaternion => worldTurn(name).multiply(rest.get(name)!);
   for (const name of [
     ...['Hips', 'Spine2', 'Head'],
     ...SIDES.flatMap(([side]) => ['Arm', 'UpLeg', 'Hand'].map((part) => side + part)),
   ]) {
-    const world = bone(name).getWorldQuaternion(new THREE.Quaternion());
-    rest.set(name, world.premultiply(rootInverse).invert());
+    rest.set(name, worldTurn(name).premultiply(rootInverse).invert());
   }
-  const at = (name: string) => bone(name).getWorldPosition(new THREE.Vector3());
+  const at = (name: string) => new THREE.Vector3().setFromMatrixPosition(bone(name).matrixWorld);
   const way = (from: string, to: string) => at(to).sub(at(from)).normalize();
   /** The frame of each hand at rest: fingers, palm and thumb side. */
   const hands = new Map(
@@ -123,7 +149,6 @@ export function createJointAudit(root: THREE.Object3D): JointAudit {
 
   return {
     read() {
-      root.updateWorldMatrix(true, true);
       const found: Record<string, number> = { headTurn: headTurn() };
       for (const [side, sign] of SIDES) {
         const joints = { ...armOf(side, sign), ...legOf(side, sign) };
@@ -144,23 +169,12 @@ export function createJointAudit(root: THREE.Object3D): JointAudit {
       const frame = turnOf(limb === 'arm' ? 'Spine2' : 'Hips').invert();
       return { line: line.applyQuaternion(frame), out: out.normalize().applyQuaternion(frame) };
     },
-    handDepth() {
-      const deep = { head: 0, trunk: 0 };
-      for (const [side] of SIDES) {
-        for (const joint of ['Hand', 'HandIndex1', 'HandMiddle1', 'HandPinky1']) {
-          const point = at(side + joint);
-          for (const { bone: solid, centre, half } of volumes) {
-            const local = solid.worldToLocal(point.clone()).sub(centre);
-            const share = local.divide(half).length();
-            if (share >= 1) continue;
-            const scale = solid.getWorldScale(new THREE.Vector3()).x;
-            const depth = (1 - share) * Math.min(half.x, half.y, half.z) * scale;
-            const part = solid.name.endsWith('Head') ? 'head' : 'trunk';
-            deep[part] = Math.max(deep[part], depth);
-          }
-        }
-      }
-      return deep;
-    },
+    handDepth: () =>
+      depthIn(
+        volumes,
+        SIDES.flatMap(([side]) =>
+          ['Hand', 'HandIndex1', 'HandMiddle1', 'HandPinky1'].map((joint) => at(side + joint)),
+        ),
+      ),
   };
 }
