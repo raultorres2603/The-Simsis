@@ -265,9 +265,13 @@ through each other.
   dropped connection pauses them; you come back to the same values. Travelling between the plaza
   and the mall never resets them.
 - **Sit.** Any seat counts. Recovery stops when you stand, leave or disconnect.
-- **Sleep.** Only the three beds in the Casa Lumbre showroom (mall first floor). Pick a free bed,
-  walk there, lie down, and stay asleep until you press Wake up (or move). While asleep you cannot
-  walk or use other actions. One sleeper per bed; a full bed says so in the menu.
+- **Sleep.** In any bed of a home and in the three beds of the Casa Lumbre showroom (mall first floor). At home your character takes
+  the pyjama from under the pillow, undresses, puts it on, opens the blanket, lies down and covers up. In the showroom, a public
+  place, only the shoes come off. Energy comes back while they lie covered, not while they change. **Wake up**, or moving, does it all
+  the other way round, and you can walk again once they are dressed. Before they lie down the button is **Stay up**: they
+  finish what is in their hands and dress again. One sleeper per bed, also in the double one; a taken bed says so in the menu.
+- **The pyjama** is the same for everybody, free, and not an item: it is not in the shop or the inventory and does not change what you
+  wear. Hats, glasses and bags come off too. The bedroom is not closed, and the veil covers the body while it is bare.
 - **Eat and Drink.** Buy at a café, then press the Eat or Drink button while holding the item. The
   server checks that the order is yours, unused and less than ten minutes old, uses it up exactly
   once, and then restores the need. The item stays in your hands until the last bite.
@@ -279,7 +283,7 @@ through each other.
   the sandwich, a fork for the salad, hands for the croissant. The order is used up only once you are
   seated. Standing up, travelling to another map or losing the connection ends the meal; the need was
   already restored in full. Other players see an empty plate until you start to eat.
-- **Privacy.** Only you see your bars. Other players see you sit, lie down, sleep, wake, bring the
+- **Privacy.** Only you see your bars. Other players see you sit, change for bed, sleep, get up, bring the
   food or cup to your mouth and, behind the mosaic, use the bathroom.
 - **Server authority.** The room server owns the values. The browser only smooths the bars between
   updates and never sends a value or an amount. If the server cannot reach the database, the bars

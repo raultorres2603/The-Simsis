@@ -197,11 +197,8 @@ stores them in the action profile and scales them by `loadedClip.duration / sour
 - **StandUp (source 4.833333 s, visible end 2.4 s).** XZ equals the seat through source `1.2 s`,
   takes the short contact step only during `1.2–2.4 s`, and finishes at the contact. Total XZ travel
   is at most `0.35` units. The seated vertical offset lifts only during `0.8–1.9 s`.
-- **LieDown (source 5.733333 s, visible end 4.5 s, TASK-055).** XZ moves to the bed during
-  `1.0–2.25 s`, while the source Hip slides back; the hips lower and the body turns its head to the
-  headboard during `1.0–4.0 s`, while the clip lies back.
-- **WakeUp (source 5.733333 s, visible end 4.733 s).** The lie-down clip played backwards: the body
-  sits up and turns from `1.733 s` and steps off the bed during `3.483–4.733 s`.
+- **Going to bed and getting up (TASK-098)** have no clip. The character sits on the edge, brings the legs up, lies back and pulls the
+  blanket over, each part of the body in its own time; see [the technical page](../technical/character-animation.md#a-night-in-bed-task-098).
 
 Rotation continues its shortest-arc interpolation across the visible transition. The settle easing
 is a smooth cubic whose peak velocity factor is `1.5`, so the measured `0.34`-unit contact travel

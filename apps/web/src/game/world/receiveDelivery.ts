@@ -13,6 +13,7 @@ import type { WorkPose } from '../scene/workLayer';
 import { requestStandUp } from '../interactions/actionExecutor';
 import { cancelPendingSit } from '../interactions/localActions';
 import { localPlayerRuntime } from '../systems/localPlayer';
+import { isSettled } from './bed';
 import { placeRuntime } from './placeState';
 
 /** Opening the front door to the workers (TASK-082). */
@@ -69,7 +70,7 @@ export function requestDelivery(): void {
   cancelPendingSit();
   const approach = { ...DELIVERY_DOOR_SPOT };
   placeRuntime.pending = { target: { kind: 'delivery' }, approach };
-  if (localPlayerRuntime.seated || localPlayerRuntime.transition) {
+  if (isSettled()) {
     requestStandUp(approach);
     return;
   }

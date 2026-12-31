@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { isLyingDownOrUp } from './stance';
+import { bodyStance } from './stance';
 
-describe('clothes of who goes to bed', () => {
-  it.each(['LieDown', 'WakeUp'])('follow the bones during %s', (clip) => {
-    expect(isLyingDownOrUp(clip)).toBe(true);
-  });
-
-  it.each([null, 'Sleeping', 'Sitting', 'StandUp'])('are free during %s', (clip) => {
-    expect(isLyingDownOrUp(clip)).toBe(false);
+describe('how the feet meet the floor', () => {
+  it.each([
+    [null, 'standing'],
+    ['Talking', 'standing'],
+    ['SitDown', 'seated'],
+    ['Sitting', 'seated'],
+    ['StandUp', 'seated'],
+  ])('during %s the body is %s', (clip, stance) => {
+    expect(bodyStance(clip)).toBe(stance);
   });
 });

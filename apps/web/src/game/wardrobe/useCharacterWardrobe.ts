@@ -4,7 +4,7 @@ import type * as THREE from 'three';
 import type { BodySupport } from '../cloth/clothPart';
 import { useGameStore } from '../../state/useGameStore';
 import type { AttachmentFrames } from '../cosmetics/applyCosmetics';
-import type { BodyPart } from '../makehuman/wornLooks';
+import type { Undress } from '../makehuman/wornLooks';
 import type { CharacterLook } from '../makehuman/useCharacterLook';
 import { getAdaptiveLevel } from '../settings/useEffectiveGraphicsConfig';
 import {
@@ -30,8 +30,8 @@ export interface CharacterWardrobeInput {
   readonly fitScale: number;
   readonly castShadow: boolean;
   readonly isLocal: boolean;
-  /** Parts with nothing on (TASK-091). The files of what is off stay loaded, to put it on again at once. */
-  readonly bare: ReadonlySet<BodyPart>;
+  /** What is off (TASK-091). Its files stay loaded, to put it on again at once. */
+  readonly undress: Undress;
 }
 
 /**
@@ -40,7 +40,7 @@ export interface CharacterWardrobeInput {
  * passing the returned structure key as the warm-compile version.
  */
 export function useCharacterWardrobe(input: CharacterWardrobeInput) {
-  const { scene, look, frames, fitScale, castShadow, isLocal, bare } = input;
+  const { scene, look, frames, fitScale, castShadow, isLocal, undress } = input;
   const setting = useGameStore((state) => state.graphics);
   const quality = getWardrobeQuality(setting);
   const wardrobeRef = useRef<CharacterWardrobe | null>(null);
@@ -61,14 +61,14 @@ export function useCharacterWardrobe(input: CharacterWardrobeInput) {
       quality,
       castShadow,
       isLocal,
-      bare,
+      undress,
     });
     wardrobeRef.current = wardrobe;
     return () => {
       wardrobe.dispose();
       if (wardrobeRef.current === wardrobe) wardrobeRef.current = null;
     };
-  }, [bare, castShadow, fitScale, frames, isLocal, look, quality, scene]);
+  }, [undress, castShadow, fitScale, frames, isLocal, look, quality, scene]);
 
   return { wardrobeRef, structure };
 }

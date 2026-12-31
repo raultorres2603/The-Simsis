@@ -5,27 +5,34 @@ import {
   STARTER_HOME_ITEMS,
   STARTER_STRUCTURE,
   bathroomStand,
+  bedClothes,
   deliveryPlan,
   getMealSpot,
+  getSeatPose,
   getShopItem,
+  isBed,
   isWallView,
   type Equipment,
   type RecipeId,
 } from '@the-simsis/game-config';
-import type { BathroomAct, HomeItem, HomePlate } from '@the-simsis/game-types';
+import type { AvatarAppearance, BathroomAct, HomeItem, HomePlate } from '@the-simsis/game-types';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../../state/useGameStore';
 import type { HomeState } from '../../home/homeApi';
+import { isUsable } from '../../home/homeKitchen';
 import { useWorldStore } from '../../state/useWorldStore';
 import { placeLocalPlayer } from '../world/placeLocalPlayer';
-import { getActiveHouse } from '../world/activeWorld';
+import { getActiveHouse, getActiveInteractables } from '../world/activeWorld';
 import { beginActivity, startCooking, type ActivityRequest } from '../world/homeActivity';
 import { activityPerformer } from '../scene/home/activity/activityPerformer';
 import type { WorkPose } from '../scene/workLayer';
 import { bathroomNews, bathroomPieces } from '../world/bathroom';
 import { bathers } from '../scene/home/bathroom/bathers';
+import { ShopBedScene } from '../scene/home/bed/BedScene';
+import { sleepers } from '../scene/home/bed/sleepers';
+import { bedNews } from '../world/bed';
 import { deliveryClock } from '../scene/home/delivery/deliveryClock';
 import type { Performance } from '../scene/home/assembly/AssemblyStage';
 import { performanceOf } from '../scene/home/assembly/performer';
@@ -66,7 +73,8 @@ import { GraphicsEffects } from '../settings/GraphicsEffects';
  * into a corner (TASK-094). A fourth one, `fixed`, takes the first angle from the front of the home
  * and not from where they look, so that a turn is seen (TASK-095). `visit=` has the character use the bathroom (TASK-091): `pee-standing`,
  * `pee-seated`, `poo`, `shower` or `bath`, `who=remy` for the man; `without=shower,washbasin`
- * leaves those pieces out, to make room for `add=bathtub@0,0,0`. `renderer=webgpu` draws the home
+ * leaves those pieces out, to make room for `add=bathtub@0,0,0`. `bed=<seat>` has them go to bed (TASK-098), at home
+ * or with `map=mall1` in the bed of the shop that `piece=` names, and `up=` that many seconds later get up. `renderer=webgpu` draws the home
  * with the other renderer. `wear=item,item` dresses the character with things of the shop, `skin=`
  * is the tone and `lod=low` shows the simple figure.
  */
@@ -170,7 +178,10 @@ const PROBE_LOOK = {
 
 /** What the character of the page does, whichever scene says so. */
 const probePerformance = (): Performance | null =>
-  performanceOf(PROBE_PLAYER) ?? bathers.get(PROBE_PLAYER) ?? activityPerformer.performance;
+  performanceOf(PROBE_PLAYER) ??
+  bathers.get(PROBE_PLAYER) ??
+  sleepers.get(PROBE_PLAYER) ??
+  activityPerformer.performance;
 
 /** A dish that was made for `servings` and has `left`. */
 const probeDish = (
@@ -237,9 +248,49 @@ function setUpBathroom(params: URLSearchParams): void {
   bathroomNews({ type: 'bathroom', playerId: PROBE_PLAYER, visit });
 }
 
+/** Begins the night that `bed=` asks for, a step away from the bed. */
+function setUpBed(params: URLSearchParams): void {
+  if (!params.has('bed')) return;
+  const bed = getActiveInteractables().find(
+    (o) => isBed(o) && (!params.has('piece') || o.id === params.get('piece')),
+  );
+  const seatIndex = Number(params.get('bed'));
+  const pose = bed && getSeatPose(bed, seatIndex, 'sleep');
+  const { home } = useGameStore.getState();
+  const item = home?.items.find(({ id }) => id === bed?.id);
+  const around = home && item && { ...home, item, house: getActiveHouse(), isUsable };
+  const clothes = bed && bedClothes({ bed, seatIndex }, around ?? null);
+  if (!pose || !clothes) return;
+  // The scene takes the colours of what comes off from here.
+  useGameStore.setState(probeLook(params));
+  const leavesAtMs = params.has('up') ? Number(params.get('up')) * 1000 : null;
+  const from = pose.approach;
+  const visit = {
+    objectId: bed.id,
+    seatIndex,
+    from,
+    heading: 0,
+    clothes,
+    elapsedMs: 0,
+    leavesAtMs,
+  };
+  bedNews({ type: 'bed', playerId: PROBE_PLAYER, visit });
+}
+
 function wornInProbe(params: URLSearchParams): Equipment {
   const items = (params.get('wear') ?? '').split(',').flatMap((id) => getShopItem(id) ?? []);
   return { ...EMPTY_EQUIPMENT, ...Object.fromEntries(items.map(({ slot, id }) => [slot, id])) };
+}
+
+/** Who is asked for by `who=`, `skin=` and `wear=`. */
+function probeLook(params: URLSearchParams): {
+  appearance: AvatarAppearance;
+  equipment: Equipment;
+} {
+  const man = { characterModel: 'remy', hairStyle: 1 } as const;
+  const skinTone = Number(params.get('skin') ?? PROBE_LOOK.skinTone);
+  const own = params.get('who') === 'remy' ? man : {};
+  return { appearance: { ...PROBE_LOOK, ...own, skinTone }, equipment: wornInProbe(params) };
 }
 
 /** The character who builds or uses the furniture, with whatever the scene says. */
@@ -249,13 +300,7 @@ function ProbeUser() {
   const hands = useRef<WorkPose | null>(null);
   const modesty = useWorldStore((state) => state.modesty[PROBE_PLAYER]);
   const { search } = window.location;
-  const [look, equipment] = useMemo(() => {
-    const asked = new URLSearchParams(search);
-    const man = { characterModel: 'remy', hairStyle: 1 } as const;
-    const skinTone = Number(asked.get('skin') ?? PROBE_LOOK.skinTone);
-    const own = asked.get('who') === 'remy' ? man : {};
-    return [{ ...PROBE_LOOK, ...own, skinTone }, wornInProbe(asked)];
-  }, [search]);
+  const look = useMemo(() => probeLook(new URLSearchParams(search)), [search]);
   useFrame(() => {
     const performance = probePerformance();
     hands.current = performance?.work ?? null;
@@ -268,8 +313,7 @@ function ProbeUser() {
   return (
     <group ref={group}>
       <CharacterModel
-        appearance={look}
-        equipment={equipment}
+        {...look}
         lod={search.includes('lod=low') ? 'low' : 'full'}
         motion={motion}
         work={hands}
@@ -321,7 +365,7 @@ function HomeProbe({ map }: { map: 'street' | 'house' }) {
   const px = Number(params.get('px') ?? 3.5);
   const pz = Number(params.get('pz') ?? -1.75);
   const builds = params.has('build');
-  const uses = params.has('do') || params.has('visit');
+  const uses = ['do', 'visit', 'bed'].some((name) => params.has(name));
   const follow = params.get('follow');
   useEffect(() => {
     if (isWallView(walls)) useGameStore.getState().setWallView(walls);
@@ -334,6 +378,7 @@ function HomeProbe({ map }: { map: 'street' | 'house' }) {
     if (map !== 'house') return;
     setUpKitchen(new URLSearchParams(window.location.search));
     setUpBathroom(new URLSearchParams(window.location.search));
+    setUpBed(new URLSearchParams(window.location.search));
   }, [map, building, unit]);
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
@@ -398,6 +443,16 @@ function MallFloorProbe() {
     };
   }, [materials, config.materialQuality, config.anisotropy, config.textureScale]);
 
+  const follow = params.get('follow');
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search);
+    if (!asked.has('bed')) return;
+    deliveryClock.frozenAt = asked.has('at') ? Number(asked.get('at')) : null;
+    Object.assign(window, { __simsisProbeClock: deliveryClock });
+    useWorldStore.getState().setMap(floor === 1 ? 'mall1' : 'mall', null);
+    setUpBed(asked);
+  }, [floor]);
+
   const zoom = Number(params.get('zoom') ?? 22);
   const cx = Number(params.get('cx') ?? 0);
   const cz = Number(params.get('cz') ?? 0);
@@ -427,6 +482,13 @@ function MallFloorProbe() {
         {floor === 0 ? (
           <ShopFitouts world={world} materials={materials} detail={config.detail} />
         ) : null}
+        {params.has('bed') ? (
+          <Suspense fallback={null}>
+            <ProbeUser />
+            <ShopBedScene materials={materials} detail={config.detail} />
+          </Suspense>
+        ) : null}
+        {follow ? <FollowCamera view={follow} /> : null}
         <GraphicsEffects />
       </Canvas>
     </div>

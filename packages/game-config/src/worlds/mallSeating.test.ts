@@ -173,7 +173,6 @@ describe('mall1 furniture showroom (TASK-055)', () => {
     for (const bed of beds) {
       expect(bed.actions).toEqual(['sleep']);
       expect(bed.seats).toHaveLength(1);
-      expect(bed.seats[0]?.lyingInset).toBeGreaterThan(0);
     }
   });
 
@@ -218,7 +217,6 @@ describe('mall1 furniture showroom (TASK-055)', () => {
       const pose = getSeatPose(bed, 0);
       expect(pose, bed.id).not.toBeNull();
       if (!pose) continue;
-      expect(pose.lyingInset).toBeGreaterThan(0);
       expect(isWalkable(pose.approach, PLAYER_RADIUS, world.geometry), bed.id).toBe(true);
       expect(findPathWithTarget(start, pose.approach, undefined, grid), bed.id).not.toBeNull();
       expect(Math.abs(bed.position.x - (showroom?.position.x ?? 0))).toBeLessThan(

@@ -1539,6 +1539,19 @@ Characters now render separate garment meshes, hair cards and a few simulated pa
   and do not pay off with some hundreds of particles. A physics engine in WebAssembly is a large dependency for a small part of it.
 - **Low** does not load the cloth files.
 
+## TASK-098 blanket
+
+[Specification](../specs/TASK-098-sleep-pyjamas.md) · [Evidence](../reviews/TASK-098/evidence.md)
+
+| Field                 | Low     | Medium  | High    | Ultra   |
+| --------------------- | ------- | ------- | ------- | ------- |
+| Points of the blanket | 22 × 24 | 22 × 32 | 28 × 40 | 32 × 44 |
+| Moves as cloth        | No      | Yes     | Yes     | Yes     |
+
+- **Shape first.** `blanketShape.ts` lays the blanket on a height field of the body, so it goes through nothing. The solver only adds how far it swings over that, up to 6 cm.
+- **At rest.** The solver runs only while somebody pulls the blanket or turns. With only breathing, the shape is laid again ten times a second; without a body, not at all.
+- **Beds.** A bed in use leaves the merged furniture and is drawn apart until they are up. The time of the cloth counts in the budget of `CLOTH_BUDGET_MS`.
+
 ## TASK-061 character surfaces and mall reflection cadence
 
 [Specification](../specs/TASK-061-character-rendering-realism.md) ·

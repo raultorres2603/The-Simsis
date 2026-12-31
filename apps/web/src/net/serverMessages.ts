@@ -1,7 +1,7 @@
 import {
   ACTIONS,
   findSeatAtPosition,
-  getAnchoredExecution,
+  getSeatedExecution,
   translate,
   type MapId,
   type MessageKey,
@@ -18,6 +18,7 @@ import { handleActionError } from '../game/interactions/actionErrors';
 import { receiveChatMessage } from '../game/interactions/chatReactions';
 import { findInteractable, getActiveInteractables } from '../game/world/activeWorld';
 import { bathroomNews, bathroomRefused, playerLeftBathroom } from '../game/world/bathroom';
+import { bedNews, playerLeftBed } from '../game/world/bed';
 import { confirmConsumed, finishMeal, handleConsumeError } from '../game/world/heldItem';
 import { kitchenNews, kitchenRefused, servingArrived } from '../game/world/homeActivity';
 import { placeLocalPlayer } from '../game/world/placeLocalPlayer';
@@ -93,7 +94,7 @@ function showPlayer({ id, position, rotation, moving }: PlayerState): void {
     return;
   }
   const object = findInteractable(seat.objectId);
-  const actionId = object?.actions.find((action) => getAnchoredExecution(action) !== null) ?? 'sit';
+  const actionId = object?.actions.find((action) => getSeatedExecution(action) !== null) ?? 'sit';
   const now = Date.now();
   useRoomStore.getState().setPlayerAction(id, actionId, now, { ...seat, actionId }, now);
   setRemoteRuntime(id, { position, rotation, moving, seated: true, actionId });
@@ -131,6 +132,7 @@ function onPlayerLeft({ playerId }: MessageOf<'player-left'>): void {
   roomStore.removePlayer(playerId);
   removeRemoteRuntime(playerId);
   playerLeftBathroom(playerId);
+  playerLeftBed(playerId);
   if (name) useGameStore.getState().appendSystemChat(t('chat.notice.left', { name }));
 }
 
@@ -153,9 +155,9 @@ function showMeal(playerId: string, actionId: ActionId, itemId: string): void {
 }
 
 function moveRemoteBody(playerId: string, actionId: ActionId, seat: ActionSeatInput | null): void {
-  const execution = ACTIONS[actionId]?.execution;
-  if (execution?.mode === 'anchored' && seat) sitDownRemote(playerId, actionId, seat, execution);
-  if (execution?.mode === 'release') standUpRemote(playerId, seat);
+  const seated = getSeatedExecution(actionId);
+  if (seated && seat) sitDownRemote(playerId, actionId, seat, seated);
+  if (ACTIONS[actionId]?.execution.mode === 'release') standUpRemote(playerId, seat);
 }
 
 function onPlayerAction(message: MessageOf<'player-action'>): void {
@@ -253,6 +255,7 @@ const HANDLERS: Handlers = {
   },
   'home-assembly': assemblyNews,
   bathroom: bathroomNews,
+  bed: bedNews,
   'home-kitchen': kitchenNews,
   'home-serving': servingArrived,
   'home-kitchen-rejected': kitchenRefused,

@@ -10,7 +10,7 @@ import {
 import { bodySex } from './wornCatalog';
 import { WornCloth, type ClothDetail } from '../cloth/wornCloth';
 import { getCloth, getWorn } from './wornLoader';
-import { bareParts, isOff, type BodyPart, type WornLook } from './wornLooks';
+import { DRESSED, bareParts, isOff, type BodyPart, type Undress, type WornLook } from './wornLooks';
 import { createWornMaterial, type WornKind } from './wornMaterials';
 import type { AvatarAppearance } from '@the-simsis/game-types';
 import { hairInHood, hairUnderHat, waistUnderTop } from './innerLayer';
@@ -37,8 +37,8 @@ export interface WornOutfitInput {
   readonly appearance: AvatarAppearance;
   readonly looks: readonly WornLook[];
   readonly castShadow: boolean;
-  /** Parts of the body with nothing on, not even the default garment (TASK-091). */
-  readonly bare?: ReadonlySet<BodyPart>;
+  /** What is off: not even the default garment covers it (TASK-091). */
+  readonly undress?: Undress;
   /** Null: every garment follows the bones. */
   readonly cloth?: ClothDetail | null;
 }
@@ -64,8 +64,8 @@ export class WornOutfit {
 
   constructor(input: WornOutfitInput) {
     const { scene, rig } = input;
-    const bare = input.bare ?? new Set<BodyPart>();
-    const looks = input.looks.filter((look) => !isOff(look, bare));
+    const undress = input.undress ?? DRESSED;
+    const looks = input.looks.filter((look) => !isOff(look, undress));
     const sex = bodySex(input.appearance.characterModel);
     const parent = rig.reference.parent ?? scene;
     const covered = new Set<BodyPart>();
@@ -88,7 +88,7 @@ export class WornOutfit {
     );
     const top = isWorn('top');
     const hooded = Boolean(top && getWorn(top.asset, sex)!.shape.hood);
-    const defaultTop = bare.has('top') ? undefined : rig.parts.get('top')?.mesh.geometry;
+    const defaultTop = undress.bare.has('top') ? undefined : rig.parts.get('top')?.mesh.geometry;
     const topShape = top ? getWorn(top.asset, sex)!.geometry : defaultTop;
     const fitLegs = (geometry: THREE.BufferGeometry, part: BodyPart) => {
       if (part === 'bottom') {
@@ -118,7 +118,7 @@ export class WornOutfit {
       } else if (look === trousers && look !== top) geometry = fitLegs(geometry, 'bottom');
       else if (look === shoes) geometry = fitLegs(geometry, 'shoes');
       if (geometry !== worn.geometry) this.ownGeometry.push(geometry);
-      const material = createWornMaterial(look.asset, kind, look.color);
+      const material = createWornMaterial(look.asset, kind, look);
       const mesh = new THREE.SkinnedMesh(geometry, material);
       mesh.name = `worn-${look.slot}`;
       mesh.userData.wardrobe = true;
@@ -144,7 +144,7 @@ export class WornOutfit {
 
     // Nothing takes the place of what is off: neither do the default garments.
     const isLoaded = (look: WornLook): boolean => getWorn(look.asset, sex) !== null;
-    for (const part of bareParts(input.looks, bare, isLoaded)) covered.add(part);
+    for (const part of bareParts(input.looks, undress, isLoaded)) covered.add(part);
     // What is left of the default outfit covers its own skin.
     const defaults = scene.userData.hidden as Record<string, string> | undefined;
     for (const part of ['top', 'bottom', 'shoes'] as const) {

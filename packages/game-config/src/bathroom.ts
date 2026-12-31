@@ -1,13 +1,23 @@
 import type { BathroomAct, HomeItem, HomeStructure, Vec2 } from '@the-simsis/game-types';
 import { getFurniture } from './furniture';
 import { pieceCentre } from './homeGrid';
-import { piecesOn, type House } from './homeLayout';
-import { cellUnder, homePlan, type Doorway } from './homeStructure';
-import { kindOf, pointOnPiece, standsBeside, type RestingSpot } from './kitchen';
-import { createWorldNavGrid, planRoute } from './navigation';
+import type { House } from './homeLayout';
+import { homePlan, type Doorway } from './homeStructure';
+import {
+  DRESS,
+  Script,
+  UNDRESS,
+  clothesSpot,
+  gridOf,
+  homeRoomAt,
+  towards,
+  type ClothesSpot,
+  type ErrandPlace,
+  type ErrandStep,
+} from './homeErrand';
+import { kindOf, pointOnPiece } from './kitchen';
+import { planRoute } from './navigation';
 import { NEED_MAX, type NeedId } from './needs';
-import { pathLength } from './homeDelivery';
-import type { WalkabilityGrid } from './pathfinding';
 import { CHARACTER_STANDING_HALF_WIDTH, isCircleClear } from './world';
 import type { FixtureKind } from './worlds/fixtures';
 
@@ -54,12 +64,6 @@ export function bathroomRestore(act: BathroomAct): { need: NeedId; amount: numbe
 // The room
 // ---------------------------------------------------------------------------
 
-/** Index of the inner room of a point, or null outside the walls. */
-export function homeRoomAt(structure: HomeStructure, point: Vec2): number | null {
-  const cell = cellUnder(point);
-  return cell === null ? null : homePlan(structure).roomOf[cell]!;
-}
-
 /**
  * The room that is closed while somebody washes at a piece, or null when there is no door to close: in the
  * room one comes into the home by, and in a public bathroom with many showers, everybody may go on walking.
@@ -85,18 +89,6 @@ const doorPoint = ({ axis, across, min, max }: Doorway, away: number, aside: num
   return axis === 'x' ? { x: along, z: across + away } : { x: across + away, z: along };
 };
 
-const grids = new WeakMap<House, WalkabilityGrid>();
-
-/** The nav grid of a home, built once. */
-function gridOf(house: House): WalkabilityGrid {
-  let grid = grids.get(house);
-  if (!grid) {
-    grid = createWorldNavGrid(house.world.geometry);
-    grids.set(house, grid);
-  }
-  return grid;
-}
-
 /** Where somebody who has to leave a room walks to: outside its nearest door. The entrance as a last resort. */
 export function wayOut(house: House, structure: HomeStructure, room: number, from: Vec2): Vec2 {
   const { geometry, entries } = house.world;
@@ -112,100 +104,8 @@ export function wayOut(house: House, structure: HomeStructure, room: number, fro
   const isOutside = (spot: Vec2): boolean =>
     homeRoomAt(structure, spot) !== room &&
     isCircleClear(spot, CHARACTER_STANDING_HALF_WIDTH, geometry);
-  const route = planRoute(gridOf(house), from, spots.filter(isOutside));
+  const route = planRoute(gridOf(house.world.geometry), from, spots.filter(isOutside));
   return route?.exact ? route.goal : { ...entries[0]!.position };
-}
-
-// ---------------------------------------------------------------------------
-// The clothes
-// ---------------------------------------------------------------------------
-
-/** Where the clothes wait, and from where they are left and taken. */
-export interface ClothesSpot extends RestingSpot {
-  readonly rotation: number;
-  /** On a hook, or folded on something. */
-  readonly isHung: boolean;
-  readonly stand: Vec2;
-}
-
-/** The best places first. `y` is for what has no `surface` in the catalog; `z` is ahead of its middle. */
-const CLOTHES_PLACES: Partial<
-  Readonly<Record<FixtureKind, { rank: number; y?: number; z?: number; isHung?: true }>>
-> = {
-  coatRack: { rank: 0, y: 1.6, isHung: true },
-  bedsideTable: { rank: 1 },
-  lowTable: { rank: 1 },
-  cubeShelf: { rank: 1 },
-  dresser: { rank: 1 },
-  desk: { rank: 1 },
-  mediaUnit: { rank: 1 },
-  toilet: { rank: 2, y: 0.46, z: 0.1 },
-  laundryBasket: { rank: 3, y: 0.56 },
-};
-/** Further than this from where one washes, a room without walls is another place. */
-const CLOTHES_REACH = 3.2;
-/** Room for what is left on the floor. */
-const PILE_RADIUS = 0.17;
-
-/** What a visit is worked out from. `isUsable` leaves out the furniture that is on order or in its box. */
-export interface BathroomPlace {
-  readonly item: HomeItem;
-  readonly items: readonly HomeItem[];
-  readonly house: House;
-  readonly structure: HomeStructure;
-  readonly isUsable: (item: HomeItem) => boolean;
-}
-
-function clothesOn(piece: HomeItem, place: BathroomPlace): (RestingSpot & { rank: number }) | null {
-  const definition = getFurniture(piece.sku);
-  const kind = piece.at && kindOf(piece);
-  const found = kind && CLOTHES_PLACES[kind];
-  const y = found ? (found.y ?? definition?.surface) : undefined;
-  if (!found || y === undefined || !place.isUsable(piece) || piece.id === place.item.id)
-    return null;
-  if (piecesOn(piece.id, place.items).length > 0) return null;
-  return { ...pointOnPiece(piece, 0, found.z ?? 0), y, rank: found.rank };
-}
-
-/** On the floor beside who undresses, out of the way to where they wash. */
-function clothesOnFloor(place: BathroomPlace, stand: Vec2): ClothesSpot {
-  const { geometry } = place.house.world;
-  const centre = pieceCentre(getFurniture(place.item.sku)!, place.item.at!);
-  for (const away of [0.45, 0.55, 0.65]) {
-    for (let turn = 0; turn < 12; turn += 1) {
-      const angle = centre.rotation + Math.PI / 2 + (turn / 12) * Math.PI * 2;
-      const spot = { x: stand.x + Math.sin(angle) * away, z: stand.z + Math.cos(angle) * away };
-      if (!isCircleClear(spot, PILE_RADIUS, geometry)) continue;
-      return { ...spot, y: 0, rotation: centre.rotation, isHung: false, stand };
-    }
-  }
-  return { ...stand, y: 0, rotation: centre.rotation, isHung: false, stand };
-}
-
-/** Where the clothes are left: hung if there is a hook, on a table, on the lid of the toilet or on the floor. */
-export function clothesSpot(place: BathroomPlace, stand: Vec2): ClothesSpot {
-  const { item, items, house, structure } = place;
-  const room = homeRoomAt(structure, stand);
-  const spots = items
-    .flatMap((piece) => {
-      const spot = clothesOn(piece, place);
-      const away = spot ? Math.hypot(spot.x - stand.x, spot.z - stand.z) : Infinity;
-      const isNear = spot && away <= CLOTHES_REACH && homeRoomAt(structure, spot) === room;
-      return isNear ? [{ piece, spot, score: spot.rank * 10 + away }] : [];
-    })
-    .sort((a, b) => a.score - b.score);
-  for (const { piece, spot } of spots) {
-    const stands = standsBeside(spot, house.world.geometry).filter(
-      (point) => homeRoomAt(structure, point) === room,
-    );
-    const route = planRoute(gridOf(house), stand, stands);
-    if (!route?.exact) continue;
-    const { rotation } = pieceCentre(getFurniture(piece.sku)!, piece.at!);
-    const { x, y, z } = spot;
-    const isHung = CLOTHES_PLACES[kindOf(piece)!]!.isHung === true;
-    return { x, y, z, rotation, isHung, stand: route.goal };
-  }
-  return clothesOnFloor({ ...place, item }, stand);
 }
 
 // ---------------------------------------------------------------------------
@@ -245,18 +145,8 @@ export type BathroomStepId =
   | 'relieve'
   | 'wash';
 
-/** One thing done, in seconds since the visit began: the walk there, the act and its end. */
-export interface BathroomStep {
-  readonly id: BathroomStepId;
-  readonly from: number;
-  readonly actsAt: number;
-  readonly to: number;
-  /** The walk before it, from where the last one ended. */
-  readonly path: readonly Vec2[];
-  /** Where the body is during the act: one point, or two when it moves. */
-  readonly way: readonly Vec2[];
-  readonly heading: number;
-}
+export type BathroomStep = ErrandStep<BathroomStepId>;
+export type BathroomPlace = ErrandPlace;
 
 export interface BathroomPlan {
   readonly act: BathroomAct;
@@ -267,9 +157,6 @@ export interface BathroomPlan {
   readonly clothes: ClothesSpot | null;
   readonly end: { readonly position: Vec2; readonly heading: number };
 }
-
-/** Metres and radians a second of somebody who goes from one thing to the next at home. */
-export const ERRAND_PACE = { metres: 1.4, radians: 3.6 } as const;
 
 /**
  * Where somebody may stand before a piece: metres to the right of its middle and from its front, the best first.
@@ -309,79 +196,23 @@ function findStand(item: HomeItem, house: House): Stand | null {
 export const bathroomStand = (item: HomeItem, house: House): Vec2 | null =>
   findStand(item, house)?.point ?? null;
 
-const angleBetween = (from: number, to: number): number =>
-  Math.abs(Math.atan2(Math.sin(to - from), Math.cos(to - from)));
-
-/** What is done, its seconds and, when the body moves meanwhile, where to: a point nobody walks to. */
-type ScriptedAct = readonly [id: BathroomStepId, seconds: number, to?: Vec2];
-
-/** Writes the steps one after another, each from where the last one ended. */
-class Script {
-  readonly steps: BathroomStep[] = [];
-  private clock = 0;
-
-  constructor(
-    private at: Vec2,
-    private heading: number,
-    private readonly house: House,
-  ) {}
-
-  /** Walks somewhere and does some things there, looking the same way. */
-  go(stand: Vec2, heading: number, acts: readonly ScriptedAct[]): this {
-    const route = planRoute(gridOf(this.house), this.at, [stand]);
-    const path = [this.at, ...(route?.exact ? route.waypoints : [stand])];
-    const walk = Math.max(
-      pathLength(path) / ERRAND_PACE.metres,
-      angleBetween(this.heading, heading) / ERRAND_PACE.radians,
-    );
-    this.at = stand;
-    this.heading = heading;
-    for (const [index, [id, seconds, to]] of acts.entries()) {
-      this.add({ id, seconds, to, ...(index === 0 ? { path, walk } : {}) });
-    }
-    return this;
-  }
-
-  /** Turns to look another way, and does some things. */
-  turn(heading: number, acts: readonly ScriptedAct[]): this {
-    this.heading = heading;
-    for (const [id, seconds, to] of acts) this.add({ id, seconds, to });
-    return this;
-  }
-
-  private add(step: {
-    id: BathroomStepId;
-    seconds: number;
-    to: Vec2 | undefined;
-    path?: readonly Vec2[];
-    walk?: number;
-  }): void {
-    const { id, seconds, to, path = [this.at], walk = 0 } = step;
-    const from = this.clock;
-    const actsAt = from + walk;
-    this.clock = actsAt + seconds;
-    const way = to ? [this.at, to] : [this.at];
-    this.steps.push({ id, from, actsAt, to: this.clock, path, way, heading: this.heading });
-    this.at = way.at(-1)!;
-  }
-
-  finish(act: BathroomAct, clothes: ClothesSpot | null): BathroomPlan {
-    const main = this.steps.find(({ id }) => id === 'relieve' || id === 'wash')!;
-    return {
-      act,
-      steps: this.steps,
-      seconds: this.clock,
-      main: { from: main.actsAt, to: main.to },
-      clothes,
-      end: { position: this.at, heading: this.heading },
-    };
-  }
+function finish(
+  { steps, seconds, end }: Script<BathroomStepId>,
+  act: BathroomAct,
+  clothes: ClothesSpot | null,
+): BathroomPlan {
+  const main = steps.find(({ id }) => id === 'relieve' || id === 'wash')!;
+  return { act, steps, seconds, main: { from: main.actsAt, to: main.to }, clothes, end };
 }
 
 /** From the front of the toilet to the feet of who sits on it. */
 const SEATED_FEET = 0.17;
 
-function standAtToilet(script: Script, stand: Vec2, facing: number): Script {
+function standAtToilet(
+  script: Script<BathroomStepId>,
+  stand: Vec2,
+  facing: number,
+): Script<BathroomStepId> {
   return script.go(stand, facing, [
     ['lift-lid', 1.3],
     ['open-fly', 1.2],
@@ -393,11 +224,11 @@ function standAtToilet(script: Script, stand: Vec2, facing: number): Script {
 }
 
 function sitOnToilet(
-  script: Script,
+  script: Script<BathroomStepId>,
   { item }: BathroomPlace,
   stand: Vec2,
   seconds: number,
-): Script {
+): Script<BathroomStepId> {
   const { rotation } = pieceCentre(getFurniture(item.sku)!, item.at!);
   const { model } = getFurniture(item.sku)!;
   const front = 'fixture' in model ? model.halfZ : 0;
@@ -420,30 +251,15 @@ function sitOnToilet(
     ]);
 }
 
-const UNDRESS = [
-  ['shoes-off', 2.4],
-  ['top-off', 2.2],
-  ['top-down', 1.5],
-  ['bottom-off', 2.3],
-  ['bottom-down', 1.4],
-] as const;
-const DRESS = [
-  ['bottom-on', 2.8],
-  ['top-on', 2.6],
-  ['shoes-on', 2.4],
-] as const;
-
-const towards = (from: Vec2, to: Vec2): number => Math.atan2(to.x - from.x, to.z - from.z);
-
 /** Under the shower, and in the bathtub: standing in it, and where the feet are of who lies there. */
 const INSIDE = { shower: { x: 0.02, z: -0.12 }, feet: { x: 0.34, z: 0 } } as const;
 
 function planShower(
-  script: Script,
+  script: Script<BathroomStepId>,
   item: HomeItem,
   { point: stand }: Stand,
   clothes: ClothesSpot,
-): Script {
+): Script<BathroomStepId> {
   const { rotation } = pieceCentre(getFurniture(item.sku)!, item.at!);
   const facing = rotation + Math.PI;
   const inside = pointOnPiece(item, INSIDE.shower.x, INSIDE.shower.z);
@@ -460,11 +276,11 @@ function planShower(
 }
 
 function planBath(
-  script: Script,
+  script: Script<BathroomStepId>,
   item: HomeItem,
   { point: stand, aside }: Stand,
   clothes: ClothesSpot,
-): Script {
+): Script<BathroomStepId> {
   const { rotation } = pieceCentre(getFurniture(item.sku)!, item.at!);
   const facing = rotation + Math.PI;
   const inside = pointOnPiece(item, aside, 0);
@@ -496,19 +312,19 @@ export function planBathroom(
   const found = place.isUsable(item) ? findStand(item, house) : null;
   if (!found) return null;
   const stand = found.point;
-  const script = new Script(from, heading, house);
+  const script = new Script<BathroomStepId>(from, heading, house.world.geometry);
   const facing = pieceCentre(getFurniture(item.sku)!, item.at!).rotation + Math.PI;
   switch (act) {
     case 'pee-standing':
-      return standAtToilet(script, stand, facing).finish(act, null);
+      return finish(standAtToilet(script, stand, facing), act, null);
     case 'pee-seated':
     case 'poo':
-      return sitOnToilet(script, place, stand, act === 'poo' ? 12 : 6.5).finish(act, null);
+      return finish(sitOnToilet(script, place, stand, act === 'poo' ? 12 : 6.5), act, null);
     case 'shower':
     case 'bath': {
       const clothes = clothesSpot(place, stand);
       const plan = act === 'shower' ? planShower : planBath;
-      return plan(script, item, found, clothes).finish(act, clothes);
+      return finish(plan(script, item, found, clothes), act, clothes);
     }
   }
 }

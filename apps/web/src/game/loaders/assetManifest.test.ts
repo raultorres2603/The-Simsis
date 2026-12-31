@@ -17,7 +17,7 @@ describe('asset manifest', () => {
   it('lists every published file under /assets with no duplicates', () => {
     const paths = getAllAssetPaths();
 
-    expect(paths).toHaveLength(173);
+    expect(paths).toHaveLength(170);
     expect(new Set(paths).size).toBe(paths.length);
     for (const path of paths) {
       expect(path.startsWith('/assets/')).toBe(true);
@@ -139,7 +139,7 @@ describe('asset manifest', () => {
     expect(garden.wrap).toBe('clamp');
     expect(getAssetFilePaths(garden)).toHaveLength(3);
     // Only the opaque albedo is a new file; both data URLs are counted once.
-    expect(getAllAssetPaths()).toHaveLength(173);
+    expect(getAllAssetPaths()).toHaveLength(170);
   });
 
   it('ships only 512 variants for the 512-only TASK-017 groups', () => {
@@ -247,9 +247,6 @@ describe('asset manifest', () => {
       StandUp: '/assets/models/animations/stand-up.glb',
       Talking: '/assets/models/animations/talking.glb',
       SittingTalking: '/assets/models/animations/sitting-talking.glb',
-      LieDown: '/assets/models/animations/lie-down.glb',
-      Sleeping: '/assets/models/animations/sleeping.glb',
-      WakeUp: '/assets/models/animations/wake-up.glb',
       Drink: '/assets/models/animations/drink.glb',
       SittingDrink: '/assets/models/animations/sitting-drink.glb',
       Eat: '/assets/models/animations/eat.glb',

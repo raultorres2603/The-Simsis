@@ -8,6 +8,9 @@ Bodies, skins, eyes, eyebrows, eyelashes, teeth and tongues: MakeHuman team, [CC
 Every item below was fitted to the two game bodies, simplified, recompressed and, where the game
 offers a colour, converted to greyscale by `scripts/makehuman/`.
 
+The pyjama is the cut of `top-1800` and `bottom-1809` with textures of this project
+(`pyjama-top` and `pyjama-bottom`, by `scripts/makehuman/build-pyjama.mjs`).
+
 | File                            | Title                                  | Author                           | Licence                                                       | Source                                                                                 |
 | ------------------------------- | -------------------------------------- | -------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | `top-1104`                      | Turtle Neck                            | MargaretToigo                    | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | <http://www.makehumancommunity.org/node/1104>                                          |

@@ -11,6 +11,7 @@ import { Lighting } from '../Lighting';
 import { createWaterTexture } from '../../textures';
 import { waterSurfaceLevel } from '../waterSurface';
 import { PortalGate } from '../world/PortalGate';
+import { ShopBedScene } from '../home/bed/BedScene';
 import { MallAtmosphere } from './MallAtmosphere';
 import { Fixtures, SeatingInstances, ShopFitouts } from './MallFurnishing';
 import { MallShell } from './MallShell';
@@ -112,6 +113,7 @@ export function MallScene({ floor }: { floor: 0 | 1 }) {
       <CafeSigns world={world} />
       <AtriumSigns world={world} floor={floor} />
       <SeatingInstances world={world} materials={materials} detail={detail} />
+      <ShopBedScene materials={materials} detail={detail} />
       <Fixtures world={world} materials={materials} detail={detail} floor={floor} />
       {floor === 0 ? <ShopFitouts world={world} materials={materials} detail={detail} /> : null}
       {world.portals.map((portal) => (

@@ -2,7 +2,7 @@ import {
   DINE_SERVE_SECONDS,
   SIT_ENTER_PHASE,
   STAND_EXIT_PHASE,
-  getAnchoredExecution,
+  getSeatedExecution,
   type ResolvedActionAnchor,
 } from '@the-simsis/game-config';
 import { describe, expect, it } from 'vitest';
@@ -612,53 +612,10 @@ describe('source-window motion sampling', () => {
   });
 
   describe('TASK-055 sleep and consume gestures', () => {
-    const SLEEP_CLIPS: readonly CharacterClipRole[] = [
-      ...ALL_CLIPS,
-      'LieDown',
-      'Sleeping',
-      'WakeUp',
-    ];
-
-    it('maps sleep to the lying clips and never to the sitting clips', () => {
-      expect(actionClipForKind('sleep', 'enter', true)).toBe('LieDown');
-      expect(actionClipForKind('sleep', 'occupied', true)).toBe('Sleeping');
-      expect(actionClipForKind('sleep', 'exit', false)).toBe('WakeUp');
-    });
-
-    it('resumes the sleeping loop after a remount', () => {
-      const decision = advanceActionMachine(
-        createActionMachineState(0),
-        input({
-          seated: true,
-          seatedActionId: 'sleep',
-          hasClip: (role) => SLEEP_CLIPS.includes(role),
-        }),
-      );
-      expect(decision.state.state).toBe('sitting');
-      expect(decision.transition).toEqual({ type: 'enter', clip: 'Sleeping', state: 'sitting' });
-    });
-
-    it('consumes a chat Talk while asleep without leaving the lying pose', () => {
-      const asleep = advanceActionMachine(
-        createActionMachineState(0),
-        input({
-          seated: true,
-          seatedActionId: 'sleep',
-          hasClip: (role) => SLEEP_CLIPS.includes(role),
-        }),
-      ).state;
-      const decision = advanceActionMachine(
-        asleep,
-        input({
-          seated: true,
-          seatedActionId: 'sleep',
-          trigger: trigger('talk', 'overlay', 5),
-          hasClip: (role) => SLEEP_CLIPS.includes(role),
-        }),
-      );
-      expect(decision.state.state).toBe('sitting');
-      expect(decision.state.lastRevision).toBe(5);
-      expect(decision.transition.type).toBe('none');
+    it('has no clip for sleep: the scene of the bed poses the body (TASK-098)', () => {
+      for (const phase of ['enter', 'occupied', 'exit'] as const) {
+        expect(actionClipForKind('sleep', phase, phase !== 'exit')).toBeNull();
+      }
     });
 
     it('never takes the body for eat or drink: the meal layer poses the arms (TASK-070)', () => {
@@ -669,7 +626,7 @@ describe('source-window motion sampling', () => {
     });
 
     it('serves standing before the sit-down windows of dine open (TASK-070)', () => {
-      const phase = getAnchoredExecution('dine')!.enterPhase;
+      const phase = getSeatedExecution('dine')!.enterPhase;
       const timing = resolvePhaseTiming(phase, phase.sourceDurationSeconds);
       const sit = resolvePhaseTiming(SIT_ENTER_PHASE, SIT_ENTER_PHASE.sourceDurationSeconds);
       expect(timing.settleStartSeconds).toBeCloseTo(sit.settleStartSeconds + DINE_SERVE_SECONDS);

@@ -1,8 +1,6 @@
 import {
   ACTION_CLIP_ROLES,
-  LIE_DOWN_ENTER_PHASE,
   getMealSpot,
-  WAKE_UP_EXIT_PHASE,
   type MealSpot,
   type ResolvedActionAnchor,
 } from '@the-simsis/game-config';
@@ -32,22 +30,13 @@ import {
   type ActionOverlayPlayback,
   type CharacterActionTrigger,
   type CharacterClipRole,
-  PROCEDURAL_SLEEP_ROLES,
 } from './characterAnimation';
 import type { DiningStage } from './mealLayer';
-import { lyingProgress } from './proceduralPose';
 import type { VariantPicker } from './variantLayer';
 import { findInteractable } from '../world/activeWorld';
 
-/** Live lying pose written by the overlay and applied by the model after the mixer update. */
-export interface CharacterPoseState {
-  /** 0 upright, 1 flat on the bed. */
-  lying: number;
-  /** Visual slide towards the anchor's local -Z while lying, in metres. */
-  inset: number;
-  /** True while a licensed clip lays the body down, so the model only turns (`yaw` mode). */
-  clipDriven: boolean;
-  /** TASK-070: progress of the dine action and the table setting it uses. */
+/** TASK-070: progress of the dine action and the table setting it uses, for the meal layer. */
+export interface DiningMoment {
   stage: DiningStage;
   stageSeconds: number;
   spot: MealSpot | null;
@@ -63,67 +52,12 @@ const TALK_VARIANT_ROLES = [
   'SittingChat',
 ] as const;
 
-const PROCEDURAL_SLEEP_DURATION: Record<(typeof PROCEDURAL_SLEEP_ROLES)[number], number> = {
-  LieDown: LIE_DOWN_ENTER_PHASE.sourceDurationSeconds,
-  Sleeping: 0,
-  WakeUp: WAKE_UP_EXIT_PHASE.sourceDurationSeconds,
-};
-
-interface ProceduralSleepClipsProps {
-  idleClip: THREE.AnimationClip;
-  mixer: THREE.AnimationMixer;
-  licensed: Partial<Record<CharacterClipRole, string>>;
-  registryRef: MutableRefObject<Partial<Record<CharacterClipRole, THREE.AnimationAction>>>;
-}
-
-/**
- * TASK-055 fallback sleep clips for a character without a licensed sleep path: the model's own
- * licensed Idle tracks under the sleep role names. LieDown/WakeUp last exactly their phase source duration so transition
- * timing is not rescaled; Sleeping loops the idle breathing. The lying transform does the rest.
- * A role with a real manifest path is skipped, so imported clips win automatically.
- */
-function ProceduralSleepClips({
-  idleClip,
-  mixer,
-  licensed,
-  registryRef,
-}: ProceduralSleepClipsProps) {
-  useLayoutEffect(() => {
-    const registry = registryRef.current;
-    const created: [CharacterClipRole, THREE.AnimationAction][] = [];
-    for (const role of PROCEDURAL_SLEEP_ROLES) {
-      if (licensed[role] || registry[role]) continue;
-      const duration = PROCEDURAL_SLEEP_DURATION[role] || idleClip.duration;
-      const clip = new THREE.AnimationClip(role, duration, idleClip.tracks);
-      const action = mixer.clipAction(clip);
-      if (isOneShotActionClip(role)) {
-        action.setLoop(THREE.LoopOnce, 1);
-        action.clampWhenFinished = true;
-      } else {
-        action.setLoop(THREE.LoopRepeat, Infinity);
-      }
-      registry[role] = action;
-      created.push([role, action]);
-    }
-    return () => {
-      for (const [role, action] of created) {
-        if (registry[role] === action) delete registry[role];
-        action.stop();
-        mixer.uncacheAction(action.getClip());
-      }
-    };
-  }, [idleClip, licensed, mixer, registryRef]);
-  return null;
-}
-
 interface ActionClipLoaderProps {
   path: string;
   role: CharacterClipRole;
   mixer: THREE.AnimationMixer;
   boneNames: ReadonlySet<string>;
   registryRef: MutableRefObject<Partial<Record<CharacterClipRole, THREE.AnimationAction>>>;
-  /** Actions built from a licensed GLB, as opposed to the procedural sleep fallback. */
-  licensedActions?: WeakSet<THREE.AnimationAction>;
   /** Fills the bones the clip has no track for; see `completeWithPose`. */
   restPose?: THREE.AnimationClip | null;
   /** Where the hips of this body rest, for the clips that sway them. */
@@ -136,7 +70,6 @@ export function ActionClipLoader({
   mixer,
   boneNames,
   registryRef,
-  licensedActions,
   restPose,
   hipsRest,
 }: ActionClipLoaderProps) {
@@ -162,12 +95,10 @@ export function ActionClipLoader({
     if (!action) return;
     const registry = registryRef.current;
     registry[role] = action;
-    licensedActions?.add(action);
     return () => {
       if (registry[role] === action) delete registry[role];
-      licensedActions?.delete(action);
     };
-  }, [action, licensedActions, registryRef, role]);
+  }, [action, registryRef, role]);
 
   return null;
 }
@@ -231,12 +162,12 @@ export interface CharacterActionOverlayProps {
   debugLocal?: boolean;
   /** Receives a DEV snapshot read on demand by the keyed registry. */
   debugRef?: MutableRefObject<ActionOverlayDebug | null>;
-  /** Licensed Idle clip used as the procedural sleep source (TASK-055). */
+  /** Licensed Idle clip that fills the bones a talk variant has no track for. */
   idleClip?: THREE.AnimationClip | null;
   /** Where the hips of this body rest, for the clips that sway them. */
   hipsRest?: THREE.Vector3;
-  /** Receives the lying pose every frame. */
-  poseRef?: MutableRefObject<CharacterPoseState>;
+  /** Receives the moment of the meal every frame. */
+  diningRef?: MutableRefObject<DiningMoment>;
   /** Picks the talking variant of the moment. */
   picker?: VariantPicker;
 }
@@ -267,11 +198,10 @@ export function CharacterActionOverlay({
   debugRef,
   idleClip = null,
   hipsRest,
-  poseRef,
+  diningRef,
   picker,
 }: CharacterActionOverlayProps) {
   const registryRef = useRef<Partial<Record<CharacterClipRole, THREE.AnimationAction>>>({});
-  const licensedActions = useMemo(() => new WeakSet<THREE.AnimationAction>(), []);
   const currentActionRef = useRef<THREE.AnimationAction | null>(null);
   const machineRef = useRef<ActionMachineState>(createActionMachineState(0));
   const clockRef = useRef(0);
@@ -451,33 +381,21 @@ export function CharacterActionOverlay({
       stepState.previous = sample ? { ...sample.position } : null;
     }
 
-    if (poseRef) {
-      const lyingActionId = decision.state.actionId ?? transition?.actionId ?? seatedActionId;
-      poseRef.current.lying = lyingProgress(
-        decision.state.state,
-        lyingActionId,
-        sample?.verticalProgress ?? 0,
-        seated,
-      );
-      poseRef.current.inset = anchor?.lyingInset ?? 0;
+    if (diningRef) {
       const stage = diningStage(
         decision.state.state,
         transition?.actionId ?? seatedActionId ?? null,
         elapsedSeconds,
         transition?.clipPhase.leadInSeconds ?? 0,
       );
-      poseRef.current.stage = stage;
-      poseRef.current.stageSeconds = elapsedSeconds;
+      diningRef.current.stage = stage;
+      diningRef.current.stageSeconds = elapsedSeconds;
       if (stage === 'none') spotAnchorRef.current = null;
       else if (anchor && spotAnchorRef.current !== anchor) {
         spotAnchorRef.current = anchor;
-        poseRef.current.spot = getMealSpot(findInteractable(anchor.objectId), anchor.seatIndex);
+        diningRef.current.spot = getMealSpot(findInteractable(anchor.objectId), anchor.seatIndex);
       }
-      if (stage === 'none') poseRef.current.spot = null;
-      // Keep the last mode between clips (for example the frame locomotion takes over) so the
-      // lying pose never switches between tilt and yaw while the body is down.
-      const current = currentActionRef.current;
-      if (current) poseRef.current.clipDriven = licensedActions.has(current);
+      if (stage === 'none') diningRef.current.spot = null;
     }
 
     onActionFrame?.({
@@ -520,14 +438,6 @@ export function CharacterActionOverlay({
 
   return (
     <>
-      {idleClip ? (
-        <ProceduralSleepClips
-          idleClip={idleClip}
-          mixer={mixer}
-          licensed={paths.actionClips}
-          registryRef={registryRef}
-        />
-      ) : null}
       {TALK_VARIANT_ROLES.map((role) => {
         const path = paths.variantClips[role];
         if (!path) return null;
@@ -539,7 +449,6 @@ export function CharacterActionOverlay({
               mixer={mixer}
               boneNames={boneNames}
               registryRef={registryRef}
-              licensedActions={licensedActions}
               restPose={idleClip}
               hipsRest={hipsRest}
             />
@@ -557,7 +466,6 @@ export function CharacterActionOverlay({
               mixer={mixer}
               boneNames={boneNames}
               registryRef={registryRef}
-              licensedActions={licensedActions}
             />
           </AssetBoundary>
         );

@@ -284,7 +284,7 @@ describe.each(['male', 'female'] as const)('the %s body', (sex) => {
         appearance: appearance(sex === 'male' ? 'remy' : 'kate'),
         looks: [{ slot: 'bottom', asset: 'bottom-746', covers: ['bottom'] }],
         castShadow: true,
-        bare: new Set(bare),
+        undress: { bare: new Set(bare), pyjama: null },
       });
     const naked = wear('top', 'bottom', 'shoes');
     // Not even the default garments, which the wardrobe hides by what is covered.
@@ -317,11 +317,13 @@ describe.each(['male', 'female'] as const)('the %s body', (sex) => {
           appearance: body,
           looks,
           castShadow: true,
-          bare,
+          undress: { bare, pyjama: null },
         });
         const drawn = new Set(outfit.shown.flatMap((look) => look.covers));
         const uncovered = [...outfit.covered].filter((part) => !drawn.has(part));
-        expect(new Set(uncovered)).toEqual(bareParts(looks, bare, () => isLoaded));
+        expect(new Set(uncovered)).toEqual(
+          bareParts(looks, { bare, pyjama: null }, () => isLoaded),
+        );
         outfit.dispose();
       }
     },

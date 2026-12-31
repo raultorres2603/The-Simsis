@@ -28,6 +28,7 @@ import { localPlayerRuntime } from './systems/localPlayer';
 import { attachSceneAction, type ScenePoint } from './systems/sceneAction';
 import { floorUnder, targetUnder, type SceneTarget } from './systems/sceneTarget';
 import { isBodyHeld } from './world/bathroom';
+import { isSettled } from './world/bed';
 import { remindRightClick, requestWardrobe } from './world/homeActivity';
 import { requestWorldTarget } from './world/placeActions';
 import { cancelPendingPlace } from './world/placeState';
@@ -145,7 +146,7 @@ function applyTarget(
       return openActionMenu({ target: { kind: 'plate', id: target.plate.id }, screenX, screenY });
   }
   // A seated character stands up first: seats and doors are asked for again.
-  if (localPlayerRuntime.seated || localPlayerRuntime.transition) {
+  if (isSettled()) {
     if (localPlayerRuntime.transition !== 'standing-up') requestStandUp();
     return;
   }
@@ -161,7 +162,7 @@ function applyTarget(
 /** Walks to a point, from a seat too. */
 function walkTo(point: { readonly x: number; readonly z: number }, running: boolean): void {
   // A positional transition owns the body: the walk waits for it, or cancels the way down.
-  if (localPlayerRuntime.transition || localPlayerRuntime.seated) {
+  if (isSettled()) {
     requestStandUp(point, running);
     return;
   }

@@ -22,7 +22,11 @@ import { isMakeHumanBody } from '../makehuman/bodyCoverage';
 import type { ClothFrame } from '../cloth/clothPart';
 import { crouchOf } from '../cloth/crouch';
 import { WornOutfit } from '../makehuman/wornOutfit';
-import { resolveWornLooks, type WornLook as FittedLook } from '../makehuman/wornLooks';
+import {
+  resolveWornLooks,
+  type Undress,
+  type WornLook as FittedLook,
+} from '../makehuman/wornLooks';
 
 /**
  * TASK-059 character wardrobe: everything one character wears.
@@ -116,8 +120,8 @@ export interface WardrobeOptions {
   readonly isLocal?: boolean;
   /** The fitted MakeHuman items; resolved from the equipment when omitted. */
   readonly fitted?: readonly FittedLook[];
-  /** Parts with nothing on (TASK-091). */
-  readonly bare?: ReadonlySet<GarmentSlot>;
+  /** What is off (TASK-091). */
+  readonly undress?: Undress;
 }
 
 export interface WardrobeStepStats {
@@ -197,7 +201,7 @@ export class CharacterWardrobe {
         appearance,
         looks: fitted,
         castShadow,
-        bare: options.bare,
+        undress: options.undress,
         cloth: clothDetailOf(quality, options.isLocal === true),
       });
       (this as { outfit: WornOutfit | null }).outfit = outfit;

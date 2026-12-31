@@ -121,14 +121,13 @@ export function withRestore(
   return { ...ticked, values: restoreNeed(ticked.values, need, amount) };
 }
 
-/** Recovery activity implied by the anchored action that owns the player's seat. */
+/**
+ * Recovery activity implied by the anchored action that owns the player's seat. Whoever is in a bed is only asleep
+ * once they lie in it (TASK-098): the room of the beds says when.
+ */
 export function activityForSeat(seat: { actionId: ActionId } | null): NeedsActivity {
-  if (!seat) return 'none';
+  if (!seat || seat.actionId === 'sleep') return 'none';
   return getAnchoredExecution(seat.actionId)?.needsActivity ?? 'none';
-}
-
-export function isSleepingSeat(seat: { actionId: ActionId } | null): boolean {
-  return activityForSeat(seat) === 'sleeping';
 }
 
 export function snapshotDue(state: NeedsSessionState, now: number): boolean {

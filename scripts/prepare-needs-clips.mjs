@@ -41,9 +41,6 @@ export const NEEDS_CLIPS = [
     clip: 'SittingDrink',
     trim: [7.2, 11.7],
   },
-  { source: 'laying sleeping.fbx', out: 'sleeping.glb', clip: 'Sleeping' },
-  { source: 'lying down.fbx', out: 'lie-down.glb', clip: 'LieDown' },
-  { source: 'lying down.fbx', out: 'wake-up.glb', clip: 'WakeUp', reverse: true },
 ];
 
 /** `mixamorig:LeftHand` ↔ `mixamorig:RightHand`; names without a side are unchanged. */

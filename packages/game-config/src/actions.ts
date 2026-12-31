@@ -9,15 +9,7 @@ export { ACTION_IDS, type ActionId } from '@the-simsis/game-types';
  * shared action catalog stay free of React and Three.js.
  */
 export type ActionClipRole =
-  | 'Wave'
-  | 'SitDown'
-  | 'Sitting'
-  | 'StandUp'
-  | 'Talking'
-  | 'SittingTalking'
-  | 'LieDown'
-  | 'Sleeping'
-  | 'WakeUp';
+  'Wave' | 'SitDown' | 'Sitting' | 'StandUp' | 'Talking' | 'SittingTalking';
 
 export type ActionIcon =
   | 'Armchair'
@@ -30,9 +22,6 @@ export type ActionIcon =
   | 'Coffee'
   | 'Sandwich'
   | 'Utensils';
-
-/** Body posture while an anchored action is occupied. */
-export type AnchoredPose = 'seated' | 'lying';
 
 /**
  * Source-clip timing for one enter or exit transition.
@@ -71,7 +60,9 @@ export interface AnchoredClipRoles {
  * clip. New furniture reuses this mode; nothing in the renderer or room reads a
  * furniture-specific id.
  */
-export interface AnchoredActionExecution {
+export type AnchoredActionExecution = SeatedActionExecution | LyingActionExecution;
+
+interface AnchorRules {
   readonly mode: 'anchored';
   /** Action id that leaves this anchor (for example `stand`). */
   readonly releaseActionId: ActionId;
@@ -88,16 +79,22 @@ export interface AnchoredActionExecution {
   readonly rateLimitMs: number;
   /** How long the Wave control stays unavailable after this trigger, in milliseconds. */
   readonly waveGuardMs: number;
+}
+
+/** Clips take the body to the seat and back. */
+export interface SeatedActionExecution extends AnchorRules {
+  readonly pose: 'seated';
   readonly clips: AnchoredClipRoles;
   readonly enterPhase: ClipPhaseProfile;
   readonly exitPhase: ClipPhaseProfile;
-  /**
-   * Posture while occupied. `lying` turns the body onto the bed: licensed sleep clips lay it
-   * down themselves, and the procedural fallback tilts the whole model.
-   */
-  readonly pose: AnchoredPose;
   /** Needs activity while occupied (TASK-055). */
-  readonly needsActivity: 'sitting' | 'sleeping';
+  readonly needsActivity: 'sitting';
+}
+
+/** The room plans the whole visit (`bedtime.ts`) and the scene of the bed poses the body. */
+export interface LyingActionExecution extends AnchorRules {
+  readonly pose: 'lying';
+  readonly needsActivity: 'sleeping';
 }
 
 /** Leaving the current anchor. `/ 0` rate limit means self-limiting and exempt. */
@@ -159,30 +156,6 @@ export const STAND_EXIT_PHASE: ClipPhaseProfile = {
   visibleEndSourceSeconds: 2.4,
   settleWindowSourceSeconds: [1.2, 2.4],
   verticalWindowSourceSeconds: [0.8, 1.9],
-};
-
-/**
- * Measured source timing for `lie-down.glb` (Mixamo "Laying Down On An Exam Table/Bed", TASK-055):
- * the body stays still until 1.0 s, the Hip slides back 1.0–2.25 s, the torso lies back
- * 2.25–4.0 s and is flat by about 4.25 s of the 5.733333 s source clip. The procedural fallback
- * uses the same timeline when the clip is missing.
- */
-export const LIE_DOWN_ENTER_PHASE: ClipPhaseProfile = {
-  sourceDurationSeconds: 5.733333,
-  visibleEndSourceSeconds: 4.5,
-  settleWindowSourceSeconds: [1.0, 2.25],
-  verticalWindowSourceSeconds: [1.0, 4.0],
-};
-
-/**
- * Measured source timing for `wake-up.glb`, the lie-down clip played backwards: the torso sits up
- * 1.733–3.483 s and the Hip slides forward 3.483–4.733 s of the 5.733333 s source clip.
- */
-export const WAKE_UP_EXIT_PHASE: ClipPhaseProfile = {
-  sourceDurationSeconds: 5.733333,
-  visibleEndSourceSeconds: 4.733,
-  settleWindowSourceSeconds: [3.483, 4.733],
-  verticalWindowSourceSeconds: [1.733, 4.733],
 };
 
 /** Time to put the plate or cup on the table before sitting down to eat (TASK-070). */
@@ -283,9 +256,6 @@ export const ACTIONS: Record<ActionId, ActionDefinition> = {
       maxServerDistance: 2.5,
       rateLimitMs: 500,
       waveGuardMs: 600,
-      clips: { enter: 'LieDown', occupied: 'Sleeping', exit: 'WakeUp' },
-      enterPhase: LIE_DOWN_ENTER_PHASE,
-      exitPhase: WAKE_UP_EXIT_PHASE,
       pose: 'lying',
       needsActivity: 'sleeping',
     },
@@ -352,6 +322,7 @@ export const ACTION_CLIP_ROLES: readonly ActionClipRole[] = (() => {
   for (const definition of Object.values(ACTIONS)) {
     const execution = definition.execution;
     if (execution.mode === 'anchored') {
+      if (execution.pose === 'lying') continue;
       add(execution.clips.enter);
       add(execution.clips.occupied);
       add(execution.clips.exit);
@@ -372,6 +343,12 @@ export function isAnchoredAction(actionId: ActionId): boolean {
 export function getAnchoredExecution(actionId: ActionId): AnchoredActionExecution | null {
   const execution = ACTIONS[actionId]?.execution;
   return execution?.mode === 'anchored' ? execution : null;
+}
+
+/** The anchored execution of what is done sitting, or null for every other action. */
+export function getSeatedExecution(actionId: ActionId): SeatedActionExecution | null {
+  const execution = getAnchoredExecution(actionId);
+  return execution?.pose === 'seated' ? execution : null;
 }
 
 /** The release execution for an id, or null for every other mode. */

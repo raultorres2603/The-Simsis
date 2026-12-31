@@ -238,18 +238,4 @@ describe('remote action triggers', () => {
       }),
     ).toMatchObject({ actionId: 'dine', phase: 'enter' });
   });
-
-  it('resumes a remote sleeper in the sleeping loop', () => {
-    const result = buildRemoteActionTrigger({
-      action: action({
-        actionId: 'sleep',
-        seated: { objectId: 'mall1-showroom-bed-0', seatIndex: 0, actionId: 'sleep' },
-        objectId: 'mall1-showroom-bed-0',
-        seatIndex: 0,
-      }),
-      runtime: undefined,
-    });
-    expect(result).toMatchObject({ actionId: 'sleep', phase: 'occupied' });
-    expect(result?.anchor?.lyingInset).toBeGreaterThan(0);
-  });
 });

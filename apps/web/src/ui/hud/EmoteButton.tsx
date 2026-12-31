@@ -17,6 +17,7 @@ import { roomClient } from '../../net/roomClient';
 export function EmoteButton() {
   const { t } = useTranslation();
   const status = useRoomStore((state) => state.status);
+  const selfId = useRoomStore((state) => state.selfId);
   const showToast = useGameStore((state) => state.showToast);
   const [coolingDown, setCoolingDown] = useState(false);
   const timerRef = useRef<number | null>(null);
@@ -29,7 +30,8 @@ export function EmoteButton() {
   const isOnline = status === 'online';
   // A bite or sip owns the hands until the item is finished.
   const eating = useWorldStore((state) => state.heldItem?.status === 'consumed');
-  const actionBlocked = localAction.blocked || eating;
+  const inBed = useWorldStore(({ beds }) => selfId !== null && selfId in beds);
+  const actionBlocked = localAction.blocked || eating || inBed;
   const disabled = !isOnline || coolingDown || actionBlocked;
 
   useEffect(() => {

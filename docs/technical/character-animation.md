@@ -48,7 +48,7 @@ feet meet the floor where the character stands now.
 ## Variants
 
 `VARIANT_SETS` holds one set per situation (`idle`, `talking`, `sittingTalking`, `wave`, `sitting`,
-`sittingGesture`, `sleeping`). A variant has a weight, an optional cooldown, and a clip, bone offsets,
+`sittingGesture`). A variant has a weight, an optional cooldown, and a clip, bone offsets,
 or both. Time is cut into slots of uneven length; `pickVariant` chooses one variant per slot from the
 character's seed and the slot number only. So two clients agree without messages, no posture repeats
 back to back while it has a cooldown, and characters do not change together. The seed is the player id
@@ -60,7 +60,6 @@ or the NPC name.
 | Talking (stand or seat) | the base clip, gestures, explaining, a shrug, a laugh, a nod                      |
 | Waving                  | the shipped wave, a greeting or a nod with the hand                               |
 | Sitting                 | neutral, relaxed, lean forward, casual legs, plus small head and posture gestures |
-| Sleeping                | on the back, on the side, curled                                                  |
 
 To add a variant, add a data entry. A new clip also needs a converter entry, a manifest entry, a role,
 and a notices row (see [Mesh2Motion workflow](mesh2motion-workflow.md)). A missing or broken clip
@@ -212,9 +211,9 @@ A simple grid of particles is simulated on the CPU, and the visible mesh follows
 - **Drawing.** Each particle is a matrix of a skeleton (`clothSkeleton.ts`) and each loose vertex takes four of them (`clothBinding.ts`). Shadows and
   WebGPU need nothing of their own.
 - **Rest.** After 0.6 s still it sleeps: only the check that wakes it is left, when a limb moves 8 mm. A new garment, a new map or a teleport starts at rest.
-- **Crouching** gives the garment back to the bones without a jump (`crouch.ts`), and so do lying down and getting up (`isLyingDownOrUp` in `motion/stance.ts`).
+- **Crouching** gives the garment back to the bones without a jump (`crouch.ts`).
 - **Skin.** The files name the skin under loose cloth. It is drawn, so a lifted hem shows a leg and not a hole, and goes in up to 1.5 cm.
-- **Sheets.** `clothSheet.ts` is a rectangle with points that are held and released. Clothes carried in the bathroom and the curtains of the flat use it.
+- **Sheets.** `clothSheet.ts` is a rectangle with points that are held and released. Clothes that are carried, the curtains of the flat and the blanket use it.
 
 The grids are files made by [`build-cloth.mjs`](../../scripts/makehuman/README.md#cloth). Try a garment, a fabric and a movement at
 `/?characterProbe=1&bench=1&worn=full-3171`; `grid=1` shows the grid and the capsules.
@@ -222,7 +221,7 @@ The grids are files made by [`build-cloth.mjs`](../../scripts/makehuman/README.m
 ## Limitations
 
 - Cloth does not collide with itself or with the cloth of another garment, so deep folds may cross.
-- The cloth of a character that crouches, lies down or gets up, of anybody on Low and of far characters follows the bones.
+- The cloth of a character that crouches, of anybody on Low and of far characters follows the bones.
 - Only the player moves the curtains.
 - Other players see an empty plate being served; the food or cup replaces it when the diner starts to eat,
   because the room learns the item from the consumed receipt. Someone who joins during a meal sees the
@@ -268,10 +267,21 @@ node scripts/gait-metrics.mjs OUT/jog.gait.json
 
 To see somebody work, from any side and without signing in, open
 `?mallProbe=1&map=house&walls=down&zoom=380&do=cook:roast-chicken:4&follow=60,18`; `do=` also takes `serve:`, `store:`, `wash:`
-and `dress`. For a table, `?characterProbe=1&motion=dine&item=roast-chicken&cam=table`.
+and `dress`. For a night, `bed=0`, with `up=60` to get up after 60 seconds.
+For a table, `?characterProbe=1&motion=dine&item=roast-chicken&cam=table`.
 
 Routes: `straight`, `stops`, `reverse`, `corners`, `speeds` and `spin`; `ground=slope|stairs` for a floor that
-is not flat; `face=jawOpen:0.4,browDown:1` holds a face; `motion=talk|sleep|eat|dine|sit`.
+is not flat; `face=jawOpen:0.4,browDown:1` holds a face; `motion=talk|eat|dine|sit`.
+
+## A night in bed (TASK-098)
+
+- **The plan** (`planBedtime` in `packages/game-config/src/bedtime.ts`) says each step, its place and its time, for the room and the browser. It
+  shares walking, undressing and dressing with the bathroom (`homeErrand.ts`, `scene/home/activity/clothesActs.ts`).
+- **The body** (`scene/home/bed/bedPoses.ts`) is a set of targets in the frame of the bed: hips, chest, head, hands and feet. Each part has its own
+  part of the time, so the body never turns as a block. Asleep it goes from the back to either side and back, slowly, and the ribs breathe. `lyingLayer.ts` puts the skeleton there, before the work layer.
+- **The blanket** (`scene/bedding/`) has a fixed shape worked out from capsules around the body, and a `ClothSheet` that may leave it by a few centimetres. The hands
+  hold its edge while they move it. Pillows give way under the head.
+- **The pyjama** is a look and not equipment (`wornLooks.ts`). What is off, with it half on too, decides the veil (`modesty.ts`).
 
 ## Related sources
 

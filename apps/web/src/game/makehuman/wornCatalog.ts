@@ -101,9 +101,21 @@ export function makeHumanFilePaths(): string[] {
     for (const tone of [0, 2, 4]) paths.push(texturePath(skinTextureName(sex, tone)));
   }
   for (const name of EYE_TEXTURES) paths.push(texturePath(name));
+  for (const { texture } of PYJAMA) paths.push(texturePath(texture));
   paths.push(texturePath('teeth'), MAKEHUMAN_CREDITS_PATH);
   return paths;
 }
+
+/**
+ * What everybody sleeps in (TASK-098): the cut of two garments of the pack with a fabric of its own, made by
+ * `scripts/makehuman/build-pyjama.mjs`. It is not equipment: nobody buys it, owns it or saves it.
+ */
+export const PYJAMA = [
+  { part: 'top', asset: 'top-1800', texture: 'pyjama-top' },
+  { part: 'bottom', asset: 'bottom-1809', texture: 'pyjama-bottom' },
+] as const;
+/** Of its fabric, for what is folded and for the simple figure. */
+export const PYJAMA_COLOR = '#7e9ebe';
 
 /** Iris textures in the order of `EYE_COLORS`. */
 export const EYE_TEXTURES = [

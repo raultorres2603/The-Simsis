@@ -541,6 +541,29 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
       .nullable(),
   }),
   z.strictObject({
+    type: z.literal('bed'),
+    playerId: z.string().min(1).max(64),
+    visit: z
+      .strictObject({
+        objectId: z.string().min(1).max(64),
+        seatIndex: z.number().int().min(0).max(8),
+        from: positionSchema,
+        heading: z.number().finite(),
+        clothes: z.strictObject({
+          x: z.number().finite(),
+          y: z.number().finite(),
+          z: z.number().finite(),
+          rotation: z.number().finite(),
+          isHung: z.boolean(),
+          stand: positionSchema,
+          isOnlyShoes: z.boolean(),
+        }),
+        elapsedMs: millisecondsSchema,
+        leavesAtMs: millisecondsSchema.nullable(),
+      })
+      .nullable(),
+  }),
+  z.strictObject({
     type: z.literal('home-save-rejected'),
     requestId: z.uuid(),
     code: z.enum(HOME_SAVE_ERRORS),

@@ -5,6 +5,7 @@ import type * as THREE from 'three';
 import { useWorldStore } from '../../../state/useWorldStore';
 import type { DetailLevel } from '../../settings/GraphicsConfig';
 import type { BathroomViews } from '../../world/bathroom';
+import { bedsInUse } from '../bedding/bedsInUse';
 import { NO_SHADOW } from '../mall/MallFurnishing';
 import type { MallSlot } from '../mall/geometryKit';
 import type { MallMaterials } from '../mall/mallMaterials';
@@ -100,6 +101,7 @@ export function HomeFurniture({
   const inUse = useWorldStore((state) => state.activity?.usedIds);
   // Only the toilets: nothing of a shower or a bathtub moves. As one text, to draw again when it changes.
   const toilets = useWorldStore((state) => toiletsInUse(state.bathrooms));
+  const beds = useWorldStore((state) => bedsInUse(state.beds));
   const structure = useGameStore((state) => state.home?.structure);
   const geometries = useMemo(() => {
     if (isEditing) {
@@ -112,11 +114,11 @@ export function HomeFurniture({
         !missing?.has(item.id) &&
         !isWaiting(item) &&
         !inUse?.has(item.id) &&
-        !toilets.split(' ').includes(item.id),
+        !`${toilets} ${beds}`.split(' ').includes(item.id),
     );
     const parked = structure ? parkedTops({ items, structure }, isWaiting) : undefined;
     return library.merge(ready, items, parked);
-  }, [library, items, inAir, missing, inUse, toilets, isEditing, structure]);
+  }, [library, items, inAir, missing, inUse, toilets, beds, isEditing, structure]);
   useEffect(() => () => disposeHomeGeometries(geometries), [geometries]);
   return <HomeMeshes geometries={geometries} palette={palette} />;
 }

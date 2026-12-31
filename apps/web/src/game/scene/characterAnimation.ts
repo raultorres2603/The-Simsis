@@ -19,18 +19,7 @@ export type CharacterClipRole =
   | 'StandUp'
   | 'Talking'
   | 'SittingTalking'
-  | 'LieDown'
-  | 'Sleeping'
-  | 'WakeUp'
   | VariantClipRole;
-
-/**
- * Sleep roles (TASK-055). The manifest ships licensed Mixamo clips for them; when a character has
- * no path for a role, the role is built from the model's own licensed Idle clip and the body is
- * laid down by the procedural lying transform in `proceduralPose.ts`. They are never mapped to
- * the Sitting clips.
- */
-export const PROCEDURAL_SLEEP_ROLES = ['LieDown', 'Sleeping', 'WakeUp'] as const;
 
 /** A low-frequency action event consumed by the character overlay. */
 export type CharacterActionPhase = 'enter' | 'occupied' | 'exit' | 'overlay';
@@ -244,8 +233,6 @@ export function isOneShotActionClip(role: CharacterClipRole): boolean {
     role === 'SitDown' ||
     role === 'StandUp' ||
     role === 'Wave' ||
-    role === 'LieDown' ||
-    role === 'WakeUp' ||
     role === 'IdleLook' ||
     role === 'IdleSigh' ||
     role === 'Acknowledge' ||

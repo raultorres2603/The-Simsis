@@ -1,6 +1,6 @@
 import {
   defaultAnchoredActionId,
-  getAnchoredExecution,
+  getSeatedExecution,
   getOverlayExecution,
   type ActionId,
 } from '@the-simsis/game-config';
@@ -86,7 +86,7 @@ export function actionClipForKind(
     return seated ? (overlay.occupiedClip ?? overlay.idleClip ?? null) : (overlay.idleClip ?? null);
   }
 
-  const anchored = getAnchoredExecution(actionId);
+  const anchored = getSeatedExecution(actionId);
   if (!anchored) return null;
   if (phase === 'enter') return anchored.clips.enter;
   if (phase === 'occupied') return anchored.clips.occupied;
@@ -148,11 +148,11 @@ function completedTransition(transition: ActionTransitionState): ActionTransitio
 }
 
 function occupiedClip(actionId: ActionId): CharacterClipRole | null {
-  return getAnchoredExecution(actionId)?.clips.occupied ?? null;
+  return getSeatedExecution(actionId)?.clips.occupied ?? null;
 }
 
 function exitClip(actionId: ActionId): CharacterClipRole | null {
-  return getAnchoredExecution(actionId)?.clips.exit ?? null;
+  return getSeatedExecution(actionId)?.clips.exit ?? null;
 }
 
 function resolveAnchoredAction(
@@ -195,18 +195,6 @@ export function advanceActionMachine(
       const anchoredActionId = resolveAnchoredAction(input, trigger);
       const clip = actionClipForKind(anchoredActionId, trigger.phase, input.seated);
 
-      if (
-        trigger.phase === 'overlay' &&
-        input.seated &&
-        getAnchoredExecution(input.seatedActionId ?? previous.actionId ?? 'sit')?.pose === 'lying'
-      ) {
-        // TASK-055: a sleeper never plays a talk/gesture clip; the room rejects actions while
-        // asleep and a chat bubble alone keeps the lying pose.
-        return {
-          state: { ...previous, lastRevision: trigger.revision },
-          transition: NONE_TRANSITION,
-        };
-      }
       if (trigger.phase === 'overlay') {
         const overlay = getOverlayExecution(trigger.actionId);
         const durationMs = (overlay?.durationSeconds ?? 0) * 1000;
@@ -335,7 +323,7 @@ export function advanceActionMachine(
     if (
       elapsed >=
       resolveVisibleDurationMs(
-        getAnchoredExecution(actionId)?.enterPhase ?? fallbackPhase(),
+        getSeatedExecution(actionId)?.enterPhase ?? fallbackPhase(),
         input.clipDuration,
       )
     ) {
@@ -369,7 +357,7 @@ export function advanceActionMachine(
     if (
       elapsed >=
       resolveVisibleDurationMs(
-        getAnchoredExecution(actionId)?.exitPhase ?? fallbackPhase(),
+        getSeatedExecution(actionId)?.exitPhase ?? fallbackPhase(),
         input.clipDuration,
       )
     ) {

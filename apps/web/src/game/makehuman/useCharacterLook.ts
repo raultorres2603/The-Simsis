@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useGameStore } from '../../state/useGameStore';
 import { bodyTexturePaths } from './bodyTextures';
 import { clothDetailOf, getWardrobeQuality } from '../wardrobe/wardrobeQuality';
-import { bodySex } from './wornCatalog';
+import { bodySex, texturePath } from './wornCatalog';
 import { clothFiles, useResources, wornFiles } from './wornLoader';
-import { resolveWornLooks, type WornLook } from './wornLooks';
+import { PYJAMA_LOOKS, resolveWornLooks, type WornLook } from './wornLooks';
 
 export interface CharacterLook {
   readonly appearance: AvatarAppearance;
@@ -26,6 +26,7 @@ function lookFiles(look: Files): string[] {
   return [
     ...bodyTexturePaths(look.appearance),
     ...wornFiles(assets, sex),
+    ...look.fitted.flatMap(({ texture }) => (texture ? texturePath(texture) : [])),
     ...(look.hasCloth ? clothFiles(assets, sex) : []),
   ];
 }
@@ -42,11 +43,13 @@ export function useCharacterLook(
   isLocal: boolean,
   /** Dev gallery only: fitted items to show instead of the equipped ones. */
   override?: readonly WornLook[],
+  /** The pyjama is at hand: its files load before anything comes off (TASK-098). */
+  hasPyjama = false,
 ): CharacterLook {
-  const fitted = useMemo(
-    () => override ?? resolveWornLooks(appearance, equipment),
-    [appearance, equipment, override],
-  );
+  const fitted = useMemo(() => {
+    const own = override ?? resolveWornLooks(appearance, equipment);
+    return hasPyjama ? [...own, ...PYJAMA_LOOKS] : own;
+  }, [appearance, equipment, hasPyjama, override]);
   const hasCloth = useGameStore(
     (state) => clothDetailOf(getWardrobeQuality(state.graphics), isLocal) !== null,
   );

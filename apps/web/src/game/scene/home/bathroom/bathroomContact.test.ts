@@ -18,7 +18,7 @@ import { SHOWER, TOILET, TOILET_LID } from '../bathroomFixtures';
 import { HomePalette } from '../HomeFurniture';
 import { BathroomStage } from './BathroomStage';
 import { LID } from './bathroomActs';
-import { secondsAt } from './visitTimeline';
+import { secondsAt } from '../activity/errandTimeline';
 import { sprayImpact } from './water';
 
 const RATE = 30;

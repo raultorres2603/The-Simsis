@@ -17,7 +17,6 @@ import {
   runtimeBoneName,
   toRuntimeRotation,
 } from './prepare-mesh2motion-clips.mjs';
-import { VARIANT_SETS } from '../packages/game-config/src/characterVariants.ts';
 
 const close = (actual, expected, epsilon = 1e-9) =>
   actual.forEach((value, index) =>
@@ -208,77 +207,4 @@ async function closestHandToHead(clipFile) {
 test('the eating clip brings a hand to the mouth', async () => {
   const closest = await closestHandToHead('eat.glb');
   assert.ok(closest < 0.8, `closest hand is ${closest.toFixed(2)} shoulder widths from the head`);
-});
-
-/**
- * Lying postures are bone offsets over the sleeping clip. A wrong offset lifts a leg into the air,
- * so knees and feet must stay near the hips' height (the mattress plane) on both rigs.
- */
-test('every sleeping posture keeps knees and feet on the mattress', async () => {
-  const io = await openIo();
-  const read = (file) =>
-    io.read(fileURLToPath(new URL(`../apps/web/public/assets/${file}`, import.meta.url)));
-  const [sleeping] = (await read('models/animations/sleeping.glb')).getRoot().listAnimations();
-  const pose = new Map(
-    sleeping
-      .listChannels()
-      .filter((channel) => channel.getTargetPath() === 'rotation')
-      .map((channel) => [
-        channel.getTargetNode().getName(),
-        channel.getSampler().getOutput().getElement(0, []),
-      ]),
-  );
-  const inverse = ([x, y, z, w]) => [-x, -y, -z, w];
-  const rotate = (q, v) =>
-    multiplyQuaternions(multiplyQuaternions(q, [...v, 0]), inverse(q)).slice(0, 3);
-  // Degrees to a quaternion, XYZ order, as three.js builds the offset.
-  const fromEuler = ([x, y, z]) =>
-    multiplyQuaternions(
-      multiplyQuaternions(axisAngle([1, 0, 0], x), axisAngle([0, 1, 0], y)),
-      axisAngle([0, 0, 1], z),
-    );
-
-  for (const who of ['female', 'male']) {
-    const rig = (await read(`makehuman/bodies/${who}.glb`)).getRoot().listNodes();
-    const bone = (name) => rig.find((node) => node.getName() === `mixamorig:${name}`);
-    for (const variant of VARIANT_SETS.sleeping.variants) {
-      const world = (node) => {
-        const parent = node.getParentNode();
-        const name = node.getName();
-        let rotation = pose.get(name) ?? node.getRotation();
-        const offset = variant.bones?.[name.replace('mixamorig:', '')];
-        if (offset) {
-          let rest = [0, 0, 0, 1];
-          for (let p = parent; p; p = p.getParentNode()) {
-            rest = multiplyQuaternions(p.getRotation(), rest);
-          }
-          rotation = multiplyQuaternions(
-            multiplyQuaternions(multiplyQuaternions(inverse(rest), fromEuler(offset)), rest),
-            rotation,
-          );
-        }
-        if (!parent) return { q: rotation, p: node.getTranslation(), s: node.getScale() };
-        const base = world(parent);
-        const moved = rotate(
-          base.q,
-          node.getTranslation().map((value, i) => value * base.s[i]),
-        );
-        return {
-          q: multiplyQuaternions(base.q, rotation),
-          p: base.p.map((value, i) => value + moved[i]),
-          s: node.getScale().map((value, i) => value * base.s[i]),
-        };
-      };
-      const at = (name) => world(bone(name)).p;
-      const hips = at('Hips');
-      const width = Math.hypot(...at('LeftArm').map((value, i) => value - at('RightArm')[i]));
-      for (const name of ['LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot']) {
-        const height = (at(name)[1] - hips[1]) / width;
-        assert.ok(
-          Math.abs(height) < 0.5,
-          `${who} ${variant.id}: ${name} is ${height.toFixed(2)} shoulder widths off the hips`,
-        );
-      }
-    }
-  }
 });

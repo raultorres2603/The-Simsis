@@ -28,6 +28,7 @@ import {
   type ConsumableKind,
   type InteractableObject,
   type NeedId,
+  type NeedsActivity,
   type WorldDefinition,
 } from '@the-simsis/game-config';
 import type {
@@ -50,7 +51,6 @@ import { createNeedsStoreFromEnv, type NeedsStore } from '../needs/needsStore';
 import {
   activityForSeat,
   checkpointDue,
-  isSleepingSeat,
   releaseCheckpointDue,
   loadingNeeds,
   needsMessage,
@@ -71,6 +71,7 @@ import {
   type SeatedState,
   type SocketAttachment,
 } from './attachment';
+import { Beds, isAsleepAt } from './Beds';
 import { Connections } from './connections';
 import { HomeBathroom } from './HomeBathroom';
 import { HomeKitchen } from './HomeKitchen';
@@ -100,8 +101,8 @@ const PROFILE_LIMIT: TokenLimit = {
 };
 const EQUIPMENT_LIMIT: TokenLimit = { capacity: EQUIPMENT_REFRESH_BURST, perSecond: 1 };
 
-/** What nobody does while they are in the bathroom (TASK-091). */
-const BUSY_BATHING: ReadonlySet<ClientMessage['type']> = new Set([
+/** What nobody does while they are in the bathroom (TASK-091) or in a bed (TASK-098). */
+const BUSY_AWAY: ReadonlySet<ClientMessage['type']> = new Set([
   'action',
   'emote',
   'home-save',
@@ -112,6 +113,7 @@ const BUSY_BATHING: ReadonlySet<ClientMessage['type']> = new Set([
   'home-cook',
   'home-food',
   'home-plate',
+  'shop-exit',
 ]);
 
 interface NeedRestore {
@@ -182,6 +184,15 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     takeTo: ({ socket, attachment }, spot) => this.takeTo(socket, attachment, spot),
     restore: ({ socket, attachment }, restore, now) =>
       this.restoreNeed(socket, attachment, restore, now),
+  });
+  private readonly beds = new Beds({
+    home: this.home,
+    members: () => this.members(),
+    send: (socket, message) => this.send(socket, message),
+    broadcast: (message, except) => this.broadcast(message, except),
+    findBed: (id, attachment) => this.findObject(id, this.worldOf(attachment)),
+    setActivity: ({ socket, attachment }, activity, now) =>
+      this.setActivity(socket, attachment, activity, now),
   });
   private lastHomeSaveAt = 0;
   private savingHome = false;
@@ -302,10 +313,15 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     if (Date.now() - attachment.workCheckedAt >= WORK_CHECK_INTERVAL_MS) {
       void this.settleWork(ws, attachment);
     }
-    if (attachment.bathing && BUSY_BATHING.has(parsed.type)) {
-      this.sendError(ws, 'action-busy', 'Finish in the bathroom first');
+    const now = Date.now();
+    this.beds.advance({ socket: ws, attachment }, now);
+    const isGettingUp = parsed.type === 'action' && parsed.actionId === 'stand';
+    const isAway = attachment.bathing || (attachment.resting && !isGettingUp);
+    if (isAway && BUSY_AWAY.has(parsed.type)) {
+      this.sendError(ws, 'action-busy', 'Finish in the bathroom or get up first');
     } else await this.onPlayerMessage(ws, attachment, parsed);
     this.bathroom.advance(Date.now());
+    this.beds.advanceAll(Date.now());
   }
 
   /** A message of the protocol, or null after telling the sender why it is not one. */
@@ -421,7 +437,8 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
   private takeTo(ws: WebSocket, attachment: SocketAttachment, position: Vec2): void {
     this.stopWork(ws, attachment);
     const { rotation, id: playerId } = attachment.player!;
-    if (attachment.seat) {
+    if (attachment.resting) this.beds.leave({ socket: ws, attachment }, Date.now());
+    else if (attachment.seat) {
       const { objectId, seatIndex } = attachment.seat;
       attachment.seat = null;
       if (attachment.needs) attachment.needs = withActivity(attachment.needs, 'none', Date.now());
@@ -439,6 +456,22 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     ws.serializeAttachment(attachment);
     // Includes their own socket: that is the authoritative teleport.
     this.broadcast({ type: 'player-moved', playerId, position, rotation, moving: false });
+  }
+
+  /** Counts the needs another way from a moment on, tells the player and saves what a rest gave back. */
+  private setActivity(
+    ws: WebSocket,
+    attachment: SocketAttachment,
+    activity: NeedsActivity,
+    now: number,
+  ): void {
+    if (!attachment.needs || attachment.needs.activity === activity) return;
+    attachment.needs = withActivity(attachment.needs, activity, now);
+    ws.serializeAttachment(attachment);
+    this.sendNeedsSnapshot(ws, attachment, now);
+    if (activity === 'none' && releaseCheckpointDue(attachment.needs, now)) {
+      void this.checkpointNeeds(ws, attachment, now);
+    }
   }
 
   /** Gives a need back in every window of an account, and saves it. */
@@ -528,6 +561,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     }
     this.tellAssembling(ws, now);
     this.bathroom.enter(ws, now);
+    this.beds.enter(ws, now);
     // Guests and servers without needs storage get an explicit "unavailable".
     if (!loadNeeds) this.send(ws, needsMessage(attachment.needs, Date.now()));
     if (!uid) return;
@@ -601,7 +635,9 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
   }
 
   private entersSeatedPlayer(playerId: string, from: Vec2, to: Vec2): boolean {
-    return this.seatedObstacles(playerId).some((seat) =>
+    // Whoever is in a bed is over it, and the bed is an obstacle by itself.
+    const seated = this.seatedObstacles(playerId).filter(({ actionId }) => actionId !== 'sleep');
+    return seated.some((seat) =>
       seatedObstacleCircles(seat.position, seat.rotation).some((circle) =>
         stepEntersSeatedCircle(from, to, circle, circle.radius),
       ),
@@ -648,10 +684,6 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     { emote }: MessageOf<'emote'>,
   ): void {
     const now = Date.now();
-    if (isSleepingSeat(attachment.seat)) {
-      this.sendError(ws, 'action-busy', 'Wake up first');
-      return;
-    }
     if (!canSendEmote(attachment.lastEmoteAt, now)) {
       this.sendError(ws, 'emote-rate-limited', 'Please wait before waving again');
       return;
@@ -681,11 +713,6 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
       now - attachment.lastActionAt < execution.rateLimitMs
     ) {
       this.sendError(ws, 'action-rate-limited', 'Please wait before interacting again');
-      return;
-    }
-    // Asleep: only the release (wake up) is accepted.
-    if (execution.mode !== 'release' && isSleepingSeat(attachment.seat)) {
-      this.sendError(ws, 'action-busy', 'Wake up first');
       return;
     }
 
@@ -750,6 +777,11 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     this.stopWork(ws, attachment);
     const { position, rotation } = pose;
     attachment.seat = { actionId, objectId, seatIndex, position, rotation };
+    if (actionId === 'sleep') {
+      attachment.lastActionAt = now;
+      this.beds.start({ socket: ws, attachment }, object, now);
+      return;
+    }
     attachment.player = { ...player, position, rotation, moving: false };
     attachment.lastActionAt = now;
     attachment.lastMoveAt = now;
@@ -774,6 +806,10 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     actionId: ActionId,
     now: number,
   ): Promise<void> {
+    if (attachment.resting) {
+      this.beds.getUp({ socket: ws, attachment }, now);
+      return;
+    }
     const { seat, player } = attachment;
     if (!seat) {
       this.sendError(ws, 'not-seated', 'You are not seated');
@@ -887,6 +923,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     if (!attachment?.player) return;
     this.broadcast({ type: 'player-left', playerId: attachment.player.id }, ws);
     const now = Date.now();
+    this.beds.leave({ socket: ws, attachment }, now);
     this.bathroom.leave({ socket: ws, attachment }, now);
     const { needs, assembling, authUid: uid } = attachment;
     const owner = this.ownerOf(attachment);
@@ -937,6 +974,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     attachment.assembling ??= null;
     attachment.cooking ??= null;
     attachment.bathing ??= null;
+    attachment.resting ??= null;
     if (!Number.isFinite(attachment.clockTickedAt)) attachment.clockTickedAt = 0;
     if (!attachment.seat) {
       attachment.seat = null;
@@ -959,7 +997,7 @@ export class PlazaRoom extends DurableObject<GameServerEnv> {
     fresh.needs = result.ok
       ? readyNeeds(
           result.found ? result.values : null,
-          activityForSeat(fresh.seat),
+          isAsleepAt(fresh.resting, now) ? 'sleeping' : activityForSeat(fresh.seat),
           now,
           result.found,
         )

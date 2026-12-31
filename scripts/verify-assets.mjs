@@ -101,9 +101,9 @@ const TASK_043_FILE_COUNT = 18;
 // TASK-044 adds 14 more (marble_01 + oak_wood_planks, each albedo 2048/1024/512,
 // normal 1024/512, roughness 1024/512).
 const TASK_044_FILE_COUNT = 14;
-// TASK-055 adds 5 animation-only Mixamo needs clips (drink, sitting-drink, sleeping, lie-down,
-// wake-up).
-const TASK_055_FILE_COUNT = 5;
+// TASK-055 adds the animation-only Mixamo needs clips drink and sitting-drink; TASK-098 took out
+// the three of the bed.
+const TASK_055_FILE_COUNT = 2;
 // Mesh2Motion animation-only CC0 clips: the eat pilot plus the 8 variant clips of TASK-057, see
 // docs/technical/mesh2motion-workflow.md.
 const MESH2MOTION_FILE_COUNT = 9;
@@ -114,7 +114,7 @@ const TASK_077_FILE_COUNT = 21;
 // TASK-089: one locomotion set replaces the four gait clips, two sets of standing and conversation
 // motions come in, and two Mesh2Motion idles leave.
 const TASK_089_FILE_COUNT = 3 - 4 - 2;
-const EXPECTED_FILE_COUNT = 171;
+const EXPECTED_FILE_COUNT = 168;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 // These extensions are decoded by Three.js itself. Anything else (notably
 // Draco or Meshopt) would require fetching a third-party decoder.

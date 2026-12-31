@@ -10,6 +10,7 @@ import {
   getAnchoredExecution,
   getOverlayExecution,
   getReleaseExecution,
+  getSeatedExecution,
   isAnchoredAction,
 } from './actions';
 
@@ -31,7 +32,7 @@ describe('declarative action catalog', () => {
   });
 
   it('migrates sit as the anchored reference case', () => {
-    const sit = getAnchoredExecution('sit');
+    const sit = getSeatedExecution('sit');
     expect(sit).not.toBeNull();
     if (!sit) return;
     expect(sit.releaseActionId).toBe('stand');
@@ -95,9 +96,6 @@ describe('declarative action catalog', () => {
       'Talking',
       'SittingTalking',
       'Wave',
-      'LieDown',
-      'Sleeping',
-      'WakeUp',
     ]);
     expect(new Set(ACTION_CLIP_ROLES).size).toBe(ACTION_CLIP_ROLES.length);
   });
@@ -108,7 +106,7 @@ describe('declarative action catalog', () => {
     expect(defaultAnchoredActionId()).toBe('sit');
   });
 
-  it('declares sleep as a lying, bed-only anchored action with its own clips', () => {
+  it('declares sleep as a lying, bed-only anchored action that no clip poses', () => {
     const sleep = getAnchoredExecution('sleep');
     expect(sleep).not.toBeNull();
     if (!sleep) return;
@@ -117,10 +115,9 @@ describe('declarative action catalog', () => {
     expect(sleep.releaseActionId).toBe('stand');
     expect(sleep.occupancy).toBe('exclusive-seat');
     expect(sleep.movementLock).toBe(true);
-    // Sleep must never reuse the sitting clips.
-    expect(sleep.clips).toEqual({ enter: 'LieDown', occupied: 'Sleeping', exit: 'WakeUp' });
-    expect(getAnchoredExecution('sit')?.pose).toBe('seated');
-    expect(getAnchoredExecution('sit')?.needsActivity).toBe('sitting');
+    expect(getSeatedExecution('sleep')).toBeNull();
+    expect(getSeatedExecution('sit')?.pose).toBe('seated');
+    expect(getSeatedExecution('sit')?.needsActivity).toBe('sitting');
   });
 
   it('declares eat and drink as consuming overlays without a clip (TASK-070)', () => {
@@ -138,8 +135,8 @@ describe('declarative action catalog', () => {
   });
 
   it('declares dine as a seat action that serves before sitting down (TASK-070)', () => {
-    const dine = getAnchoredExecution('dine')!;
-    const sit = getAnchoredExecution('sit')!;
+    const dine = getSeatedExecution('dine')!;
+    const sit = getSeatedExecution('sit')!;
     expect(dine.clips).toEqual(sit.clips);
     expect(dine.needsActivity).toBe('sitting');
     expect(dine.releaseActionId).toBe('stand');

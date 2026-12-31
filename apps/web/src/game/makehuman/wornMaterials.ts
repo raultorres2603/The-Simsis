@@ -20,7 +20,7 @@ const ROUGHNESS: Record<WornKind, number> = {
 export function createWornMaterial(
   id: string,
   kind: WornKind,
-  color?: string,
+  { color, texture: fabric = id }: { readonly color?: string; readonly texture?: string } = {},
 ): THREE.MeshStandardMaterial {
   const texture = getWornAsset(id)?.texture;
   const material = new THREE.MeshStandardMaterial({
@@ -32,7 +32,7 @@ export function createWornMaterial(
     // Both faces of a sheet in the shadow map would shade it with itself.
     shadowSide: THREE.BackSide,
   });
-  material.map = getTexture(id);
+  material.map = getTexture(fabric);
   material.normalMap = getTexture(`${id}.normal`);
   // No `alphaToCoverage`: it leaves the alpha of the edge in the picture, and the page behind the
   // canvas shines through there as white pixels (TASK-085).
