@@ -53,11 +53,10 @@ import {
   CharacterActionOverlay,
   type ActionOverlayDebug,
   type CharacterActionFrame,
-  type CharacterPoseState,
+  type DiningMoment,
 } from './CharacterActionOverlay';
 import { createArmRig } from './armRig';
 import { createMealLayer } from './mealLayer';
-import { applyLyingTransform } from './proceduralPose';
 import {
   CHARACTER_CROSSFADE_SECONDS,
   IDLE_WAVE_ARBITRATION,
@@ -84,7 +83,7 @@ import {
 import { leanPitch, leanRoll } from './locomotion';
 import { createCharacterMotion } from './motion/characterMotion';
 import type { GaitMode } from './motion/gaitController';
-import { bodyStance, isLyingDownOrUp } from './motion/stance';
+import { bodyStance } from './motion/stance';
 import type { Ground } from './motion/footPlanting';
 import { createCharacterFace } from './face/characterFace';
 import { mouthfulOf } from './face/expressionOf';
@@ -460,7 +459,7 @@ function CharacterModelContent({
   const handsBusy = useRef(false);
   const bodyGroupRef = useRef<THREE.Group>(null);
   const finishedOneShot = useRef<number | null>(null);
-  const bodyMotion = useRef({ speed: 0, yaw: null as number | null, lift: 0 });
+  const bodyMotion = useRef({ speed: 0, yaw: null as number | null });
   const shownVariants = useRef({ posture: null as string | null, fidget: null as string | null });
   const playingWaveRef = useRef<THREE.AnimationAction | null>(null);
 
@@ -589,12 +588,8 @@ function CharacterModelContent({
   // materials are the ones compiled (TASK-049).
   useWarmCompile(scene, wardrobe.structure);
 
-  // TASK-055: the lying transform.
   const poseGroupRef = useRef<THREE.Group>(null);
-  const poseState = useRef<CharacterPoseState>({
-    lying: 0,
-    inset: 0,
-    clipDriven: false,
+  const dining = useRef<DiningMoment>({
     stage: 'none',
     stageSeconds: 0,
     spot: null,
@@ -735,10 +730,7 @@ function CharacterModelContent({
     let posture: VariantHit | null = null;
     let fidget: VariantHit | null = null;
     let blend = POSE_RELEASE_SECONDS;
-    if (overlayClip === 'Sleeping' && poseState.current.clipDriven) {
-      posture = picker('sleeping', now);
-      blend = VARIANT_SETS.sleeping.blendSeconds;
-    } else if (overlayClip !== null && SEATED_CLIPS.has(overlayClip)) {
+    if (overlayClip !== null && SEATED_CLIPS.has(overlayClip)) {
       // Looking around or leaning back would pull the face away from the fork.
       if (!handsBusy.current) {
         posture = picker('sitting', now);
@@ -759,7 +751,7 @@ function CharacterModelContent({
     shownVariants.current.posture = posture?.variant.id ?? null;
     shownVariants.current.fidget = fidget?.variant.id ?? null;
 
-    // Lean with acceleration and into turns, and lift the thicker lying poses.
+    // Lean with acceleration and into turns.
     let lowered = 0;
     const body = bodyGroupRef.current;
     if (body) {
@@ -777,24 +769,10 @@ function CharacterModelContent({
       body.rotation.x += (pitch - body.rotation.x) * ease;
       body.rotation.y = bodyMotionLayer.bodyLag;
       body.rotation.z += (leanRoll(turn, speed) - body.rotation.z) * ease;
-      state.lift += ((posture?.variant.lift ?? 0) - state.lift) * Math.min(1, safeDelta * 2);
       lowered = workLayer?.advance(work?.current ?? null, safeDelta) ?? 0;
-      body.position.y = (state.lift - lowered) / (scale > 0 ? scale : 1);
+      body.position.y = -lowered / (scale > 0 ? scale : 1);
     }
 
-    // Layered after the mixer so the clip pose is the base (TASK-055).
-    const poseGroup = poseGroupRef.current;
-    if (poseGroup) {
-      const pose = poseState.current;
-      const unit = scale !== undefined && scale > 0 ? scale : 1;
-      applyLyingTransform(
-        poseGroup,
-        pose.lying,
-        (hipWorldY ?? 0) / unit,
-        pose.inset / unit,
-        pose.clipDriven ? 'yaw' : 'tilt',
-      );
-    }
     bodyMotionLayer.plant({
       delta: safeDelta,
       // Who puts the feet somewhere, or sits, does without the floor (TASK-091).
@@ -804,30 +782,28 @@ function CharacterModelContent({
     });
     // TASK-070: last, so the hands reach the item from the final body pose.
     if (mealLayer) {
-      const { stage, stageSeconds, spot, lying } = poseState.current;
+      const { stage, stageSeconds, spot } = dining.current;
       handsBusy.current = mealLayer.apply({
         itemId: heldItemId,
         meal: meal && { place: meal.place, elapsedMs: Date.now() - meal.startedAt },
         stage,
         stageSeconds,
         spot,
-        hidden: lying > 0,
+        hidden: Boolean(work?.current?.lying),
         waving: wavePlayback.current.active,
         castShadow: accessoriesCastShadow,
         delta: safeDelta,
       });
     }
-    const anchor = poseGroup?.parent;
+    const anchor = poseGroupRef.current?.parent;
     if (anchor) workLayer?.apply(anchor);
     const lying = work?.current?.lying ?? null;
     lyingLayer?.apply(lying?.pose ?? null);
     bodyMotionLayer.finish();
     const stance = bodyStance(overlayClip);
-    bodyRest.current.support =
-      lying?.support ??
-      (stance === 'seated' ? 'seat' : poseState.current.lying > 0 ? 'back' : 'feet');
+    bodyRest.current.support = lying?.support ?? (stance === 'seated' ? 'seat' : 'feet');
     bodyRest.current.ground = ground?.height(x, z) ?? 0;
-    bodyRest.current.isTurning = lying?.isTurning ?? isLyingDownOrUp(overlayClip);
+    bodyRest.current.isTurning = lying?.isTurning ?? false;
     face?.update({
       delta: safeDelta,
       moment: {
@@ -997,7 +973,7 @@ function CharacterModelContent({
           debugRef={overlayDebug}
           idleClip={clips.Idle}
           hipsRest={hipsRest}
-          poseRef={poseState}
+          diningRef={dining}
           picker={picker}
         />
       ) : null}

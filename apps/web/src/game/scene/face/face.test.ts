@@ -114,7 +114,7 @@ describe('which face goes with what', () => {
   it('follows the body', () => {
     expect(expressionOf(standing)).toBe('neutral');
     expect(expressionOf({ ...standing, waving: true })).toBe('happy');
-    expect(expressionOf({ ...standing, clip: 'Sleeping' })).toBe('asleep');
+    expect(expressionOf({ ...standing, asleep: true })).toBe('asleep');
     expect(expressionOf({ ...standing, clip: 'TalkLaugh' })).toBe('laughing');
     expect(expressionOf({ ...standing, variant: 'sigh' })).toBe('relieved');
     expect(expressionOf({ ...standing, working: true })).toBe('focused');

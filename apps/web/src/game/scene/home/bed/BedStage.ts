@@ -337,7 +337,7 @@ export class BedStage {
   }
 
   private underPillow(): THREE.Vector3 {
-    const near = pillowsOf(this.options.kind)[0]!;
+    const near = pillowsOf(this.options.kind).at(-1)!;
     const x = near.x + near.along * 0.4;
     return this.point(x, this.size.surface + 0.01, near.z + near.across - 0.08);
   }

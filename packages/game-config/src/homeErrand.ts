@@ -148,6 +148,20 @@ export const ERRAND_PACE = { metres: 1.4, radians: 3.6 } as const;
 const angleBetween = (from: number, to: number): number =>
   Math.abs(Math.atan2(Math.sin(to - from), Math.cos(to - from)));
 
+/** Radians turned to walk a path: into it, at each corner and to where one looks at its end. */
+function turnsAlong(path: readonly Vec2[], before: number, after: number): number {
+  let looks = before;
+  let turned = 0;
+  for (const [index, to] of path.slice(1).entries()) {
+    const from = path[index]!;
+    if (Math.hypot(to.x - from.x, to.z - from.z) < 0.01) continue;
+    const next = towards(from, to);
+    turned += angleBetween(looks, next);
+    looks = next;
+  }
+  return turned + angleBetween(looks, after);
+}
+
 /** What is done, its seconds and, when the body moves meanwhile, where to: a point nobody walks to. */
 export type ScriptedAct<Id extends string> = readonly [id: Id, seconds: number, to?: Vec2];
 
@@ -178,7 +192,7 @@ export class Script<Id extends string> {
     const path = [this.at, ...(route?.exact ? route.waypoints : [stand])];
     const walk = Math.max(
       pathLength(path) / ERRAND_PACE.metres,
-      angleBetween(this.heading, heading) / ERRAND_PACE.radians,
+      turnsAlong(path, this.heading, heading) / ERRAND_PACE.radians,
     );
     this.at = stand;
     this.heading = heading;

@@ -1,7 +1,7 @@
 import {
   ACTIONS,
   getSeatExit,
-  getAnchoredExecution,
+  getSeatedExecution,
   getSeatPose,
   isInsideInteractableFootprint,
   type ActionId,
@@ -119,7 +119,6 @@ function anchorFromPose(pose: NonNullable<ReturnType<typeof getSeatPose>>): Reso
     surfaceHeight: pose.surfaceHeight,
     hipClearance: pose.hipClearance,
     collisionExemption: pose.collisionExemption,
-    lyingInset: pose.lyingInset,
   };
 }
 
@@ -153,7 +152,7 @@ export function cancelPendingSit(): void {
  */
 export function beginAnchored(objectId: string, seatIndex: number, actionId: ActionId): boolean {
   const object = findInteractable(objectId);
-  const execution = getAnchoredExecution(actionId);
+  const execution = getSeatedExecution(actionId);
   if (!object || !execution) {
     cancelPendingSit();
     return false;
@@ -214,7 +213,7 @@ export function cancelAnchoredEntry(options: CancelAnchoredOptions = {}): Action
   const seated = localPlayerRuntime.seated;
   if (!seated) return null;
 
-  const execution = getAnchoredExecution(seated.actionId);
+  const execution = getSeatedExecution(seated.actionId);
   const releaseActionId = execution?.releaseActionId ?? 'stand';
   const object = findInteractable(seated.objectId);
   const pose = object ? getSeatPose(object, seated.seatIndex, seated.actionId) : null;
@@ -266,7 +265,7 @@ export function standUpLocal(pendingMovement?: PendingMovement): boolean {
   const seated = localPlayerRuntime.seated;
   if (!seated || localPlayerRuntime.transition !== null) return false;
 
-  const execution = getAnchoredExecution(seated.actionId);
+  const execution = getSeatedExecution(seated.actionId);
   if (!execution) return false;
 
   const object = findInteractable(seated.objectId);

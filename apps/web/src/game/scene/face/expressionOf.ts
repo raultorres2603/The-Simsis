@@ -16,9 +16,6 @@ export interface FaceMoment {
 }
 
 const BY_CLIP: Readonly<Record<string, Expression>> = {
-  LieDown: 'relieved',
-  Sleeping: 'asleep',
-  WakeUp: 'neutral',
   TalkHappy: 'happy',
   TalkLaugh: 'laughing',
   TalkShrug: 'unsure',

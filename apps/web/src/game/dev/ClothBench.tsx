@@ -15,7 +15,7 @@ import { FABRICS } from '../cloth/fabrics';
  * - `fabric=<id>` makes the garment of another fabric
  * - `cloth=all` lets every character of a gallery move its clothes, whatever they cost
  */
-const MOTIONS = ['idle', 'walk', 'run', 'stopgo', 'turn', 'sit', 'gesture', 'sleep'] as const;
+const MOTIONS = ['idle', 'walk', 'run', 'stopgo', 'turn', 'sit', 'gesture'] as const;
 const MOST_LINES = 60_000;
 const RING = 12;
 

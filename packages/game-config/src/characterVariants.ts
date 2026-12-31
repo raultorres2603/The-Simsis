@@ -3,7 +3,7 @@
  * scheduler: no Three.js, no React, no imports, so the web runtime, the tests and the asset
  * preview tool can all read it.
  *
- * A variant is what one semantic pose (idle, sitting, sleeping...) looks like for a while. It can
+ * A variant is what one semantic pose (idle, sitting, talking...) looks like for a while. It can
  * swap the clip (`clip`), bend the current clip with bone offsets (`bones`), or both. Adding a
  * variant never adds a gameplay action or a network message: every client derives the schedule
  * from a seed both of them already have.
@@ -60,8 +60,6 @@ export interface AnimationVariant {
   readonly oneShot?: boolean;
   /** Bone offsets layered over the playing clip. */
   readonly bones?: PoseOffsets;
-  /** Visual lift in metres, for lying poses that are thicker than the flat one. */
-  readonly lift?: number;
   /** How many following slots must not pick this variant again. At least 1. */
   readonly cooldown?: number;
 }
@@ -76,7 +74,7 @@ export interface VariantSet {
 }
 
 export type VariantSetId =
-  'idle' | 'talking' | 'sittingTalking' | 'wave' | 'sitting' | 'sittingGesture' | 'sleeping';
+  'idle' | 'talking' | 'sittingTalking' | 'wave' | 'sitting' | 'sittingGesture';
 
 export const VARIANT_SETS: Record<VariantSetId, VariantSet> = {
   idle: {
@@ -181,46 +179,6 @@ export const VARIANT_SETS: Record<VariantSetId, VariantSet> = {
       },
       { id: 'headTilt', weight: 1, bones: { Head: [6, 0, 9] }, cooldown: 2 },
       { id: 'shift', weight: 1, bones: { Spine: [0, 0, -4], Spine1: [0, 0, -3], Head: [0, 0, 4] } },
-    ],
-  },
-  sleeping: {
-    periodSeconds: 34,
-    blendSeconds: 2.2,
-    variants: [
-      { id: 'onBack', weight: 3 },
-      {
-        id: 'onSide',
-        weight: 3,
-        lift: 0.1,
-        bones: {
-          Hips: [0, 0, 80],
-          Neck: [6, 0, 0],
-          LeftArm: [-18, 0, -22],
-          RightArm: [-45, 0, 30],
-          LeftUpLeg: [-26, 0, -11],
-          LeftLeg: [34, 0, 0],
-          RightUpLeg: [-10, 0, 11],
-          RightLeg: [18, 0, 0],
-        },
-      },
-      {
-        id: 'curled',
-        weight: 2,
-        lift: 0.1,
-        bones: {
-          Hips: [0, 0, -70],
-          Spine: [13, 0, 0],
-          Spine1: [16, 0, 0],
-          Neck: [10, 0, 0],
-          Head: [8, 0, 0],
-          LeftArm: [-48, -30, -40],
-          RightArm: [-4, 30, 40],
-          LeftUpLeg: [-53, 12, -15],
-          LeftLeg: [78, 0, 0],
-          RightUpLeg: [-35, 13, 30],
-          RightLeg: [73, 0, 0],
-        },
-      },
     ],
   },
 };

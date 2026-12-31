@@ -1,7 +1,7 @@
 import {
   ACTIONS,
   findSeatAtPosition,
-  getAnchoredExecution,
+  getSeatedExecution,
   translate,
   type MapId,
   type MessageKey,
@@ -94,7 +94,7 @@ function showPlayer({ id, position, rotation, moving }: PlayerState): void {
     return;
   }
   const object = findInteractable(seat.objectId);
-  const actionId = object?.actions.find((action) => getAnchoredExecution(action) !== null) ?? 'sit';
+  const actionId = object?.actions.find((action) => getSeatedExecution(action) !== null) ?? 'sit';
   const now = Date.now();
   useRoomStore.getState().setPlayerAction(id, actionId, now, { ...seat, actionId }, now);
   setRemoteRuntime(id, { position, rotation, moving, seated: true, actionId });
@@ -155,9 +155,9 @@ function showMeal(playerId: string, actionId: ActionId, itemId: string): void {
 }
 
 function moveRemoteBody(playerId: string, actionId: ActionId, seat: ActionSeatInput | null): void {
-  const execution = ACTIONS[actionId]?.execution;
-  if (execution?.mode === 'anchored' && seat) sitDownRemote(playerId, actionId, seat, execution);
-  if (execution?.mode === 'release') standUpRemote(playerId, seat);
+  const seated = getSeatedExecution(actionId);
+  if (seated && seat) sitDownRemote(playerId, actionId, seat, seated);
+  if (ACTIONS[actionId]?.execution.mode === 'release') standUpRemote(playerId, seat);
 }
 
 function onPlayerAction(message: MessageOf<'player-action'>): void {

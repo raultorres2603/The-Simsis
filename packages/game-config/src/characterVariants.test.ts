@@ -23,16 +23,16 @@ describe('character variants (TASK-057)', () => {
   });
 
   it('gives every client the same variant for the same character and time', () => {
-    const seed = hashSeed('player-1|sleeping');
+    const seed = hashSeed('player-1|idle');
     for (let slot = 0; slot < 200; slot += 1) {
-      expect(pickVariant(VARIANT_SETS.sleeping, seed, slot)).toBe(
-        pickVariant(VARIANT_SETS.sleeping, hashSeed('player-1|sleeping'), slot),
+      expect(pickVariant(VARIANT_SETS.idle, seed, slot)).toBe(
+        pickVariant(VARIANT_SETS.idle, hashSeed('player-1|idle'), slot),
       );
     }
   });
 
   it('does not repeat a posture back to back while it has a cooldown', () => {
-    const set = VARIANT_SETS.sleeping;
+    const set = VARIANT_SETS.idle;
     for (let slot = 1; slot < 500; slot += 1) {
       const current = pickVariant(set, 7, slot);
       if (set.variants[current]!.cooldown) {
@@ -56,13 +56,13 @@ describe('character variants (TASK-057)', () => {
   });
 
   it('keeps characters out of step with each other', () => {
-    const period = VARIANT_SETS.sleeping.periodSeconds;
+    const period = VARIANT_SETS.idle.periodSeconds;
     const changes = new Set<number>();
     for (const name of ['a', 'b', 'c', 'd', 'e', 'f']) {
       const seed = hashSeed(name);
-      const start = variantSlot(VARIANT_SETS.sleeping, seed, 1000);
+      const start = variantSlot(VARIANT_SETS.idle, seed, 1000);
       let second = 1000;
-      while (variantSlot(VARIANT_SETS.sleeping, seed, second) === start) second += 1;
+      while (variantSlot(VARIANT_SETS.idle, seed, second) === start) second += 1;
       expect(second - 1000).toBeLessThanOrEqual(Math.ceil(period * 1.5));
       changes.add(second);
     }

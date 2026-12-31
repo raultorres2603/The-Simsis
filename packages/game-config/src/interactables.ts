@@ -1,11 +1,5 @@
 import type { Vec2 } from '@the-simsis/game-types';
-import {
-  ACTIONS,
-  MAX_SETTLE_DISTANCE,
-  getAnchoredExecution,
-  type ActionId,
-  type ClipPhaseProfile,
-} from './actions';
+import { ACTIONS, MAX_SETTLE_DISTANCE, type ActionId, type ClipPhaseProfile } from './actions';
 import { WALK_SPEED } from './gameplay';
 import { DEFAULT_MAP, MAP_IDS, type MapId } from './maps';
 import {
@@ -212,7 +206,6 @@ export function seatingObject(
   const definition = SEATING_DEFINITIONS[spec.kind];
   const depthOffset = seatingSeatDepthOffset(spec.kind);
   const actionId = SEATING_ACTIONS[spec.kind];
-  const lying = getAnchoredExecution(actionId)?.pose === 'lying';
   const mealSpot = mealSpotFor(spec, fixtures);
   const actionIds: readonly ActionId[] = mealSpot ? [actionId, 'dine'] : [actionId];
   const profile: InteractableActionProfile = {
@@ -233,7 +226,6 @@ export function seatingObject(
       rotation: 0,
       surfaceHeight: definition.surfaceHeight,
       hipClearance: definition.hipClearance ?? 0.06,
-      ...(lying ? { lyingInset: depthOffset } : {}),
       ...(mealSpot ? { mealSpot } : {}),
     })),
     interactionRadius: definition.interactionRadius,
@@ -289,8 +281,6 @@ export interface SeatPose {
   readonly surfaceHeight: number;
   readonly hipClearance: number;
   readonly collisionExemption: 'scripted-anchor-segment' | 'none';
-  /** Visual lying offset towards object-local -Z; 0 for seats. */
-  readonly lyingInset: number;
 }
 
 /** Resolved anchor copied onto local and remote action transitions. */
@@ -301,8 +291,6 @@ export interface ResolvedActionAnchor {
   readonly surfaceHeight: number;
   readonly hipClearance: number;
   readonly collisionExemption: 'scripted-anchor-segment' | 'none';
-  /** Visual lying offset towards the anchor's local -Z (TASK-055); absent or 0 for seats. */
-  readonly lyingInset?: number;
 }
 
 export function seatKey(objectId: string, seatIndex: number): string {
@@ -372,7 +360,6 @@ export function getSeatPose(
     collisionExemption: isAnchoredWithExemption(resolvedActionId)
       ? 'scripted-anchor-segment'
       : 'none',
-    lyingInset: seat.lyingInset ?? 0,
   };
 }
 
@@ -391,7 +378,6 @@ export function getActionAnchor(
     surfaceHeight: pose.surfaceHeight,
     hipClearance: pose.hipClearance,
     collisionExemption: pose.collisionExemption,
-    lyingInset: pose.lyingInset,
   };
 }
 
@@ -707,8 +693,17 @@ export function validateInteractableCatalog(
         errors.push(`${object.id}: action "${actionId}" has no release definition "${releaseId}"`);
       }
 
-      validatePhase(errors, `${object.id}/${actionId}`, 'enter', definition.execution.enterPhase);
-      validatePhase(errors, `${object.id}/${actionId}`, 'exit', definition.execution.exitPhase);
+      const { execution } = definition;
+      const phases =
+        execution.pose === 'seated'
+          ? ([
+              ['enter', execution.enterPhase],
+              ['exit', execution.exitPhase],
+            ] as const)
+          : [];
+      for (const [label, phase] of phases) {
+        validatePhase(errors, `${object.id}/${actionId}`, label, phase);
+      }
 
       for (const seat of object.seats) {
         if (seat.sittable === false) continue;
@@ -731,18 +726,14 @@ export function validateInteractableCatalog(
             `${object.id} seat ${seat.index}: settle distance ${settleDistance.toFixed(4)} exceeds ${profile.maxSettleDistance}`,
           );
         }
-        validateSettleSpeed(
-          errors,
-          `${object.id} seat ${seat.index} enter`,
-          settleDistance,
-          definition.execution.enterPhase,
-        );
-        validateSettleSpeed(
-          errors,
-          `${object.id} seat ${seat.index} exit`,
-          settleDistance,
-          definition.execution.exitPhase,
-        );
+        for (const [label, phase] of phases) {
+          validateSettleSpeed(
+            errors,
+            `${object.id} seat ${seat.index} ${label}`,
+            settleDistance,
+            phase,
+          );
+        }
       }
     }
   }

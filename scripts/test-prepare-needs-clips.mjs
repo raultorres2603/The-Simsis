@@ -63,6 +63,6 @@ test('reverses keys so the last pose plays first', () => {
 
 test('ships one clip per runtime role with unique outputs', () => {
   const roles = NEEDS_CLIPS.map((spec) => spec.clip);
-  assert.deepEqual(roles, ['Drink', 'SittingDrink', 'Sleeping', 'LieDown', 'WakeUp']);
+  assert.deepEqual(roles, ['Drink', 'SittingDrink']);
   assert.equal(new Set(NEEDS_CLIPS.map((spec) => spec.out)).size, NEEDS_CLIPS.length);
 });

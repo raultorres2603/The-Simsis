@@ -3,7 +3,7 @@ import {
   EMPTY_EQUIPMENT,
   MALL_WORLD,
   getActionAnchor,
-  getAnchoredExecution,
+  getSeatedExecution,
   getInteractableById,
   getSeatPose,
   getShopItem,
@@ -72,8 +72,7 @@ type ProbeMotion =
   | 'eat'
   | 'dine'
   | 'route'
-  | 'talk'
-  | 'sleep';
+  | 'talk';
 
 const PROBE_MOTIONS: readonly ProbeMotion[] = [
   'idle',
@@ -87,7 +86,6 @@ const PROBE_MOTIONS: readonly ProbeMotion[] = [
   'dine',
   'route',
   'talk',
-  'sleep',
 ];
 
 /** The seat used by `motion=dine`; the probe moves the camera and the floor to it. */
@@ -226,12 +224,11 @@ function probePose(
     case 'dine':
     case 'route':
     case 'talk':
-    case 'sleep':
       return { x: 0, z: 0, yaw: 0, speed: 0 };
   }
 }
 
-const PROBE_ACTIONS: ReadonlySet<ProbeMotion> = new Set(['sit', 'gesture', 'talk', 'sleep']);
+const PROBE_ACTIONS: ReadonlySet<ProbeMotion> = new Set(['sit', 'gesture', 'talk']);
 const GESTURES = ['wave', 'cheer', 'clap'] as const;
 
 /**
@@ -266,10 +263,10 @@ function useProbeAction(
         });
         return 3000;
       }
-      seated = motion === 'sleep' || !seated;
+      seated = !seated;
       setState({
         trigger: {
-          actionId: motion === 'sleep' ? 'sleep' : 'sit',
+          actionId: 'sit',
           phase: seated ? 'enter' : 'exit',
           revision,
           receivedAt: performance.now(),
@@ -330,7 +327,7 @@ function DiningCharacter({ params }: { params: ProbeParams }) {
           endPosition: from.position,
           startRotation: from.rotation + Math.PI / 2,
           endRotation: from.rotation,
-          clipPhase: getAnchoredExecution('dine')!.enterPhase,
+          clipPhase: getSeatedExecution('dine')!.enterPhase,
           anchor: getActionAnchor(object, 0, 'dine')!,
         },
       });

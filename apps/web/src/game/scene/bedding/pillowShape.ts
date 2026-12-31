@@ -27,13 +27,14 @@ export const PILLOW_SLOT: Readonly<Record<BedKind, BeddingSlot>> = {
   doubleBed: 'ceramic',
 };
 
+/** In the order they are laid when the bed is put together: the last is the one by who sleeps. */
 export function pillowsOf(kind: BedKind): readonly PillowPlace[] {
   const { halfWidth, halfDepth } = SEATING_DEFINITIONS[kind];
   if (kind === 'bed') {
     return [{ x: -halfWidth + 0.3, z: 0, along: 0.2, across: halfDepth - 0.1, thick: 0.115 }];
   }
   const across = halfDepth / 2 - 0.045;
-  return [1, -1].map((side) => ({
+  return [-1, 1].map((side) => ({
     x: -halfWidth + 0.31,
     z: (side * halfDepth) / 2,
     along: 0.21,

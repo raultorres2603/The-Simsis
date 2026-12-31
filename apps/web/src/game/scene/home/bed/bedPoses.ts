@@ -332,7 +332,11 @@ export class BedPoses {
   }
 
   legsUp(t: number): BedBody {
+    // The head looks first, and the hips take the chest with them.
     const over = mixBody(this.sitting, this.over, t / 0.4, {
+      pelvis: [0, 0.8],
+      chest: [0.2, 1],
+      head: [0, 0.7],
       left: [0, 0.7],
       right: [0.25, 1],
       leftHand: [0.1, 0.7],
@@ -342,6 +346,9 @@ export class BedPoses {
       raise: 0.03,
     });
     const along = mixBody(over, this.along, (t - 0.32) / 0.34, {
+      pelvis: [0, 0.75],
+      chest: [0.25, 1],
+      head: [0.05, 0.8],
       left: [0, 0.75],
       right: [0.2, 1],
       hop: 0.015,

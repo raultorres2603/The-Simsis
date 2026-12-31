@@ -1,8 +1,8 @@
 import {
   getActionAnchor,
-  getAnchoredExecution,
+  getSeatedExecution,
   getSeatPose,
-  type AnchoredActionExecution,
+  type SeatedActionExecution,
 } from '@the-simsis/game-config';
 import type { ActionId, PlayerState, Vec2 } from '@the-simsis/game-types';
 import { findInteractable } from '../game/world/activeWorld';
@@ -31,7 +31,7 @@ export function sitDownRemote(
   playerId: string,
   actionId: ActionId,
   seat: ActionSeatInput,
-  { enterPhase }: AnchoredActionExecution,
+  { enterPhase }: SeatedActionExecution,
 ): void {
   const place = seatOf(seat, actionId);
   if (!place) return;
@@ -69,7 +69,7 @@ function seatedAction(playerId: string, runtime: RemoteRuntime | undefined) {
 export function standUpRemote(playerId: string, seat: ActionSeatInput | null): void {
   const runtime = remoteRuntime.get(playerId);
   const { previous, actionId, ...known } = seatedAction(playerId, runtime);
-  const execution = getAnchoredExecution(actionId);
+  const execution = getSeatedExecution(actionId);
   const objectId = seat?.objectId ?? known.objectId;
   const seatIndex = seat?.seatIndex ?? known.seatIndex;
   if (!execution || objectId === undefined || seatIndex === undefined) return;
