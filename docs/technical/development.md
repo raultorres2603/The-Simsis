@@ -2,7 +2,7 @@
 
 > **Status:** living
 > **Owner:** engineering
-> **Last reviewed:** 2026-12-15
+> **Last reviewed:** 2026-12-31
 > **Source of truth:** `package.json`, `compose.yaml`, `Containerfile`, `.env.example`
 > **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-014-render-stability.md`, `docs/specs/TASK-055-needs-system.md`
 > **Related code:** `package.json`, `compose.yaml`, `Containerfile`, `scripts/render-stability-check.mjs`
@@ -54,6 +54,10 @@ checkout makes the next start open a second stack while the first keeps running 
 `supabase-*` containers). `pnpm local:up` and `pnpm local:down` therefore stop, never destroy, any
 other running stack of the same checkout directory (data is kept). Stacks of other worktrees are left
 alone; stop one by hand with `supabase stop --stack <id>` (ids: `supabase stack list`).
+
+A stopped stack keeps its database on disk after its branch is gone. At the end of a task, before switching branch, destroy the
+stack that the task created, never the one of `main`:
+[teardown steps](../../.agents/skills/local-supabase-dev-stack/SKILL.md#teardown-at-the-end-of-a-task).
 
 ## Host path
 

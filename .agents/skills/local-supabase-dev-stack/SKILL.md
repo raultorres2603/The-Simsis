@@ -6,10 +6,36 @@ description: Provision and verify a local Supabase stack on Podman that mirrors
   that does not trigger duplicate saves. Use when adding local auth or
   persistence before hosted Supabase exists, or when validating a Supabase
   migration, confirmation and recovery email flow, and URL-hash session handling
-  end to end.
+  end to end. Also use whenever a task runs `pnpm local:up` or `supabase start`,
+  to remove its stack at the end.
 ---
 
 # Local Supabase dev stack
+
+A task that only starts the stack to test something needs just the next section.
+
+## Teardown at the end of a task
+
+The CLI keeps one stack, with its own database, per checkout folder **and git branch**. `pnpm local:down` only stops it, so a
+stack that is not destroyed stays on disk after its branch is gone. Do this on success and on failure, **before switching
+branch or removing the worktree**:
+
+1. Before starting, run `supabase stack list` from the repository and note whether the branch already has a stack.
+2. When the checks are finished, get the full ID of the stack of this folder and branch:
+
+   ```sh
+   supabase stack list --output-format json | jq -r --arg root "$(git rev-parse --show-toplevel)" --arg ref "$(git symbolic-ref HEAD)" \
+     '.stacks[] | select(.project_root == $root and .branch_context == $ref) | .id'
+   ```
+
+3. Run `npx pnpm local:down`, then `supabase stack destroy --stack <full id> --yes`. This deletes that local database for good.
+4. Verify: `supabase stack list` no longer shows the ID, `podman ps -a` shows none of its containers, and
+   `pgrep -af __supabase_stack_host__` shows no host process for it. That process starts the containers again, so removing
+   them with `podman rm` is not enough.
+
+Destroy without asking only the stack that this task created. Keep the stack of `main`, one that existed before the task, and
+those of other branches or worktrees, unless the owner asks. If the owner still needs the stack to test, leave it and report
+its ID and the destroy command.
 
 ## Procedure
 
@@ -45,7 +71,7 @@ description: Provision and verify a local Supabase stack on Podman that mirrors
 
    Pitfall: `supabase db reset` destroys throwaway users; recreate test users and never use real accounts.
 
-   Pitfall: every `supabase start` leaves a new unattached Postgres volume in Podman, and they pile up by the hundreds (tens of GB) because nothing removes them. After stopping local stacks, check `podman volume ls -q | wc -l` and `podman system df`, then run `podman volume prune -f`; it only removes volumes no container uses, so a running stack keeps its data. Newer CLIs keep one stack per git branch: `supabase stack list` shows them, and `supabase stack prune` removes only stacks whose project folder is gone, so stacks of other branches are deleted by hand and only with the owner's approval, since they hold that branch's local database. Before pruning, tell the owner the count and size, and get approval for the prune.
+   Pitfall: every `supabase start` leaves a new unattached Postgres volume in Podman, and they pile up by the hundreds (tens of GB) because nothing removes them. After stopping local stacks, check `podman volume ls -q | wc -l` and `podman system df`, then run `podman volume prune -f`; it only removes volumes no container uses, so a running stack keeps its data. Newer CLIs keep one stack per git branch: `supabase stack list` shows them, and `supabase stack prune` removes only stacks whose project folder is gone, so the stack of this task is destroyed as in [Teardown](#teardown-at-the-end-of-a-task) and stacks of other branches only with the owner's approval, since they hold that branch's local database. Before pruning, tell the owner the count and size, and get approval for the prune.
 
 8. **Document the runbook.** Add or update docs for start/stop, dynamic env generation, Mailpit confirmation and recovery templates, URL-hash session handling, the recovery template variable choice and Auth-only restart, test-user creation, verify script, wallet/account hydration save guard, JWKS/token verification, runtime fallback, known grant deviation and local-to-hosted switch. State that production uses hosted Supabase with the same migrations and RLS, and only URLs and keys change. Update review dates. Link the runbook and verify script from developer docs.
 
@@ -70,6 +96,7 @@ Check:
 - Mailpit is opened from the live published port; following the confirmation link leaves the app authenticated, with the URL-hash tokens consumed once, the hash cleared and no sign-in form on reload.
 - Both auth emails render with tokens in their links, no leftover `{{ }}`, inline CSS only, and no horizontal overflow at 375px; recovery uses the populated template variable.
 - `supabase stop` leaves no stack containers; restart preserves data and allows a fresh sign-in.
+- At the end of the task its own stack is destroyed, and the stack of `main` and those of other branches are untouched.
 - After stopping, unattached Podman volumes are pruned (with approval) and the volume count and disk use are reported before and after.
 - App env is generated from status and survives a restart without editing ports: poisoning every generated file with a wrong port and rerunning refreshes all of them.
 - Branch grep is clean of tokens, key prefixes and DB password; evidence is redacted; `.env.local` is ignored.
