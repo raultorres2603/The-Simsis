@@ -22,6 +22,7 @@ import { requestStandUp } from '../interactions/actionExecutor';
 import { cancelPendingSit } from '../interactions/localActions';
 import { performer } from '../scene/home/assembly/performer';
 import { localPlayerRuntime } from '../systems/localPlayer';
+import { isSettled } from './bed';
 import { placeRuntime } from './placeState';
 
 /** The character of the player puts furniture together (TASK-084): the walk, the beginning and the end. */
@@ -52,7 +53,7 @@ export function requestAssembly(itemId: string): void {
   cancelPendingSit();
   const approach = { ...way.goal };
   placeRuntime.pending = { target: { kind: 'assembly', itemId }, approach };
-  if (localPlayerRuntime.seated || localPlayerRuntime.transition) {
+  if (isSettled()) {
     requestStandUp(approach);
     return;
   }

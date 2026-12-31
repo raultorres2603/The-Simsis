@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useGameStore } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 import { stopAssembly } from '../world/assembleFurniture';
+import { ownBed } from '../world/bed';
 import { stopActivity } from '../world/homeActivity';
 import { cancelPendingPlace, placeRuntime } from '../world/placeState';
 import { requestStandUp } from '../interactions/actionExecutor';
@@ -105,7 +106,7 @@ export function useKeyboard(): React.MutableRefObject<KeyboardState> {
       event.preventDefault();
 
       // A seated character stands before any movement input is accepted.
-      if (localPlayerRuntime.seated) {
+      if (localPlayerRuntime.seated || ownBed()) {
         requestStandUp();
         return;
       }

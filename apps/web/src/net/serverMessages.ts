@@ -18,6 +18,7 @@ import { handleActionError } from '../game/interactions/actionErrors';
 import { receiveChatMessage } from '../game/interactions/chatReactions';
 import { findInteractable, getActiveInteractables } from '../game/world/activeWorld';
 import { bathroomNews, bathroomRefused, playerLeftBathroom } from '../game/world/bathroom';
+import { bedNews, playerLeftBed } from '../game/world/bed';
 import { confirmConsumed, finishMeal, handleConsumeError } from '../game/world/heldItem';
 import { kitchenNews, kitchenRefused, servingArrived } from '../game/world/homeActivity';
 import { placeLocalPlayer } from '../game/world/placeLocalPlayer';
@@ -131,6 +132,7 @@ function onPlayerLeft({ playerId }: MessageOf<'player-left'>): void {
   roomStore.removePlayer(playerId);
   removeRemoteRuntime(playerId);
   playerLeftBathroom(playerId);
+  playerLeftBed(playerId);
   if (name) useGameStore.getState().appendSystemChat(t('chat.notice.left', { name }));
 }
 
@@ -253,6 +255,7 @@ const HANDLERS: Handlers = {
   },
   'home-assembly': assemblyNews,
   bathroom: bathroomNews,
+  bed: bedNews,
   'home-kitchen': kitchenNews,
   'home-serving': servingArrived,
   'home-kitchen-rejected': kitchenRefused,

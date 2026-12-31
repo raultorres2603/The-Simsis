@@ -30,6 +30,7 @@ import {
 import type { HomeItem, HomePlacement, HomeStructure } from '@the-simsis/game-types';
 import { cancelPendingSit } from '../game/interactions/localActions';
 import { localPlayerRuntime } from '../game/systems/localPlayer';
+import { isSettled } from '../game/world/bed';
 import { stopAssembly } from '../game/world/assembleFurniture';
 import { cancelPendingPlace } from '../game/world/placeState';
 import { useAuthStore } from '../auth/useAuthStore';
@@ -117,7 +118,7 @@ export function openHomeEditor(): boolean {
     editorToast('editor.offline');
     return false;
   }
-  if (localPlayerRuntime.seated || localPlayerRuntime.transition) {
+  if (isSettled()) {
     editorToast('editor.standUp');
     return false;
   }

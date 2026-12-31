@@ -44,6 +44,7 @@ import { getGraphicsConfig, type GraphicsConfig } from '../settings/GraphicsConf
 import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { findInteractable, getActiveNavGrid, getActiveWorld } from '../world/activeWorld';
+import { isSettled, ownBed } from '../world/bed';
 import { cancelBathroom, followLead, isBodyHeld, isStepIntoClosed } from '../world/bathroom';
 import { completePendingPlace } from '../world/placeActions';
 import { stopAssembly } from '../world/assembleFurniture';
@@ -602,7 +603,7 @@ export function PlayerAvatar() {
 
     // On the way out of a bathroom that closes, or washing: the character goes by itself (TASK-091).
     const isLed = followLead();
-    const isHeld = isLed || isBodyHeld();
+    const isHeld = isLed || isBodyHeld() || ownBed() !== null;
     if (isHeld && !isLed) localPlayerRuntime.clickTarget = null;
     const { forward: up, backward, left, right } = keys.current;
     const anyKey = !isHeld && (up || backward || left || right);
@@ -797,7 +798,7 @@ export function PlayerAvatar() {
 
     // The walk-to-counter or walk-to-portal follower has stopped.
     if (
-      !localPlayerRuntime.seated &&
+      !isSettled() &&
       !localPlayerRuntime.clickTarget &&
       !localPlayerRuntime.recovery &&
       !pathFollowerRef.current

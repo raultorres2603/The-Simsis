@@ -41,7 +41,7 @@ vi.mock('../../state/useGameStore', () => ({
 }));
 
 vi.mock('../../state/useRoomStore', () => ({
-  useRoomStore: { getState: () => mocks.roomStore },
+  useRoomStore: { getState: () => mocks.roomStore, subscribe: vi.fn() },
 }));
 
 vi.mock('../../net/runtime', () => ({

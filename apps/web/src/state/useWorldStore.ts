@@ -7,6 +7,7 @@ import type { HomeEditor } from '../home/homeEditor';
 import type { CookOrder, KitchenView } from '../home/homeKitchen';
 import type { Modesty } from '../game/scene/modesty/modesty';
 import type { BathroomViews } from '../game/world/bathroom';
+import type { BedViews } from '../game/world/bed';
 import type { HomeActivity } from '../game/world/homeActivity';
 
 /**
@@ -66,7 +67,9 @@ interface WorldState {
   activity: HomeActivity | null;
   /** Who uses a toilet, a shower or a bathtub, by the id of the player; `game/world/bathroom.ts` owns it. */
   bathrooms: BathroomViews;
-  /** What those have off; the scene of the bathroom writes it when it changes. */
+  /** Who is in a bed, by the id of the player; `game/world/bed.ts` owns it. */
+  beds: BedViews;
+  /** What those have off or on for the night; the scenes write it when it changes. */
   modesty: Readonly<Record<string, Modesty>>;
   /** A fade, travel, or leave is running; new world interactions are ignored. */
   busy: boolean;
@@ -89,6 +92,7 @@ interface WorldState {
   setCookOrder: (order: CookOrder | null) => void;
   setActivity: (activity: HomeActivity | null) => void;
   setBathrooms: (bathrooms: BathroomViews) => void;
+  setBeds: (beds: BedViews) => void;
   /** Of one player, or of nobody any more. */
   setModesty: (playerId: string | null, modesty?: Modesty | null) => void;
   setBusy: (busy: boolean) => void;
@@ -116,6 +120,7 @@ export const useWorldStore = create<WorldState>()((set) => ({
   cookOrder: null,
   activity: null,
   bathrooms: {},
+  beds: {},
   modesty: {},
   busy: false,
 
@@ -133,6 +138,7 @@ export const useWorldStore = create<WorldState>()((set) => ({
       cookOrder: null,
       activity: null,
       bathrooms: {},
+      beds: {},
       modesty: {},
     })),
   setCover: (cover) => set({ cover }),
@@ -152,6 +158,7 @@ export const useWorldStore = create<WorldState>()((set) => ({
   setCookOrder: (cookOrder) => set({ cookOrder }),
   setActivity: (activity) => set({ activity }),
   setBathrooms: (bathrooms) => set({ bathrooms }),
+  setBeds: (beds) => set({ beds }),
   setModesty: (playerId, modesty = null) =>
     set((state) => {
       if (playerId === null) return { modesty: {} };

@@ -21,6 +21,7 @@ import { useRoomStore } from '../../state/useRoomStore';
 import { getSeatedRemoteCircles } from '../../net/runtime';
 import { roomClient } from '../../net/roomClient';
 import { useWorldStore } from '../../state/useWorldStore';
+import { goToBed, isSettled, occupiedBeds, ownBed, requestGetUp } from '../world/bed';
 import { requestConsume } from '../world/heldItem';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { findInteractable, getActiveNavGrid, getActiveWorld } from '../world/activeWorld';
@@ -39,7 +40,7 @@ function toast(key: Parameters<typeof translate>[1]): void {
 /** Seat keys occupied by other players according to the latest broadcasts. */
 function getOccupiedSeatKeys(): Set<string> {
   const { latestActions, selfId } = useRoomStore.getState();
-  const occupied = new Set<string>();
+  const occupied = new Set(occupiedBeds());
   for (const [playerId, action] of Object.entries(latestActions)) {
     if (playerId === selfId || !action.seated) continue;
     occupied.add(seatKey(action.seated.objectId, action.seated.seatIndex));
@@ -72,10 +73,9 @@ function canDine(): boolean {
 export function requestEatHeldItem(): void {
   const item = useWorldStore.getState().heldItem;
   if (!item) return;
-  const seated = localPlayerRuntime.seated;
   if (
     item.status !== 'held' ||
-    (seated && getAnchoredExecution(seated.actionId)?.pose === 'lying') ||
+    ownBed() !== null ||
     // While the plate is still on its way to the table, the meal starts once seated.
     isServing()
   ) {
@@ -139,7 +139,7 @@ function chooseReachableSeat(
  * transition; the server revalidates the object, seat, occupancy, and distance.
  */
 export function requestObjectAction(objectId: string, actionId: ActionId): void {
-  if (localPlayerRuntime.seated) return;
+  if (isSettled()) return;
 
   const object = findInteractable(objectId);
   const nothingToEat = actionId === 'dine' && !canDine();
@@ -150,6 +150,12 @@ export function requestObjectAction(objectId: string, actionId: ActionId): void 
     nothingToEat
   ) {
     toast('action.failed');
+    return;
+  }
+
+  // Both hands are needed to change and for the blanket.
+  if (actionId === 'sleep' && useWorldStore.getState().heldItem) {
+    toast('kitchen.handsFull');
     return;
   }
 
@@ -219,6 +225,10 @@ export function completePendingSit(): void {
     return;
   }
 
+  if (pending.actionId === 'sleep') {
+    goToBed(pending.objectId, pending.seatIndex);
+    return;
+  }
   if (!beginAnchored(pending.objectId, pending.seatIndex, pending.actionId)) {
     toast('action.failed');
     return;
@@ -248,6 +258,7 @@ export function cancelSitDown(target?: Vec2, running = false): boolean {
  * applied after the exit transition completes.
  */
 export function requestStandUp(target?: Vec2, running = false): void {
+  if (requestGetUp(target && { target: { x: target.x, z: target.z }, running })) return;
   if (localPlayerRuntime.transition === 'sitting-down') {
     cancelSitDown(target, running);
     return;

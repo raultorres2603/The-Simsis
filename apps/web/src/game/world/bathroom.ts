@@ -26,6 +26,7 @@ import { requestStandUp } from '../interactions/actionExecutor';
 import { cancelPendingSit } from '../interactions/localActions';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { getActiveHouse, getActiveNavGrid } from './activeWorld';
+import { isSettled } from './bed';
 import { goToPlace } from './goToPlace';
 import { cancelPendingPlace } from './placeState';
 
@@ -237,7 +238,7 @@ function leadOutOf({ id, closedRoom }: BathroomView): void {
 /** Keeps the character on the way out, once a frame. Whether the player has to wait meanwhile. */
 export function followLead(): boolean {
   if (!lead) return false;
-  const { position, seated, transition, clickTarget } = localPlayerRuntime;
+  const { position, transition, clickTarget } = localPlayerRuntime;
   const { to } = lead;
   const isThere = Math.hypot(position.x - to.x, position.z - to.z) < LED_THERE;
   if (isThere || lead.tries > LEAD_TRIES) {
@@ -246,7 +247,7 @@ export function followLead(): boolean {
   }
   cancelPendingSit();
   cancelPendingPlace();
-  if (seated || transition) {
+  if (isSettled()) {
     if (transition !== 'standing-up') requestStandUp(to);
     return true;
   }

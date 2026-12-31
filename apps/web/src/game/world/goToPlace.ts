@@ -3,6 +3,7 @@ import { requestStandUp } from '../interactions/actionExecutor';
 import { cancelPendingSit } from '../interactions/localActions';
 import { localPlayerRuntime } from '../systems/localPlayer';
 import { stopAssembly } from './assembleFurniture';
+import { isSettled } from './bed';
 import { stopActivity } from './homeActivity';
 import { placeRuntime, type PlaceTarget } from './placeState';
 
@@ -15,7 +16,7 @@ export function goToPlace(target: PlaceTarget, approach: Vec2): void {
   stopAssembly();
   cancelPendingSit();
   placeRuntime.pending = { target, approach };
-  if (localPlayerRuntime.seated || localPlayerRuntime.transition) {
+  if (isSettled()) {
     requestStandUp(approach);
     return;
   }
