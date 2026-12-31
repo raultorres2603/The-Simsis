@@ -17,6 +17,7 @@
 import { WebGPURenderer } from 'three/webgpu';
 import { registerDisplayOutput } from '../settings/rendererBackend';
 import type { PowerPreference } from '../settings/webgpuSupport';
+import { compileCoversAtOnce, type CompilingBackend } from './coversFirst';
 import { createDisplayOutput } from './displayOutput';
 import { keepNarrowVertexArrays, type UploadingBackend } from './narrowVertexArrays';
 import { installNodeMaterialPatches } from './nodeMaterialPatches';
@@ -35,6 +36,7 @@ export async function createLiveRenderer(
   installNodeMaterialPatches(renderer);
   installShadowUpdates();
   keepNarrowVertexArrays(renderer.backend as unknown as UploadingBackend);
+  compileCoversAtOnce(renderer.backend as unknown as CompilingBackend);
   registerDisplayOutput(renderer, createDisplayOutput(renderer));
 
   let errors = 0;
