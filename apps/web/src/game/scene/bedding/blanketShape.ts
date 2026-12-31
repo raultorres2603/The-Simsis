@@ -121,23 +121,22 @@ export class BlanketShape {
   private stamp(volumes: Float32Array, at: number): void {
     const { stepX, stepZ, heights } = this;
     const { head, half, columns } = this.size;
-    const [ax, ay, az, ra] = volumes.subarray(at, at + 4) as unknown as [
-      number,
-      number,
-      number,
-      number,
-    ];
-    const [bx, by, bz, rb] = volumes.subarray(at + 4, at + 8) as unknown as [
-      number,
-      number,
-      number,
-      number,
-    ];
-    const balls = Math.max(2, Math.ceil(Math.hypot(bx - ax, by - ay, bz - az) / 0.03) + 1);
+    const end = (from: number) => ({
+      x: volumes[from]!,
+      y: volumes[from + 1]!,
+      z: volumes[from + 2]!,
+      radius: volumes[from + 3]!,
+    });
+    const a = end(at);
+    const b = end(at + 4);
+    const balls = Math.max(2, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / 0.03) + 1);
     for (let ball = 0; ball < balls; ball += 1) {
       const t = ball / (balls - 1);
-      const [x, y, z] = [ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t];
-      const radius = ra + (rb - ra) * t;
+      const between = (from: number, to: number) => from + (to - from) * t;
+      const x = between(a.x, b.x);
+      const y = between(a.y, b.y);
+      const z = between(a.z, b.z);
+      const radius = between(a.radius, b.radius);
       const firstColumn = Math.max(0, Math.ceil((x - radius - head) / stepX));
       const lastColumn = Math.min(columns - 1, Math.floor((x + radius - head) / stepX));
       const firstZ = Math.max(0, Math.ceil((z - radius + half) / stepZ));

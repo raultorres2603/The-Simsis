@@ -43,7 +43,7 @@ interface StageOptions {
   readonly colors: ClothesColors;
 }
 
-export interface BedFrame {
+interface BedFrame {
   readonly performance: Performance;
   readonly modesty: Modesty;
 }

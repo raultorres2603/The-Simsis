@@ -67,7 +67,7 @@ const LAG = 0.16;
 /** Of getting up, the share in which who sleeps turns on the back. */
 const WAKING = 0.3;
 
-export interface SleepMoment {
+interface SleepMoment {
   readonly body: BedBody;
   /** How much wider the ribs are, in metres. */
   readonly breath: number;

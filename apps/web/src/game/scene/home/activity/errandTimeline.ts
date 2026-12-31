@@ -20,7 +20,7 @@ export interface ErrandMoment<Id extends string> {
 }
 
 /** What a step does with the body beyond standing where it is done. */
-export interface ErrandMotion<Id extends string> {
+interface ErrandMotion<Id extends string> {
   /** How much of its way it has gone. */
   readonly gone: (step: Id, t: number) => number;
   /** How much of the turn, when it is not the one everybody does. */

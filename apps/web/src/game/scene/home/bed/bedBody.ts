@@ -14,7 +14,7 @@ import { ramp } from '../delivery/jobTimeline';
 export type BedBody = Omit<LyingPose, 'weight'>;
 
 export type Triple = readonly [number, number, number];
-export const vec = ([x, y, z]: Triple): THREE.Vector3 => new THREE.Vector3(x, y, z);
+const vec = ([x, y, z]: Triple): THREE.Vector3 => new THREE.Vector3(x, y, z);
 
 const matrix = new THREE.Matrix4();
 

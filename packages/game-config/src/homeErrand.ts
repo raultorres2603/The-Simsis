@@ -143,7 +143,7 @@ export interface ErrandStep<Id extends string> {
 }
 
 /** Metres and radians a second of somebody who goes from one thing to the next at home. */
-export const ERRAND_PACE = { metres: 1.4, radians: 3.6 } as const;
+const ERRAND_PACE = { metres: 1.4, radians: 3.6 } as const;
 
 const angleBetween = (from: number, to: number): number =>
   Math.abs(Math.atan2(Math.sin(to - from), Math.cos(to - from)));

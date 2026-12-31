@@ -41,7 +41,7 @@ interface Member {
   readonly attachment: SocketAttachment;
 }
 
-export interface BedsRoom {
+interface BedsRoom {
   readonly home: HomeSession;
   /** Everybody who has joined. */
   members(): readonly Member[];
