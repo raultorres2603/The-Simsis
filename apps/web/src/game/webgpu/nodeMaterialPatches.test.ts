@@ -94,6 +94,28 @@ describe('WebGPU node material patches', () => {
     expect(converted.normalNode).toBeNull();
   });
 
+  it('mixes the mirror without a branch, which would write the lighting of a floor twice', () => {
+    const lit = vec3(0.2, 0.4, 0.6);
+    const setupLighting = vi
+      .spyOn(THREE.NodeMaterial.prototype, 'setupLighting')
+      .mockReturnValue(lit);
+    const floor = new THREE.MeshStandardMaterial();
+    applyPlanarReflection(floor, createPlanarReflectionUniforms(), {
+      strength: 0.4,
+      distortion: 0.03,
+    });
+    const converted = fakeRenderer().fromMaterial(floor) as THREE.MeshStandardNodeMaterial;
+    const mixed = converted.setupLighting({} as THREE.NodeBuilder) as THREE.Node;
+    setupLighting.mockRestore();
+
+    const branchesWithLight: THREE.Node[] = [];
+    visitGraph(mixed, (node) => {
+      if (node.type === 'ConditionalNode' && graphContains(node, lit)) branchesWithLight.push(node);
+    });
+    expect(graphContains(mixed, lit)).toBe(true);
+    expect(branchesWithLight).toEqual([]);
+  });
+
   it('marks scene water materials as node-driven so three re-uploads the water time', () => {
     const library = fakeRenderer();
     const water = createWaterMaterial({

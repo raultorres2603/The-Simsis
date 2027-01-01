@@ -287,6 +287,10 @@ function applyPlanarNodes(material: THREE.NodeMaterial, patch: PlanarNodePatch):
   const map = liveTexture(() => shared.uPrMap.value ?? EMPTY_REFLECTION);
 
   const enabled = active.greaterThan(0.5).and(strength.greaterThan(0));
+  // Only the weight depends on `enabled`. A `select` between two colours writes the nodes of a colour
+  // into both branches: the whole lighting of a floor twice, which cost 9 ms per frame on an Intel GPU.
+  const strengthNow = select(enabled, strength, 0);
+  const mirrorNow = select(enabled, mirror, 0);
   const sampleAt = (surfaceRoughness: FloatNode) => {
     const at = projected.xy
       .div(projected.w)
@@ -305,17 +309,11 @@ function applyPlanarNodes(material: THREE.NodeMaterial, patch: PlanarNodePatch):
     model.indirectSpecular = (lightingBuilder) => {
       const context = lightingBuilder.context as { radiance: Vec3Node };
       const reflected = sampleAt(roughness);
-      context.radiance.assign(
-        select(
-          enabled,
-          mix(context.radiance, reflected.rgb, reflected.a.mul(strength)),
-          context.radiance,
-        ),
-      );
+      context.radiance.assign(mix(context.radiance, reflected.rgb, reflected.a.mul(strengthNow)));
       const coat = (model as { clearcoatRadiance?: Vec3Node | null }).clearcoatRadiance;
       if (coat) {
         const coatSample = sampleAt(clearcoatRoughness);
-        coat.assign(select(enabled, mix(coat, coatSample.rgb, coatSample.a.mul(strength)), coat));
+        coat.assign(mix(coat, coatSample.rgb, coatSample.a.mul(strengthNow)));
       }
       indirectSpecular(lightingBuilder);
     };
@@ -325,7 +323,7 @@ function applyPlanarNodes(material: THREE.NodeMaterial, patch: PlanarNodePatch):
   material.setupLighting = (builder) => {
     const outgoing = base.setupLighting(builder) as Vec3Node;
     const reflected = sampleAt(roughness);
-    return select(enabled, mix(outgoing, reflected.rgb, reflected.a.mul(mirror)), outgoing);
+    return mix(outgoing, reflected.rgb, reflected.a.mul(mirrorNow));
   };
   return map;
 }

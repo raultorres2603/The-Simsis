@@ -28,7 +28,13 @@ import {
   vec2,
   vec4,
 } from 'three/tsl';
-import { RenderPipeline, type Node, type WebGPURenderer } from 'three/webgpu';
+import {
+  RenderPipeline,
+  UnsignedByteType,
+  type Node,
+  type RenderTarget,
+  type WebGPURenderer,
+} from 'three/webgpu';
 import {
   BLOOM_PRESETS,
   SSAO_PRESETS,
@@ -40,6 +46,30 @@ import { withDisplayOutput } from '../settings/rendererBackend';
 import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
 import { ContactOcclusionNode } from './ContactOcclusionNode';
 import { MipmapBloomNode, blendBloom } from './MipmapBloomNode';
+
+interface SmoothingTargets {
+  readonly _renderTargetEdges: RenderTarget;
+  readonly _renderTargetWeights: RenderTarget;
+  readonly _renderTargetBlend: RenderTarget;
+}
+
+/**
+ * SMAA of a finished picture. That picture is already screen colour, so 8 bits per channel hold all
+ * of it, as in the composer; three keeps every step in half floats, with a depth buffer.
+ */
+function smoothEdges(picture: Node, owned: { dispose: () => void }[]): Node {
+  const finished = convertToTexture(picture, null, null, {
+    type: UnsignedByteType,
+    depthBuffer: false,
+  });
+  const edges = smaa(finished);
+  const targets = edges as unknown as SmoothingTargets;
+  targets._renderTargetEdges.texture.type = UnsignedByteType;
+  targets._renderTargetWeights.texture.type = UnsignedByteType;
+  targets._renderTargetBlend.texture.type = UnsignedByteType;
+  owned.push(edges, finished);
+  return edges;
+}
 
 function buildPipeline(
   renderer: WebGPURenderer,
@@ -84,14 +114,11 @@ function buildPipeline(
     rgb = rgb.mul(shade.oneMinus());
   }
 
-  let picture: Node = renderOutput(vec4(rgb, sceneColor.a));
-  if (settings.smaa) {
-    const finished = convertToTexture(picture);
-    const edges = smaa(finished);
-    owned.push(edges, finished);
-    picture = edges;
-  }
-  const pipeline = new RenderPipeline(renderer, picture);
+  const picture: Node = renderOutput(vec4(rgb, sceneColor.a));
+  const pipeline = new RenderPipeline(
+    renderer,
+    settings.smaa ? smoothEdges(picture, owned) : picture,
+  );
   // `renderOutput` has already done it, before the edges.
   pipeline.outputColorTransform = false;
   return {

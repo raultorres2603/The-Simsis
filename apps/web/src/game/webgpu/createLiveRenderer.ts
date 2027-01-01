@@ -15,6 +15,7 @@
  *   the replacement canvas keeps receiving animation frames.
  */
 import { WebGPURenderer } from 'three/webgpu';
+import { onLeafMatArrival } from '../scene/foliageSurface/leafMat';
 import { registerDisplayOutput } from '../settings/rendererBackend';
 import type { PowerPreference } from '../settings/webgpuSupport';
 import { compileCoversAtOnce, type CompilingBackend } from './coversFirst';
@@ -63,7 +64,8 @@ export async function createLiveRenderer(
   // dispose() would start initialisation again. The canvas is replaced instead.
   await renderer.init();
   canvas.dataset.renderer = 'webgpu';
-  releaseCanvasOnDispose(renderer, canvas);
+  const stopWaiting = onLeafMatArrival((mat) => renderer.initTexture(mat));
+  releaseCanvasOnDispose(renderer, canvas, stopWaiting);
   return renderer;
 }
 
@@ -81,9 +83,11 @@ interface ConfigurableContext {
 export function releaseCanvasOnDispose(
   renderer: Pick<WebGPURenderer, 'dispose'>,
   canvas: Pick<HTMLCanvasElement, 'getContext'>,
+  onDispose?: () => void,
 ): void {
   const dispose = renderer.dispose.bind(renderer);
   renderer.dispose = () => {
+    onDispose?.();
     try {
       // The canvas already holds this renderer's WebGPU context; this returns it.
       (canvas.getContext('webgpu') as ConfigurableContext | null)?.unconfigure();

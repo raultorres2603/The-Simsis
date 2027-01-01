@@ -103,7 +103,7 @@ describe('the worker that draws the mat', () => {
     const fresh = await import('./leafMat');
     const texture = fresh.leafMatTexture();
     expect(workers).toHaveLength(1);
-    return { texture, worker: workers[0]!, plain: texture.image.data };
+    return { texture, worker: workers[0]!, plain: texture.image.data, fresh };
   }
 
   it('is closed and leaves the plain mat when there is no mat', async () => {
@@ -118,6 +118,17 @@ describe('the worker that draws the mat', () => {
     worker.onerror!();
     expect(worker.terminate).toHaveBeenCalledTimes(1);
     expect(texture.image.data).toBe(plain);
+  });
+
+  it('tells who waits for the mat, until they stop waiting', async () => {
+    const { texture, worker, fresh } = await askForMat();
+    const waiting = vi.fn();
+    const gone = vi.fn();
+    fresh.onLeafMatArrival(waiting);
+    fresh.onLeafMatArrival(gone)();
+    worker.onmessage!({ data: new Uint8Array(4) });
+    expect(waiting).toHaveBeenCalledExactlyOnceWith(texture);
+    expect(gone).not.toHaveBeenCalled();
   });
 
   it('is closed once the mat is on the texture', async () => {
