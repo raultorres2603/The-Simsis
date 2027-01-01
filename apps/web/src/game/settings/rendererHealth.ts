@@ -85,15 +85,15 @@ export class RendererHealth {
     }
   }
 
-  /** The player chose an engine: whatever happened before does not count. */
+  /** The player chose an engine: whatever happened before does not count. What draws now still does. */
   forget(): void {
+    this.update((record) => ({ ...record, lastFailed: null, webglUntil: null }));
+  }
+
+  /** WebGPU stopped without a failure. */
+  close(): void {
     this.isDrawing = false;
-    this.update((record) => ({
-      ...record,
-      open: record.open.filter((entry) => entry !== this.session),
-      lastFailed: null,
-      webglUntil: null,
-    }));
+    this.mark(false);
   }
 
   private async start(): Promise<HealthSession | null> {
@@ -131,11 +131,6 @@ export class RendererHealth {
     if (session === null || !this.isDrawing) return;
     this.isDrawing = false;
     this.update((record) => withFailure(record, session, this.env.now()));
-  }
-
-  private close(): void {
-    this.isDrawing = false;
-    this.mark(false);
   }
 
   /** A hidden tab that the system closes is not a failure, so only a visible one has a mark. */

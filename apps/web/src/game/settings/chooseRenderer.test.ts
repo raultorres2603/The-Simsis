@@ -11,11 +11,13 @@ import { rendererHealth } from './rendererHealth';
 
 describe('choice of the engine in Settings', () => {
   const forget = vi.spyOn(rendererHealth, 'forget').mockImplementation(() => undefined);
+  const close = vi.spyOn(rendererHealth, 'close').mockImplementation(() => undefined);
 
   beforeEach(() => {
     vi.stubGlobal('window', { location: { search: '' } });
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     forget.mockClear();
+    close.mockClear();
   });
   afterEach(() => {
     useGameStore.setState(useGameStore.getInitialState());
@@ -32,6 +34,13 @@ describe('choice of the engine in Settings', () => {
     expect(useGameStore.getState().rendererPreference).toBe('webgl');
     expect(getWebGPUFallback()).toEqual({ reason: null, remounts: 1 });
     expect(forget).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the canvas alone between Automatic and WebGPU', () => {
+    chooseRenderer('webgpu');
+    expect(getWebGPUFallback().remounts).toBe(0);
+    expect(close).not.toHaveBeenCalled();
   });
 
   it('tries again after a failure that the browser remembered', () => {

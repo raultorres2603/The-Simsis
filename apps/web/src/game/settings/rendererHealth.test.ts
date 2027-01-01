@@ -118,6 +118,28 @@ describe('memory of WebGPU failures', () => {
     expect(await tab.health.begin()).not.toBeNull();
   });
 
+  it('still counts a tab that dies after the player chose between Automatic and WebGPU', async () => {
+    const { open } = browser();
+    for (let visit = 0; visit < 2; visit += 1) {
+      const tab = open();
+      expect(await tab.health.begin()).not.toBeNull();
+      if (visit === 0) tab.health.forget();
+      tab.crash();
+    }
+    expect(await open().health.begin()).toBeNull();
+  });
+
+  it('does not count a tab that dies after the player chose WebGL', async () => {
+    const { open } = browser();
+    for (let visit = 0; visit < 2; visit += 1) {
+      const tab = open();
+      expect(await tab.health.begin()).not.toBeNull();
+      tab.health.close();
+      tab.crash();
+    }
+    expect(await open().health.begin()).not.toBeNull();
+  });
+
   it('works without storage and with a damaged record', async () => {
     const { open, saved } = browser();
     saved.set(HEALTH_KEY, 'null');

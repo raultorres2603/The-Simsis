@@ -7,6 +7,7 @@ export function chooseRenderer(preference: RendererPreference): void {
   const { rendererPreference, setRendererPreference } = useGameStore.getState();
   if (preference === rendererPreference) return;
   rendererHealth.forget();
+  if (preference === 'webgl') rendererHealth.close();
   setRendererPreference(preference);
   changeRendererPreference(window.location.search, rendererPreference, preference);
 }
