@@ -489,7 +489,7 @@ function getProduction(): AccountPersistence {
       state.updateAppearance(character.appearance);
     },
     applyWallet: (wallet) => {
-      useGameStore.getState().setWallet(wallet);
+      useGameStore.getState().loadWallet(wallet);
     },
     resetWallet: () => {
       useGameStore.getState().resetWallet();

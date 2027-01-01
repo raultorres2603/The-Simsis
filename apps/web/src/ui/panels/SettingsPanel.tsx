@@ -47,6 +47,7 @@ export function SettingsPanel() {
   const setControlMode = useGameStore((state) => state.setControlMode);
   const resetCamera = useGameStore((state) => state.resetCamera);
   const status = useRoomStore((state) => state.status);
+  const playerCount = useRoomStore((state) => state.players.length);
   const latencyMs = useRoomStore((state) => state.latencyMs);
   const lastError = useRoomStore((state) => state.lastError);
   const rendererLabel = useRendererLabel();
@@ -193,7 +194,11 @@ export function SettingsPanel() {
         <h3 className="panel-section-title">{t('settings.connection')}</h3>
         <span className="status-chip" data-status={status}>
           <span className="status-chip__dot" aria-hidden="true" />
-          <span className="status-chip__text">{t(connectionLabelKey(status, lastError))}</span>
+          <span className="status-chip__text">
+            {status === 'online'
+              ? t('top.online', { count: playerCount })
+              : t(connectionLabelKey(status, lastError))}
+          </span>
         </span>
         {latencyMs !== null ? (
           <span className="latency-chip">{t('top.latency', { ms: Math.round(latencyMs) })}</span>

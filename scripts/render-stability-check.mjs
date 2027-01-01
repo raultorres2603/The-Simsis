@@ -572,7 +572,7 @@ async function readRuntime(cdp) {
         contextLost: gl ? gl.isContextLost() : null,
         devicePixelRatio: window.devicePixelRatio,
         hud: Boolean(document.querySelector('.hud-layer')),
-        chat: Boolean(document.querySelector('.hud-chat')),
+        chat: Boolean(document.querySelector('#hud-chat-button')),
         panelOpen: Boolean(document.querySelector('.panel-dialog[open]')),
         actionMenu: Boolean(document.querySelector('.action-menu')),
         debugOverlay: (() => {
@@ -859,6 +859,11 @@ async function clickCanvas(cdp, x, y) {
 }
 
 async function submitChat(cdp, text) {
+  // The chat starts closed (TASK-106).
+  if (!(await evaluate(cdp, `Boolean(document.querySelector('.chat-input'))`))) {
+    await clickSelector(cdp, '#hud-chat-button');
+    await sleep(250);
+  }
   const submitted = await evaluate(
     cdp,
     `(() => {
@@ -875,43 +880,49 @@ async function submitChat(cdp, text) {
   return Boolean(submitted);
 }
 
-const PANEL_SELECTORS = [
-  '.nav-button[aria-pressed="false"]',
-  '.dock-card',
-  '.hud-utility__buttons .utility-button',
-];
+/** Everything that is not at rest on the screen is in the menu (TASK-106). */
+async function openFromMenu(cdp, selector, index = 0) {
+  await clickSelector(cdp, '.hud-menu-button');
+  await waitForValue(
+    cdp,
+    `Boolean(document.querySelector('.panel-dialog[open] .menu-panel'))`,
+    5000,
+    'the menu',
+  );
+  return clickSelector(cdp, selector, index);
+}
+
+async function closePanel(cdp) {
+  await clickSelector(cdp, '.panel-close');
+  await sleep(160);
+  if (await evaluate(cdp, `Boolean(document.querySelector('.panel-dialog[open]'))`)) {
+    await pressEscape(cdp);
+    await sleep(160);
+  }
+}
 
 async function openAllPanels(cdp, onEvent) {
   const opened = [];
-  for (const selector of PANEL_SELECTORS) {
-    const count = await evaluate(
+  await clickSelector(cdp, '.hud-menu-button');
+  await sleep(220);
+  const ids = await evaluate(
+    cdp,
+    `[...document.querySelectorAll('.menu-entry')].map((entry) => entry.dataset.panel)`,
+  );
+  await closePanel(cdp);
+  for (const id of ids) {
+    if (!(await openFromMenu(cdp, `.menu-entry[data-panel="${id}"]`))) continue;
+    await sleep(220);
+    // The character has no panel of its own here: it walks to a wardrobe.
+    const panelText = await evaluate(
       cdp,
-      `document.querySelectorAll(${JSON.stringify(selector)}).length`,
+      `document.querySelector('.panel-dialog[open] .panel-title')?.textContent ?? null`,
     );
-    for (let index = 0; index < Number(count); index += 1) {
-      const ok = await clickSelector(cdp, selector, index);
-      if (!ok) continue;
-      await sleep(220);
-      const panelText = await evaluate(
-        cdp,
-        `(() => {
-          const dialog = document.querySelector('.panel-dialog[open]');
-          if (!dialog) return null;
-          const title = dialog.querySelector('.panel-title');
-          return title ? title.textContent : 'untitled';
-        })()`,
-      );
-      if (!panelText) continue;
-      opened.push(panelText);
-      onEvent?.(`panel-open:${panelText}`);
-      await clickSelector(cdp, '.panel-close');
-      onEvent?.(`panel-close:${panelText}`);
-      await sleep(160);
-      if (await evaluate(cdp, `Boolean(document.querySelector('.panel-dialog[open]'))`)) {
-        await pressEscape(cdp);
-        await sleep(160);
-      }
-    }
+    if (!panelText) continue;
+    opened.push(panelText);
+    onEvent?.(`panel-open:${panelText}`);
+    await closePanel(cdp);
+    onEvent?.(`panel-close:${panelText}`);
   }
   return opened;
 }
@@ -922,21 +933,17 @@ async function setControlMode(cdp, mode) {
     `${panel} [role="group"][aria-label="Modo de control"]`,
     `${panel} [role="group"][aria-label="Control mode"]`,
   ].join(', ');
-  const settingSelector = [
-    '.hud-utility__buttons button[aria-label="Ajustes"]',
-    '.hud-utility__buttons button[aria-label="Settings"]',
-  ].join(', ');
   const controlGroup = `document.querySelector(${JSON.stringify(controlSelector)})`;
   const target = `${controlGroup}?.querySelectorAll('button')[${mode === 'click' ? 0 : 1}]`;
   try {
     if (!(await evaluate(cdp, `Boolean(${controlGroup})`))) {
       await waitForValue(
         cdp,
-        `Boolean(document.querySelector(${JSON.stringify(settingSelector)}))`,
+        `Boolean(document.querySelector('.hud-menu-button'))`,
         15000,
-        'the Settings button',
+        'the menu button',
       );
-      await clickSelector(cdp, settingSelector);
+      await openFromMenu(cdp, '.menu-entry[data-panel="settings"]');
     }
     await waitForValue(cdp, `Boolean(${target})`, 5000, 'the control mode button');
     await evaluate(cdp, `${target}.click()`);
@@ -962,7 +969,9 @@ async function setControlMode(cdp, mode) {
 }
 
 async function clickZoom(cdp, index) {
-  return clickSelector(cdp, '.zoom-button', index);
+  const clicked = await openFromMenu(cdp, '.menu-camera button', index);
+  await pressEscape(cdp);
+  return clicked;
 }
 
 // ---------------------------------------------------------------------------
@@ -1107,13 +1116,6 @@ async function runSoak(cdp, viewport, minutes, report, shotsDir) {
     mark('click-run');
     await clickCanvas(cdp, 640, 520);
     await sleep(1400);
-    // The panel pass toggles the chat via the Mail button, so reopen it before
-    // submitting; the online dev room and the offline preview both accept it.
-    const chatVisible = await evaluate(cdp, `Boolean(document.querySelector('.chat-input'))`);
-    if (!chatVisible) {
-      await clickSelector(cdp, '.hud-utility__buttons .utility-button', 1);
-      await sleep(250);
-    }
     mark('chat');
     await submitChat(cdp, `soak ${minute}`);
     await sleep(500);
@@ -1579,16 +1581,7 @@ async function runAdapterMatrix(cdp, url, viewport, dev, report, shotsDir) {
   let previous = await readRuntime(cdp);
 
   for (const preference of preferences) {
-    const opened = await evaluate(
-      cdp,
-      `(() => {
-        const buttons = [...document.querySelectorAll('.hud-utility__buttons .utility-button')];
-        const settings = buttons[buttons.length - 1];
-        if (!settings) return false;
-        settings.click();
-        return true;
-      })()`,
-    );
+    const opened = await openFromMenu(cdp, '.menu-entry[data-panel="settings"]');
     if (!opened) {
       checks.push({ id: `adapter-${preference}-settings`, ok: false, detail: 'settings missing' });
       continue;

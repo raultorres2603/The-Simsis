@@ -7,17 +7,12 @@ import {
   requestStoring,
   stopActivity,
 } from '../../game/world/homeActivity';
-import {
-  cookingStep,
-  dishOnWorktop,
-  hasGoneOff,
-  type CookingView,
-  type KitchenDish,
-} from '../../home/homeKitchen';
+import { cookingStep, type CookingView, type KitchenDish } from '../../home/homeKitchen';
 import { useTranslation } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 import { ProgressBar } from '../components/ProgressBar';
 import { chooseOption, plateOptions } from '../hud/menuOptions';
+import { kitchenMatter } from './kitchenMatter';
 import { servingsText } from './kitchenText';
 import { Pill } from './Pill';
 import { usePieces } from './usePieces';
@@ -138,14 +133,10 @@ function DirtyPlates({ plateId, count }: { plateId: string; count: number }) {
 /** At home, what the kitchen waits for (TASK-087): one thing at a time, the most urgent first. */
 export function KitchenStatus() {
   const kitchen = useWorldStore((state) => state.kitchen);
-  const activity = useWorldStore((state) => state.activity);
-  const isEating = useWorldStore((state) => state.heldItem !== null);
-  if (!kitchen) return null;
-  const { cooking, plates } = kitchen;
-  if (cooking) return <Cooking cooking={cooking} />;
-  if (activity || isEating) return null;
-  const dish = dishOnWorktop(kitchen);
-  if (dish && !hasGoneOff(dish)) return <Ready dish={dish} />;
-  const [plate] = plates;
-  return plate ? <DirtyPlates plateId={plate.id} count={plates.length} /> : null;
+  const isBusy = useWorldStore((state) => state.activity !== null || state.heldItem !== null);
+  const matter = kitchenMatter(kitchen, isBusy);
+  if (!matter) return null;
+  if (matter.kind === 'cooking') return <Cooking cooking={matter.cooking} />;
+  if (matter.kind === 'dish') return <Ready dish={matter.dish} />;
+  return <DirtyPlates plateId={matter.plateId} count={matter.count} />;
 }

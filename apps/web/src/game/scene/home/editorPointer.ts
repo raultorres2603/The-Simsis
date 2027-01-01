@@ -12,6 +12,7 @@ import type { HomeStructure } from '@the-simsis/game-types';
 import * as THREE from 'three';
 import type { BrushTarget } from '../../../home/homeBrush';
 import {
+  cancelCarry,
   dropCarry,
   getHomeEditor,
   homeCarry,
@@ -77,6 +78,8 @@ interface Press {
   /** From the point pressed to the centre of the piece. */
   grip: { x: number; z: number };
   dragging: boolean;
+  /** This press took the piece from its place. */
+  hasLifted: boolean;
 }
 
 /** What a tool of the works points to: a wall, or the floor. */
@@ -98,6 +101,28 @@ function toolTarget(
   if (!point) return null;
   const paints = tool.kind === 'finish' && tool.finish.surface === 'wall';
   return paints && wall ? { point, face: wall.face } : { point };
+}
+
+const startPress = (event: PointerEvent, pieceId: string | null): Press => {
+  const at = { clientX: event.clientX, clientY: event.clientY };
+  const grip = { x: 0, z: 0 };
+  return {
+    pointerId: event.pointerId,
+    start: at,
+    last: at,
+    pieceId,
+    grip,
+    dragging: false,
+    hasLifted: false,
+  };
+};
+
+/** Moves the view over the floor, without losing the home. */
+function panView(x: number, z: number): void {
+  const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+  const { minX, maxX, minZ, maxZ } = VIEW_LIMIT;
+  editorView.x = clamp(editorView.x + x, minX, maxX);
+  editorView.z = clamp(editorView.z + z, minZ, maxZ);
 }
 
 /** Pointer handling of the home editor on the canvas. Returns the function that removes it. */
@@ -132,13 +157,19 @@ export function attachEditorPointer(
     moveCarry(placementAt(piece, at, base.at.rotation, structure));
   };
 
-  const startPress = (event: PointerEvent, pieceId: string | null): Press => {
-    const at = { clientX: event.clientX, clientY: event.clientY };
-    const grip = { x: 0, z: 0 };
-    return { pointerId: event.pointerId, start: at, last: at, pieceId, grip, dragging: false };
+  /** Leaves everything as it was before the press. */
+  const abandonPress = () => {
+    if (press?.hasLifted) cancelCarry();
+    press = null;
+    abandonTool();
   };
 
   const onDown = (event: PointerEvent) => {
+    // A second finger is a zoom (TASK-106), and the first one was not there to edit.
+    if (!event.isPrimary) {
+      if (press) abandonPress();
+      return;
+    }
     const editor = getHomeEditor();
     if (editor?.step !== 'edit' || event.button !== 0 || press) return;
     canvas.setPointerCapture(event.pointerId);
@@ -163,6 +194,7 @@ export function attachEditorPointer(
   /** Lifts the piece that is pressed, held by the point where it was taken. */
   const liftPressed = (from: Press, pieceId: string) => {
     liftPiece(pieceId, false);
+    from.hasLifted = true;
     const base = homeCarry.pieces[0];
     const point = pointAt(from.start, gripHeight(from.start));
     if (!base?.at || !point) return;
@@ -176,10 +208,7 @@ export function attachEditorPointer(
     const [before, now] = [pointAt(from.last, 0), pointAt(event, 0)];
     from.last = { clientX: event.clientX, clientY: event.clientY };
     if (!before || !now) return;
-    const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-    const { minX, maxX, minZ, maxZ } = VIEW_LIMIT;
-    editorView.x = clamp(editorView.x + before.x - now.x, minX, maxX);
-    editorView.z = clamp(editorView.z + before.z - now.z, minZ, maxZ);
+    panView(before.x - now.x, before.z - now.z);
   };
 
   const onDrag = (from: Press, event: PointerEvent) => {
@@ -218,9 +247,7 @@ export function attachEditorPointer(
   };
 
   const onCancel = (event: PointerEvent) => {
-    if (press?.pointerId !== event.pointerId) return;
-    press = null;
-    abandonTool();
+    if (press?.pointerId === event.pointerId) abandonPress();
   };
 
   canvas.addEventListener('pointerdown', onDown);

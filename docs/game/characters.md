@@ -46,8 +46,7 @@ the room payload small and lets the server validate the preset enum and every in
 it. The palette, defaults, and selectable count live in
 [`palette.ts`](../../packages/game-config/src/palette.ts) and
 [`characters.ts`](../../packages/game-config/src/characters.ts); the count and defaults are code, not
-copy. The HUD dock count uses the same `SELECTABLE_AVATAR_OPTION_COUNT` value through
-`UNLOCKED_STYLE_COUNT`.
+copy.
 
 ### Bodies, hair and clothes (TASK-062)
 

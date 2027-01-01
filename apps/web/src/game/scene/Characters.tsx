@@ -37,6 +37,7 @@ import { LOCAL_SPEECH_BUBBLE_ID } from '../interactions/chatReactions';
 import {
   cancelPendingSit,
   getLocalActionSnapshot,
+  satDown,
   subscribeLocalAction,
 } from '../interactions/localActions';
 import { buildRemoteActionTrigger } from '../interactions/remoteActionTriggers';
@@ -499,7 +500,10 @@ export function PlayerAvatar() {
       localPlayerRuntime.position = { x: endPosition.x, z: endPosition.z };
       localPlayerRuntime.rotation = endRotation;
       localPlayerRuntime.transition = null;
-      if (phase === 'enter' && frame.completed.actionId === 'dine') startServedMeal();
+      if (phase === 'enter') {
+        if (frame.completed.actionId === 'dine') startServedMeal();
+        satDown();
+      }
       if (phase === 'exit') {
         if (import.meta.env.DEV) {
           completedStand.current = {

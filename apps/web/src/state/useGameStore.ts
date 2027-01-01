@@ -35,6 +35,7 @@ import {
 } from './speechBubbles';
 
 export type PanelId =
+  | 'menu'
   | 'missions'
   | 'friends'
   | 'jobs'
@@ -88,12 +89,23 @@ export interface ActionMenuState {
 interface GameState {
   panel: PanelId | null;
   chatOpen: boolean;
+  /** What others wrote while the chat was closed (TASK-106). Notices of the room do not count. */
+  unreadChat: number;
+  /** What is written and not sent yet. */
+  chatDraft: string;
+  /** The five needs with their values and advice; it shares its place with the chat. */
+  needsOpen: boolean;
   locale: Locale;
   playerName: string;
   appearance: AvatarAppearance;
   /** Server-owned account balance; guests see the starting values. */
   coins: number;
   gems: number;
+  /**
+   * What was just earned or spent, until the HUD has shown it. Reading the balance is neither
+   * (TASK-106).
+   */
+  coinChange: number;
   /** Server-owned shop ownership; empty for guests. Never written to the local key. */
   ownedItems: readonly string[];
   /** Worn shop items (restored with the account); empty for guests. */
@@ -121,14 +133,22 @@ interface GameState {
   openPanel: (panel: PanelId) => void;
   closePanel: () => void;
   toggleChat: () => void;
+  toggleNeeds: () => void;
+  /** Closes the chat and the needs. */
+  closeCards: () => void;
+  setChatDraft: (chatDraft: string) => void;
+  clearCoinChange: () => void;
   setLocale: (locale: Locale) => void;
   setGraphics: (setting: GraphicsSetting) => void;
   setGraphicsAdapter: (preference: GraphicsAdapterPreference) => void;
   setAdaptiveQuality: (enabled: boolean) => void;
   setControlMode: (mode: ControlMode) => void;
   setPlayerName: (name: string) => void;
+  /** The balance after something was earned or paid. */
   setWallet: (wallet: WalletBalance) => void;
-  /** Forgets the balance, the job, the payslip, the home and its walls of the account that left. */
+  /** The balance as the account has it, when it is read. */
+  loadWallet: (wallet: WalletBalance) => void;
+  /** Forgets the balance, the job, the payslip, the home, its walls and the chat of who left. */
   resetWallet: () => void;
   setJob: (job: CharacterJob | null) => void;
   setPayslip: (payslip: PendingPayslip | null) => void;
@@ -203,6 +223,13 @@ function makeId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
 }
 
+function withChatEntry(
+  messages: readonly ChatEntry[],
+  entry: Omit<ChatEntry, 'id' | 'sentAt'>,
+): ChatEntry[] {
+  return [...messages, { ...entry, id: makeId(), sentAt: Date.now() }].slice(-MAX_CHAT_ENTRIES);
+}
+
 /** Rough first-load heuristic; the user can override it in Settings. */
 function detectGraphicsSetting(): GraphicsSetting {
   if (typeof navigator === 'undefined') return 'medium';
@@ -210,23 +237,35 @@ function detectGraphicsSetting(): GraphicsSetting {
   return typeof cores === 'number' && cores <= 4 ? 'low' : 'medium';
 }
 
+/**
+ * What belongs to the account: the next one of this tab starts from here, without the chat of the
+ * last.
+ */
+const ACCOUNT_START = {
+  coins: STARTING_COINS,
+  gems: STARTING_GEMS,
+  coinChange: 0,
+  job: undefined,
+  payslip: null,
+  home: undefined,
+  wallView: DEFAULT_WALL_VIEW,
+  chatOpen: false,
+  needsOpen: false,
+  unreadChat: 0,
+  chatDraft: '',
+  chatMessages: [],
+} satisfies Partial<GameState>;
+
 export const useGameStore = create<GameState>()(
   persist(
     (set, get) => ({
+      ...ACCOUNT_START,
       panel: null,
-      chatOpen: true,
       locale: DEFAULT_LOCALE,
       playerName: DEFAULT_PLAYER_NAME,
       appearance: DEFAULT_APPEARANCE,
-      coins: STARTING_COINS,
-      gems: STARTING_GEMS,
       ownedItems: [],
       equipment: EMPTY_EQUIPMENT,
-      job: undefined,
-      payslip: null,
-      home: undefined,
-      wallView: DEFAULT_WALL_VIEW,
-      chatMessages: [],
       toast: null,
       zoomMultiplier: CAMERA_LIMITS.defaultZoomMultiplier,
       cameraResetToken: 0,
@@ -240,23 +279,26 @@ export const useGameStore = create<GameState>()(
 
       openPanel: (panel) => set({ panel }),
       closePanel: () => set({ panel: null }),
-      toggleChat: () => set((state) => ({ chatOpen: !state.chatOpen })),
+      toggleChat: () =>
+        set((state) => ({ chatOpen: !state.chatOpen, needsOpen: false, unreadChat: 0 })),
+      toggleNeeds: () => set((state) => ({ needsOpen: !state.needsOpen, chatOpen: false })),
+      closeCards: () => set({ chatOpen: false, needsOpen: false }),
+      setChatDraft: (chatDraft) => set({ chatDraft }),
+      clearCoinChange: () => set({ coinChange: 0 }),
       setLocale: (locale) => set({ locale }),
       setGraphics: (graphics) => set({ graphics }),
       setGraphicsAdapter: (graphicsAdapter) => set({ graphicsAdapter }),
       setAdaptiveQuality: (adaptiveQuality) => set({ adaptiveQuality }),
       setControlMode: (controlMode) => set({ controlMode }),
       setPlayerName: (name) => set({ playerName: name.slice(0, 20) }),
-      setWallet: (wallet) => set({ coins: wallet.coins, gems: wallet.gems }),
-      resetWallet: () =>
-        set({
-          coins: STARTING_COINS,
-          gems: STARTING_GEMS,
-          job: undefined,
-          payslip: null,
-          home: undefined,
-          wallView: DEFAULT_WALL_VIEW,
-        }),
+      setWallet: ({ coins, gems }) =>
+        set((state) => ({
+          coins,
+          gems,
+          coinChange: coins === state.coins ? state.coinChange : coins - state.coins,
+        })),
+      loadWallet: ({ coins, gems }) => set({ coins, gems, coinChange: 0 }),
+      resetWallet: () => set(ACCOUNT_START),
       setJob: (job) => set({ job }),
       setPayslip: (payslip) => set({ payslip }),
       setHome: (home) => set({ home }),
@@ -275,24 +317,17 @@ export const useGameStore = create<GameState>()(
       resetAppearance: () => set({ appearance: DEFAULT_APPEARANCE }),
       appendChat: (entry) =>
         set((state) => ({
-          chatMessages: [
-            ...state.chatMessages,
-            { ...entry, id: makeId(), sentAt: Date.now() },
-          ].slice(-MAX_CHAT_ENTRIES),
+          unreadChat: state.chatOpen || entry.self ? state.unreadChat : state.unreadChat + 1,
+          chatMessages: withChatEntry(state.chatMessages, entry),
         })),
       appendSystemChat: (text) =>
         set((state) => ({
-          chatMessages: [
-            ...state.chatMessages,
-            {
-              id: makeId(),
-              author: '',
-              text,
-              sentAt: Date.now(),
-              self: false,
-              system: true,
-            },
-          ].slice(-MAX_CHAT_ENTRIES),
+          chatMessages: withChatEntry(state.chatMessages, {
+            author: '',
+            text,
+            self: false,
+            system: true,
+          }),
         })),
       showToast: (message) => {
         set({ toast: message });

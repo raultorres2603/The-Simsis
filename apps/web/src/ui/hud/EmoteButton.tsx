@@ -6,9 +6,10 @@ import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
 import { useWorldStore } from '../../state/useWorldStore';
 import { roomClient } from '../../net/roomClient';
+import { IconButton } from '../components/IconButton';
 
 /**
- * Accessible Wave button rendered in the right-edge action stack.
+ * Accessible Wave button, at the bottom right.
  *
  * Action, not toggle: no aria-pressed. aria-disabled is true while the local
  * cooldown is active or the room is not online. A blocked activation shows the
@@ -70,15 +71,13 @@ export function EmoteButton() {
   }, [isOnline, coolingDown, actionBlocked, showToast, t]);
 
   return (
-    <button
-      type="button"
-      className="emote-button"
-      aria-label={t('emote.wave')}
-      aria-disabled={disabled ? 'true' : undefined}
+    <IconButton
+      label={t('emote.wave')}
+      className="hud-control emote-button"
+      unavailable={disabled}
       onClick={handleClick}
     >
       <Hand size={20} aria-hidden="true" />
-      <span className="emote-button__label">{t('emote.wave')}</span>
-    </button>
+    </IconButton>
   );
 }

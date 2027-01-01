@@ -941,10 +941,15 @@ async function runScenario(opts) {
 
     // 10–20 s: chat
     await cdp.send('Runtime.evaluate', {
-      expression: `(() => {
-        const el = document.querySelector('.chat-input');
-        if (el) el.focus();
+      // The chat starts closed since TASK-106; a baseline from before has it open.
+      expression: `(async () => {
+        if (!document.querySelector('.chat-input')) {
+          document.querySelector('#hud-chat-button')?.click();
+          await new Promise((done) => setTimeout(done, 100));
+        }
+        document.querySelector('.chat-input')?.focus();
       })()`,
+      awaitPromise: true,
     });
     await cdp.send('Input.insertText', { text: 'hi neighbors' });
     await cdp.send('Input.dispatchKeyEvent', {

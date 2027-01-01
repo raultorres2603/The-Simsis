@@ -133,7 +133,7 @@ await send('Input.dispatchKeyEvent', {
   windowsVirtualKeyCode: 87,
 });
 marks.chat = (await ev('performance.now()')) - pStart;
-marks.chatInput = await ev(`!!document.querySelector('.chat-input')`);
+marks.chatButton = await ev(`!!document.querySelector('#hud-chat-button')`);
 await sleep(S / 3);
 marks.zoomIn = (await ev('performance.now()')) - pStart;
 await wheel(-120);

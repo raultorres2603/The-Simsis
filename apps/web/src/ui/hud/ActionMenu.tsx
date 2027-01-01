@@ -10,11 +10,15 @@ const ICONS = { ...ACTION_ICON_COMPONENTS, ...HOME_ICON_COMPONENTS };
 
 const MENU_RADIUS = 78;
 const VIEWPORT_MARGIN = 112;
+/** The same, over and under: there the HUD has its own row of icons. */
+const VIEWPORT_MARGIN_Y = 200;
+/** Half of the widest name of an action, and some air. */
+const TOOLTIP_REACH = 118;
 const DOUBLE_CLICK_GUARD_MS = 250;
 
-function clampToViewport(value: number, size: number): number {
-  const min = Math.min(VIEWPORT_MARGIN, size / 2);
-  const max = Math.max(size - VIEWPORT_MARGIN, size / 2);
+function clampToViewport(value: number, size: number, margin: number): number {
+  const min = Math.min(margin, size / 2);
+  const max = Math.max(size - margin, size / 2);
   return Math.min(Math.max(value, min), max);
 }
 
@@ -54,8 +58,8 @@ export function ActionMenu() {
   const options = menu ? menuOptions(menu.target) : [];
   if (!menu || options.length === 0) return null;
 
-  const screenX = clampToViewport(menu.screenX, window.innerWidth);
-  const screenY = clampToViewport(menu.screenY, window.innerHeight);
+  const screenX = clampToViewport(menu.screenX, window.innerWidth, VIEWPORT_MARGIN);
+  const screenY = clampToViewport(menu.screenY, window.innerHeight, VIEWPORT_MARGIN_Y);
   const angleStep = (Math.PI * 2) / options.length;
 
   return (
@@ -92,6 +96,9 @@ export function ActionMenu() {
           const angle = index * angleStep - Math.PI / 2;
           const x = Math.cos(angle) * MENU_RADIUS;
           const y = Math.sin(angle) * MENU_RADIUS;
+          // How far the name has to move aside to stay on the screen.
+          const itemX = screenX + x;
+          const aside = clampToViewport(itemX, window.innerWidth, TOOLTIP_REACH) - itemX;
           const Icon = ICONS[option.icon];
           const name = t(option.label);
           const label = option.blocked ? `${name} · ${t(option.blocked)}` : name;
@@ -107,6 +114,7 @@ export function ActionMenu() {
                 {
                   '--action-x': `${x}px`,
                   '--action-y': `${y}px`,
+                  '--tooltip-aside': `${aside}px`,
                 } as CSSProperties
               }
               aria-label={label}
