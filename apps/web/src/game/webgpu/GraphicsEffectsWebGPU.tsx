@@ -16,25 +16,8 @@
  */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo } from 'react';
-import { smaa } from 'three/addons/tsl/display/SMAANode.js';
-import {
-  convertToTexture,
-  distance,
-  pass,
-  renderOutput,
-  screenUV,
-  smoothstep,
-  uniform,
-  vec2,
-  vec4,
-} from 'three/tsl';
-import {
-  RenderPipeline,
-  UnsignedByteType,
-  type Node,
-  type RenderTarget,
-  type WebGPURenderer,
-} from 'three/webgpu';
+import { distance, pass, renderOutput, screenUV, smoothstep, uniform, vec2, vec4 } from 'three/tsl';
+import { RenderPipeline, type Node, type WebGPURenderer } from 'three/webgpu';
 import {
   BLOOM_PRESETS,
   SSAO_PRESETS,
@@ -45,31 +28,8 @@ import {
 import { withDisplayOutput } from '../settings/rendererBackend';
 import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
 import { ContactOcclusionNode } from './ContactOcclusionNode';
+import { smoothEdges } from './edgeSmoothing';
 import { MipmapBloomNode, blendBloom } from './MipmapBloomNode';
-
-interface SmoothingTargets {
-  readonly _renderTargetEdges: RenderTarget;
-  readonly _renderTargetWeights: RenderTarget;
-  readonly _renderTargetBlend: RenderTarget;
-}
-
-/**
- * SMAA of a finished picture. That picture is already screen colour, so 8 bits per channel hold all
- * of it, as in the composer; three keeps every step in half floats, with a depth buffer.
- */
-function smoothEdges(picture: Node, owned: { dispose: () => void }[]): Node {
-  const finished = convertToTexture(picture, null, null, {
-    type: UnsignedByteType,
-    depthBuffer: false,
-  });
-  const edges = smaa(finished);
-  const targets = edges as unknown as SmoothingTargets;
-  targets._renderTargetEdges.texture.type = UnsignedByteType;
-  targets._renderTargetWeights.texture.type = UnsignedByteType;
-  targets._renderTargetBlend.texture.type = UnsignedByteType;
-  owned.push(edges, finished);
-  return edges;
-}
 
 function buildPipeline(
   renderer: WebGPURenderer,
