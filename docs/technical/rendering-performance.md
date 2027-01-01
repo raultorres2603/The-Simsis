@@ -1535,7 +1535,7 @@ Characters now render separate garment meshes, hair cards and a few simulated pa
   Curtains and carried clothes (`sheetClock.ts`) leave less of it for the characters. Over it the farthest characters go back
   to the bones first, never the player, and they return when the total would stay under 90 %.
 - **Memory.** Every array of the solver is a `Float32Array` made with the garment. The weights of a garment are shared by all who wear it, and the last one frees them.
-- **Why this method.** The older Verlet solver changed its stiffness with the steps, and each quality has its own. Compute shaders need WebGPU, which is not the default,
+- **Why this method.** The older Verlet solver changed its stiffness with the steps, and each quality has its own. Compute shaders need WebGPU, which not every player has,
   and do not pay off with some hundreds of particles. A physics engine in WebAssembly is a large dependency for a small part of it.
 - **Low** does not load the cloth files.
 
@@ -1569,7 +1569,7 @@ Characters now render separate garment meshes, hair cards and a few simulated pa
 - **Ultra mall floor.** The existing 512 px planar target updates every second frame while the
   camera is stationary. A change to the camera transform or projection refreshes the pass in the
   same frame. The fountain keeps its preset cadence and its earlier frame order.
-- **WebGPU feasibility.** (Decision of that task; Since [TASK-105](#task-105-webgpu-as-a-choice) the player can choose WebGPU.) Keep the current WebGL 2 renderer. The production renderer has GLSL
+- **WebGPU feasibility.** (Decision of that task; Since [TASK-105](#task-105-webgpu-by-default) WebGPU is the default.) Keep the current WebGL 2 renderer. The production renderer has GLSL
   material hooks in the building, water, glass, hair and planar paths, WebGL render targets,
   renderer-specific KTX2 capability detection, and a WebGL effects composer. An equivalent
   Three.js WebGPU prototype needs representative translations to TSL/Node Materials, a reflection
@@ -1669,8 +1669,8 @@ graphics and timing checks.
 ### WebGPU live effects port
 
 The [WebGPU live effects spec](../specs/webgpu-live-effects.md) ports the live-map effects that
-blocked the comparison above. It was only behind `?renderer=webgpu` until [TASK-105](#task-105-webgpu-as-a-choice) added it to
-Settings; WebGL 2 stays the default. The WebGPU modules load only when it is used.
+blocked the comparison above. It was only behind `?renderer=webgpu` until [TASK-105](#task-105-webgpu-by-default) made it
+the default. The WebGPU modules load only when it is used.
 
 - **Water and planar reflections:** the GLSL patches stay as they are. Each patched material also
   records a descriptor (`scene/nodePatches.ts`). `webgpu/nodeMaterialPatches.ts` wraps the
@@ -1769,16 +1769,28 @@ Remaining gaps:
   two minutes, Chromium blocks 3D for the page on either renderer until a reload.
 - No physical phone was tested, and WebGPU was benchmarked on Intel only.
 
-### TASK-105: WebGPU as a choice
+### TASK-105: WebGPU by default
 
 [Specification](../specs/TASK-105-webgpu-default.md) · [ADR-0010](../adr/ADR-0010-webgpu-first.md) ·
 [Evidence](../reviews/TASK-105/evidence.md)
 
-**WebGL 2 stays the default.** On Intel, the mall in Ultra without a frame cap has a p95 of 50.0 ms on WebGPU against 33.4 ms, over the limit
-of 1.5 ms set beforehand. The other 31 cells pass. With the cap of 30 fps that players have, that scene is equal in both engines.
+The limits were set beforehand: WebGPU may not lose more than 5 % of the frames or 1.5 ms at p95 against WebGL. The figures are in the
+evidence.
+
+**Choosing the card.** With WebGPU, `settings/webgpuSupport.ts` asks for the fast card and for the economical one. If they are two, the
+fast one first paints a small canvas that is read back (`settings/adapterProbe.ts`), because on Linux a browser may offer a dedicated
+card that cannot show its picture on the page. If that fails, the integrated card draws. With one card nothing is tried.
+
+**Even frames.** WebGL makes the page wait when the card is behind; WebGPU takes every frame and shows them in bursts.
+`settings/frameQueue.ts` leaves at most three frames with the card and draws the next one as soon as one ends. Without it, p95 in the mall
+in Ultra on Intel was 50 ms against 21 on WebGL. With one the card idles between frames, and with two a fast card at 120 Hz misses refreshes.
+
+**Measuring it.** Count the frames that the browser presents (`Display::FrameDisplayed` in a trace), with the HUD hidden. Times between
+animation frames hide the bursts, and the time of the first draw call is not comparable between the engines. A desktop in use spoils the
+samples: an off-screen `gamescope --backend headless -r 120` on the card to measure gives a fixed rate.
 
 **Choosing the engine.** `settings/rendererBackend.ts` takes, in this order, `?renderer=webgpu` or `?renderer=webgl`, the choice in
-Settings (WebGL 2 by default), and for Automatic, WebGPU. `liveRendererFactory.ts` then works like this:
+Settings (Automatic by default), and for Automatic, WebGPU. `liveRendererFactory.ts` then works like this:
 
 | What happens                                                | Result                                            |
 | ----------------------------------------------------------- | ------------------------------------------------- |

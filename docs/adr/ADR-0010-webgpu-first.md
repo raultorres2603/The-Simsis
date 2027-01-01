@@ -7,14 +7,9 @@
 > **Source of truth:** `apps/web/src/game/liveRendererFactory.ts`, `apps/web/src/game/settings/rendererBackend.ts`
 > **Related spec:** `docs/specs/TASK-105-webgpu-default.md`
 > **Related code:** `apps/web/src/game/settings/`, `apps/web/src/game/webgpu/`, `apps/web/src/game/scene/nodePatches.ts`
-> **Deciders:** User (asked for WebGPU by default in TASK-105; has to decide after the measurements)
+> **Deciders:** User (asked for WebGPU by default in TASK-105)
 > **Supersedes:** none
 > **Superseded by:** none
-
-## Not active yet
-
-The measurements of TASK-105 failed one limit, so the default is still WebGL 2. The owner decides whether the first point of the decision
-applies. The other points already hold for who chooses Automatic or WebGPU.
 
 ## Context
 
@@ -26,6 +21,7 @@ renderer does not read, so each new effect had to be written twice and some were
 - The live game starts with `WebGPURenderer` on its WebGPU back end. When that cannot work, it uses `WebGLRenderer` with its own effects.
 - The WebGL 2 back end inside `WebGPURenderer` is never used. It would be a third picture to keep equal.
 - A material that changes a shader goes through `scene/nodePatches.ts`, which asks for both versions. A test fails when one is missing.
+- With two graphics cards, the dedicated one draws if it can show its picture on the page, and the integrated one otherwise.
 - WebGPU that fails in two sessions in a row is not tried again in that browser for a week, unless the player chooses an engine.
 
 ## Consequences

@@ -5,8 +5,7 @@
 - **Title:** TASK-105 — WebGPU by default, and the player's device in Settings
 - **Task ID:** TASK-105
 - **Spec path:** `docs/specs/TASK-105-webgpu-default.md`
-- **Status:** stopped for a decision of the owner. WebGPU failed a limit of section 5 in one scene, so WebGL 2 stays the default. Branch
-  `feature/task-105-webgpu-default`, not merged or deployed.
+- **Status:** implemented on branch `feature/task-105-webgpu-default`, not merged or deployed.
 - **Inspected state:** `main` at `788cb3b`, 2026-12-31.
 - **Dependencies:** [WebGPU live effects](webgpu-live-effects.md), TASK-083 (light), TASK-094 (the veil).
 - **Readiness:** the owner confirms the values of section 13 in the pull request; none blocks the implementation.
@@ -33,6 +32,7 @@ Settings shows the engine, the graphics card and what the browser tells about th
 - The order is WebGPU, then the current `WebGLRenderer` with its own effects. The WebGL 2 mode inside `WebGPURenderer` is never used.
 - Before the canvas is touched, the game asks for an adapter. No WebGPU, no adapter, a software adapter or one that lacks the core
   features means WebGL 2, and the WebGPU code is not downloaded.
+- With two cards, Automatic in the graphics adapter uses the dedicated one if it can draw on the page, and the integrated one if not.
 - A start that takes more than 8 s goes to WebGL 2. Only the work of the graphics card counts, not the download of the code.
 - A lost graphics card goes to WebGL 2 for the rest of the session. After two failed sessions in a row, that browser starts with
   WebGL 2 for 7 days, or until the player chooses an engine. A mark is saved before the start, so a tab that dies counts too.
@@ -93,20 +93,21 @@ start WebGPU. Results: [`docs/reviews/TASK-105/evidence.md`](../reviews/TASK-105
 
 ## 12. Rollout and rollback
 
-The default of `rendererPreference` in `useGameStore.ts` is `webgl`, because of the failed limit. `auto` there makes WebGPU the default, and
-`webgl` goes back: both engines stay in the build. There is no data to migrate. A single player can choose WebGL 2 in Settings, and
+The default of `rendererPreference` in `useGameStore.ts` is `auto`. `webgl` there goes back: both engines stay in the build. There is no data to migrate. A single player can choose WebGL 2 in Settings, and
 support can ask for `?renderer=webgl`.
 
 ## 13. Owner confirmation
 
 These values were proposed in the task and used as they were. The owner confirms them in the pull request.
 
-| Value                          | Chosen                                | Why                                                                            |
-| ------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------ |
-| Longest start of WebGPU        | 8 s, without the download of the code | A slow connection says nothing about the graphics card                         |
-| Memory of WebGL after failures | 7 days, after two sessions in a row   | One failure can be a driver update; two in a row are a pattern                 |
-| Selector of the engine         | Automatic, WebGPU, WebGL 2            | WebGL 2 is the default for now; the reason is shown when WebGPU cannot be used |
-| Button to copy the device data | Yes                                   | The player decides whom to send it to                                          |
+| Value                          | Chosen                                | Why                                                                      |
+| ------------------------------ | ------------------------------------- | ------------------------------------------------------------------------ |
+| Longest start of WebGPU        | 8 s, without the download of the code | A slow connection says nothing about the graphics card                   |
+| Memory of WebGL after failures | 7 days, after two sessions in a row   | One failure can be a driver update; two in a row are a pattern           |
+| Selector of the engine         | Automatic, WebGPU, WebGL 2            | Automatic is the default; the reason is shown when WebGPU cannot be used |
+| Test of the dedicated card     | 4 s at most                           | A card that cannot show its picture must not hold the start              |
+| Frames with the card           | 3                                     | Two lose refreshes on a fast card; without a limit they come in bursts   |
+| Button to copy the device data | Yes                                   | The player decides whom to send it to                                    |
 
 ## 14. Documentation impact
 

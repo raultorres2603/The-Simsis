@@ -2,12 +2,12 @@
  * Keeps WebGPU from getting ahead of the graphics card (TASK-105).
  *
  * WebGL makes the page wait when the card is behind. WebGPU takes every frame at once and queues it,
- * so a busy card shows them in bursts: the same number of frames, unevenly spaced. Here at most two
+ * so a busy card shows them in bursts: the same number of frames, unevenly spaced. Here at most three
  * are with the card, and the next one is drawn as soon as one of them ends.
  */
 
-/** One that the card draws and one ready behind it. With one alone the card has to wait. */
-export const MAX_WAITING_FRAMES = 2;
+/** With two, a fast card at 120 Hz misses some refreshes. */
+export const MAX_WAITING_FRAMES = 3;
 
 interface QueueLike {
   onSubmittedWorkDone(): Promise<unknown>;

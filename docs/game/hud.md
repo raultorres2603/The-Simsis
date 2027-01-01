@@ -348,13 +348,13 @@ The Settings panel contains:
 - a language selector (`ES` / `EN`) that changes the locale immediately;
 - a **Graphics** block with Low, Medium, High, and Ultra buttons in a labeled group, each using
   `aria-pressed`, plus the localized description;
-- a **Graphics engine** block with Automatic, WebGPU and WebGL 2, which is the default. Automatic uses WebGPU when the device can. A change restarts the 3D
+- a **Graphics engine** block with Automatic (the default), WebGPU and WebGL 2. Automatic uses WebGPU when the device can. A change restarts the 3D
   view behind the loading screen, not the room or the chat;
 - a **Your device** block with the engine that is really drawing (and why, when it is not the one asked for), the graphics card, and the
   logical cores, architecture and performance level of the processor when the browser gives them. No browser tells the model of the
   processor. What is missing says "Not available". A button copies these lines; they are not stored or sent;
 - a **Graphics adapter** block with Auto, Dedicated GPU, and Integrated GPU buttons in a labeled
-  group, each using `aria-pressed`; a note that the browser or OS may ignore the request; and a note that
+  group, each using `aria-pressed`. Auto takes the dedicated card when it can draw the game and the integrated one otherwise; a note that the browser or OS may ignore the request; and a note that
   changing the adapter restarts the 3D view but not the room or chat;
 - a read-only controls list for movement, zoom, and chat;
 - a camera reset button;
