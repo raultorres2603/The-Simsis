@@ -25,7 +25,7 @@
  */
 
 import * as THREE from 'three';
-import { setNodePatch } from '../nodePatches';
+import { patchShader } from '../nodePatches';
 
 /** Shared uniforms: one set per reflector, read by every surface on its plane. */
 export interface PlanarReflectionUniforms {
@@ -158,8 +158,8 @@ export function patchPlanarReflection(
 }
 
 /**
- * Adds the planar sample to a material, keeping any `onBeforeCompile` it
- * already has (the water patch runs first). Returns the material uniforms so
+ * Adds the planar sample to a material, keeping any patch it already has (the
+ * water runs first). Returns the material uniforms so
  * the owner can change the strength without a recompile.
  */
 export function applyPlanarReflection(
@@ -168,15 +168,12 @@ export function applyPlanarReflection(
   options: PlanarSurfaceOptions,
 ): PlanarMaterialUniforms {
   const own = createPlanarMaterialUniforms(options);
-  const previous = material.onBeforeCompile.bind(material);
-  const previousKey = material.customProgramCacheKey.bind(material);
-  material.onBeforeCompile = (shader, renderer) => {
-    previous(shader, renderer);
-    patchPlanarReflection(shader, shared, own);
-  };
-  material.customProgramCacheKey = () => `${previousKey()}|${PLANAR_CACHE_KEY}`;
-  setNodePatch(material, 'planar', { shared, own });
-  material.needsUpdate = true;
+  patchShader(material, {
+    key: PLANAR_CACHE_KEY,
+    glsl: (shader) => patchPlanarReflection(shader, shared, own),
+    nodes: { planar: { shared, own } },
+    isAddition: true,
+  });
   return own;
 }
 

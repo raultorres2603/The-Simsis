@@ -46,6 +46,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { inflateSync } from 'node:zlib';
+import { withDefaultRenderer } from './lib/rendererUrl.mjs';
 
 const DEFAULT_VIEWPORT = { width: 1440, height: 900, dpr: 2, mobile: false };
 const MOBILE_VIEWPORT = { width: 390, height: 844, dpr: 2, mobile: true };
@@ -149,6 +150,7 @@ function validateArgs(args) {
     console.error('Error: --url is required.');
     process.exit(2);
   }
+  args.url = withDefaultRenderer(args.url);
   if (!Number.isFinite(args.soakMinutes) || args.soakMinutes < 0) {
     console.error('Error: --soak-minutes must be a non-negative number.');
     process.exit(2);

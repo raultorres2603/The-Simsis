@@ -44,6 +44,7 @@ The canonical template is [`docs/templates/adr.md`](../templates/adr.md). The
 | [ADR-0007](ADR-0007-agent-model-lineup.md)                | OpenCode Go agent model lineup and monitored MiniMax M4 trial (retired).      | superseded | 2026-12-09 | engineering |
 | [ADR-0008](ADR-0008-generated-motion-and-one-skeleton.md) | Motion generated offline, and one skeleton for both bodies                    | accepted   | 2026-12-28 | product     |
 | [ADR-0009](ADR-0009-release-only-deployment.md)           | Production changes only with a published stable release.                      | accepted   | 2026-12-29 | engineering |
+| [ADR-0010](ADR-0010-webgpu-beside-webgl.md)               | WebGPU beside WebGL 2, chosen in Settings                                     | proposed   | 2027-01-01 | engineering |
 
 ## Creating an ADR
 

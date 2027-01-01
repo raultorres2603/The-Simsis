@@ -1,6 +1,6 @@
 /**
  * Per-tier post-processing values shared by the WebGL composer
- * (`GraphicsEffects.tsx`) and the opt-in WebGPU pipeline
+ * (`GraphicsEffects.tsx`) and the WebGPU pipeline
  * (`webgpu/GraphicsEffectsWebGPU.tsx`). Plain data only, so neither bundle
  * pulls in the other back end.
  */
@@ -20,14 +20,21 @@ export const BLOOM_PRESETS = {
 
 export type BloomPreset = (typeof BLOOM_PRESETS)[keyof typeof BLOOM_PRESETS];
 
-/**
- * `samples`, `radius` (metres) and `intensity` (share of the light removed) belong to the WebGPU
- * pass; `reads` of the depth for each pixel and `strength` to the WebGL one (`contactOcclusion.ts`).
- */
+/** Contact shadows (`contactOcclusion.ts`): reads of the depth for each pixel, and how dark. */
 export const SSAO_PRESETS = {
-  low: { samples: 8, reads: 6, radius: 0.3, intensity: 0.5, strength: 1.6 },
-  medium: { samples: 8, reads: 6, radius: 0.5, intensity: 0.7, strength: 2 },
-  high: { samples: 16, reads: 10, radius: 0.5, intensity: 0.8, strength: 2 },
+  low: { reads: 6, strength: 1.6 },
+  medium: { reads: 6, strength: 2 },
+  high: { reads: 10, strength: 2 },
+} as const;
+
+/** The same in every tier, in metres. */
+export const CONTACT_OCCLUSION = {
+  /** Around a point, how far something can shade it. */
+  reach: 1,
+  /** Over a surface before something counts, against stripes on flat ground. */
+  bias: 0.012,
+  /** In depth, where a neighbour counts half as much in the mean. */
+  depthTolerance: 0.12,
 } as const;
 
 export const VIGNETTE_PRESETS = {
@@ -43,11 +50,12 @@ export interface EffectSettings {
   /** SSAO resolution scale, 1 = full resolution. */
   ssaoScale: number;
   vignette: keyof typeof VIGNETTE_PRESETS | null;
+  smaa: boolean;
 }
 
 type EffectConfig = Pick<
   GraphicsConfig,
-  'composerMultisampling' | 'ssao' | 'ssaoResolutionScale' | 'bloom' | 'vignette'
+  'composerMultisampling' | 'ssao' | 'ssaoResolutionScale' | 'bloom' | 'vignette' | 'smaa'
 >;
 
 /** Maps a (possibly adaptive) graphics config to the effect chain; `'off'` drops a stage. */
@@ -60,5 +68,6 @@ export function resolveEffectSettings(config: EffectConfig): EffectSettings {
     // Upsampling AO above the frame size costs time and adds nothing.
     ssaoScale: ssao ? Math.min(1, config.ssaoResolutionScale) : 1,
     vignette: config.vignette === 'off' ? null : config.vignette,
+    smaa: config.smaa,
   };
 }

@@ -1,9 +1,8 @@
 import { RECIPES, type RecipeId } from '@the-simsis/game-config';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
-import { addThumbnail, getThumbnails, recipePictureKey } from '../../../../home/thumbnails';
+import { awaitThumbnail, isThumbnailMissing, recipePictureKey } from '../../../../home/thumbnails';
 import { useGameStore } from '../../../../state/useGameStore';
-import { isWebGPURenderer } from '../../../settings/rendererBackend';
 import type { HomeKit } from '../HomeFurniture';
 import { PieceStudio } from '../HomeThumbnails';
 import { DishModel } from './props';
@@ -18,21 +17,19 @@ export function RecipeThumbnails({ palette }: HomeKit) {
 }
 
 const missingPicture = (): RecipeId | undefined =>
-  RECIPES.find(({ id }) => !getThumbnails().has(recipePictureKey(id)))?.id;
+  RECIPES.find(({ id }) => isThumbnailMissing(recipePictureKey(id)))?.id;
 
 function Studio({ palette }: Pick<HomeKit, 'palette'>) {
   const studio = useMemo(() => new PieceStudio(), []);
   useEffect(() => () => studio.dispose(), [studio]);
   useFrame(({ gl, scene }) => {
-    // As the furniture, whose cards keep an icon with the WebGPU trial.
-    if (isWebGPURenderer(gl)) return;
     const recipeId = missingPicture();
     if (!recipeId) return;
     const dish = new DishModel(recipeId, SERVINGS, palette);
     dish.show({ servings: SERVINGS, main: 1, cut: 1, cooked: 1 });
     const picture = studio.shoot(gl, dish.object, scene.environment);
     dish.dispose();
-    addThumbnail(recipePictureKey(recipeId), picture ?? '');
+    void awaitThumbnail(recipePictureKey(recipeId), picture);
   });
   return null;
 }

@@ -4,6 +4,7 @@
  * seen: gaps that run along them, more of them towards the end.
  */
 import { MeshStandardMaterial } from 'three';
+import { patchShader } from './nodePatches';
 import type { WaterClock, WaterSurfaceLevel } from './waterSurface';
 
 const VERTEX_HEADER = /* glsl */ `
@@ -48,10 +49,13 @@ export function createSprayMaterial(
   });
   if (level === 0) return material;
   material.defines = { ...material.defines, USE_UV: '' };
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uSpTime = time;
-    patchSprayShader(shader);
-  };
-  material.customProgramCacheKey = () => 'fountain-spray';
+  patchShader(material, {
+    key: 'fountain-spray',
+    glsl: (shader) => {
+      shader.uniforms.uSpTime = time;
+      patchSprayShader(shader);
+    },
+    nodes: { spray: { time } },
+  });
   return material;
 }

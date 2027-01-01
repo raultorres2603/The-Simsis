@@ -1,16 +1,19 @@
 import type { CanvasProps } from '@react-three/fiber';
+import type { WebGLRenderer } from 'three';
 
-/** For the test pages with `renderer=webgpu`. The canvas says which back end it got. */
-export const createProbeWebGPURenderer: CanvasProps['gl'] = async ({ canvas }) => {
-  if (!(canvas instanceof HTMLCanvasElement)) {
-    throw new Error('A WebGPU test page needs an HTML canvas.');
-  }
-  const { WebGPURenderer } = await import('three/webgpu');
-  const renderer = new WebGPURenderer({ canvas, antialias: true });
-  await renderer.init();
-  canvas.dataset.renderer =
-    'isWebGPUBackend' in renderer.backend && renderer.backend.isWebGPUBackend === true
-      ? 'webgpu'
-      : 'webgpu-webgl2-fallback';
-  return renderer;
+/** The WebGPU renderer of the game, with its patches, and no way back to WebGL. */
+const createProbeWebGPURenderer = async ({
+  canvas,
+}: {
+  canvas: HTMLCanvasElement | OffscreenCanvas;
+}): Promise<WebGLRenderer> => {
+  const { createLiveRenderer } = await import('../webgpu/createLiveRenderer');
+  const renderer = await createLiveRenderer(canvas, 'high-performance', console.error);
+  return renderer as unknown as WebGLRenderer;
 };
+
+/** The `gl` of a test page: WebGL, or WebGPU with `renderer=webgpu`. The canvas says which. */
+export const probeRenderer = (params: URLSearchParams): CanvasProps['gl'] =>
+  params.get('renderer') === 'webgpu'
+    ? (createProbeWebGPURenderer as unknown as CanvasProps['gl'])
+    : { antialias: true, preserveDrawingBuffer: true };

@@ -558,7 +558,7 @@ appearance survive the remount. The first-load default is Low when
 environment map shipped, including on High/Ultra.
 
 The adapter preference maps to `powerPreference`: `auto`/`discrete` → `high-performance`;
-`integrated` → `low-power`. WebGL2 cannot enumerate or force a physical GPU; the preference is a
+`integrated` → `low-power`. With WebGPU, a dedicated card that cannot paint on the page gives way to the integrated one. WebGL2 cannot enumerate or force a physical GPU; the preference is a
 hint, and the browser or OS may ignore it. The Settings panel shows the actual detected renderer
 string from `WEBGL_debug_renderer_info` when available, or a localized fallback when the extension
 is masked or absent. The renderer string is informational, is not persisted, and is never sent to the

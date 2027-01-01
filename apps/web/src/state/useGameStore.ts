@@ -29,6 +29,11 @@ import {
   type GraphicsSetting,
 } from '../game/settings/GraphicsConfig';
 import {
+  DEFAULT_RENDERER_PREFERENCE,
+  isRendererPreference,
+  type RendererPreference,
+} from '../game/settings/rendererBackend';
+import {
   appendSpeechBubble,
   type SpeechBubbleData,
   type SpeechBubblePosition,
@@ -124,6 +129,7 @@ interface GameState {
   localPosition: LocalPosition;
   graphics: GraphicsSetting;
   graphicsAdapter: GraphicsAdapterPreference;
+  rendererPreference: RendererPreference;
   /** When true the renderer may step below the preset to hold its frame rate (TASK-046). */
   adaptiveQuality: boolean;
   controlMode: ControlMode;
@@ -141,6 +147,8 @@ interface GameState {
   setLocale: (locale: Locale) => void;
   setGraphics: (setting: GraphicsSetting) => void;
   setGraphicsAdapter: (preference: GraphicsAdapterPreference) => void;
+  /** Only keeps the choice: `chooseRenderer` also changes the engine. */
+  setRendererPreference: (preference: RendererPreference) => void;
   setAdaptiveQuality: (enabled: boolean) => void;
   setControlMode: (mode: ControlMode) => void;
   setPlayerName: (name: string) => void;
@@ -272,6 +280,7 @@ export const useGameStore = create<GameState>()(
       localPosition: { x: 0.8, z: 5.4 },
       graphics: detectGraphicsSetting(),
       graphicsAdapter: 'auto',
+      rendererPreference: DEFAULT_RENDERER_PREFERENCE,
       adaptiveQuality: true,
       controlMode: 'click',
       actionMenu: null,
@@ -288,6 +297,7 @@ export const useGameStore = create<GameState>()(
       setLocale: (locale) => set({ locale }),
       setGraphics: (graphics) => set({ graphics }),
       setGraphicsAdapter: (graphicsAdapter) => set({ graphicsAdapter }),
+      setRendererPreference: (rendererPreference) => set({ rendererPreference }),
       setAdaptiveQuality: (adaptiveQuality) => set({ adaptiveQuality }),
       setControlMode: (controlMode) => set({ controlMode }),
       setPlayerName: (name) => set({ playerName: name.slice(0, 20) }),
@@ -375,6 +385,11 @@ export const useGameStore = create<GameState>()(
         appearance: state.appearance,
         graphics: state.graphics,
         graphicsAdapter: state.graphicsAdapter,
+        // Only a choice is saved, so a new default reaches the players who made none.
+        rendererPreference:
+          state.rendererPreference === DEFAULT_RENDERER_PREFERENCE
+            ? undefined
+            : state.rendererPreference,
         adaptiveQuality: state.adaptiveQuality,
         controlMode: state.controlMode,
       }),
@@ -392,6 +407,9 @@ export const useGameStore = create<GameState>()(
           graphicsAdapter: isGraphicsAdapterPreference(saved?.graphicsAdapter)
             ? saved.graphicsAdapter
             : current.graphicsAdapter,
+          rendererPreference: isRendererPreference(saved?.rendererPreference)
+            ? saved.rendererPreference
+            : current.rendererPreference,
           adaptiveQuality:
             typeof saved?.adaptiveQuality === 'boolean'
               ? saved.adaptiveQuality

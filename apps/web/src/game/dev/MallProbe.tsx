@@ -37,7 +37,7 @@ import { deliveryClock } from '../scene/home/delivery/deliveryClock';
 import type { Performance } from '../scene/home/assembly/AssemblyStage';
 import { performanceOf } from '../scene/home/assembly/performer';
 import type { MotionState } from '../scene/Avatar';
-import { createProbeWebGPURenderer } from './probeRenderer';
+import { probeRenderer } from './probeRenderer';
 import { MOVE_FIRST } from '../scene/motion/characterMotion';
 import { CharacterModel } from '../scene/CharacterModel';
 import { HouseSet } from '../scene/home/HouseScene';
@@ -49,6 +49,7 @@ import { MallShell } from '../scene/mall/MallShell';
 import { AtriumSigns, CafeSigns, StoreSigns } from '../scene/mall/MallSigns';
 import { createMallMaterials } from '../scene/mall/mallMaterials';
 import { applyMallPhotoTextures } from '../scene/mall/mallPhotoTextures';
+import { CappedFrameLoop } from '../settings/CappedFrameLoop';
 import { getGraphicsConfig } from '../settings/GraphicsConfig';
 import { GraphicsEffects } from '../settings/GraphicsEffects';
 
@@ -74,9 +75,9 @@ import { GraphicsEffects } from '../settings/GraphicsEffects';
  * and not from where they look, so that a turn is seen (TASK-095). `visit=` has the character use the bathroom (TASK-091): `pee-standing`,
  * `pee-seated`, `poo`, `shower` or `bath`, `who=remy` for the man; `without=shower,washbasin`
  * leaves those pieces out, to make room for `add=bathtub@0,0,0`. `bed=<seat>` has them go to bed (TASK-098), at home
- * or with `map=mall1` in the bed of the shop that `piece=` names, and `up=` that many seconds later get up. `renderer=webgpu` draws the home
- * with the other renderer. `wear=item,item` dresses the character with things of the shop, `skin=`
- * is the tone and `lod=low` shows the simple figure.
+ * or with `map=mall1` in the bed of the shop that `piece=` names, and `up=` that many seconds later
+ * get up. `renderer=webgpu` draws the page with the other renderer. `wear=item,item` dresses the character with things of the shop, `skin=`
+ * is the tone and `lod=low` shows the simple figure. `capped=1` draws the home at the frame rate of the game.
  */
 export default function MallProbe() {
   const map = new URLSearchParams(window.location.search).get('map');
@@ -380,20 +381,19 @@ function HomeProbe({ map }: { map: 'street' | 'house' }) {
     setUpBathroom(new URLSearchParams(window.location.search));
     setUpBed(new URLSearchParams(window.location.search));
   }, [map, building, unit]);
+  const capped = params.get('capped') === '1';
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
       <Canvas
         orthographic
+        frameloop={capped ? 'never' : 'always'}
         shadows={config.shadowType === 'hard' ? 'basic' : 'percentage'}
         dpr={[1, config.dprCap]}
         camera={{ position: [cx + 23, 27, cz + 23], zoom, near: 0.1, far: 200 }}
-        gl={
-          params.get('renderer') === 'webgpu'
-            ? createProbeWebGPURenderer
-            : { antialias: true, preserveDrawingBuffer: true }
-        }
+        gl={probeRenderer(params)}
         onCreated={({ camera }) => camera.lookAt(cx, 0.4, cz)}
       >
+        {capped ? <CappedFrameLoop /> : null}
         <color attach="background" args={['#cfe6f3']} />
         <fog attach="fog" args={['#cfe6f3', 55, config.fogFar]} />
         {map === 'house' ? <HouseSet /> : <StreetSet />}
@@ -466,7 +466,7 @@ function MallFloorProbe() {
         shadows={config.shadowType === 'hard' ? 'basic' : 'percentage'}
         dpr={[1, config.dprCap]}
         camera={{ position, zoom, near: 0.1, far: 200 }}
-        gl={{ antialias: true, preserveDrawingBuffer: true }}
+        gl={probeRenderer(params)}
         onCreated={({ camera }) => camera.lookAt(cx, 0.4, cz)}
       >
         <color attach="background" args={['#9aa6b8']} />

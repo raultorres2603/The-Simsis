@@ -10,7 +10,7 @@ import {
   getTextureFilePaths,
 } from '../loaders/assetManifest';
 import type { GraphicsAdapterPreference, GraphicsSetting } from '../settings/GraphicsConfig';
-import { getRendererLabelSnapshot } from '../settings/rendererInfo';
+import { getLiveEngineLabel } from '../settings/rendererInfo';
 
 /**
  * Development-only forced-reproduction contract for TASK-014 (§8).
@@ -229,7 +229,7 @@ export function RenderStabilityProbe() {
       contextRestoredEvents: metrics.contextRestoredEvents,
       projectionUpdates: metrics.projectionUpdates,
       minimapWrites: metrics.minimapWrites,
-      renderer: getRendererLabelSnapshot(),
+      renderer: getLiveEngineLabel(),
     };
   }, [gl]);
 

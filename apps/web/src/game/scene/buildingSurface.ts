@@ -27,7 +27,7 @@ import { ShaderChunk, type MeshStandardMaterial } from 'three';
 import { useEffect, useMemo } from 'react';
 import type { GraphicsSetting } from '../settings/GraphicsConfig';
 import { glFloat } from '../glsl';
-import { setNodePatch } from './nodePatches';
+import { patchShader } from './nodePatches';
 
 export type BuildingSurfaceKind = 'wall' | 'plinth' | 'roof' | 'trim';
 
@@ -194,10 +194,11 @@ export function applyBuildingSurface(
   material: MeshStandardMaterial,
   options: BuildingSurfaceOptions,
 ): void {
-  material.onBeforeCompile = (shader) => patchBuildingShaderSource(shader, options);
-  material.customProgramCacheKey = () => buildingSurfaceCacheKey(options);
-  material.needsUpdate = true;
-  setNodePatch(material, 'building', options);
+  patchShader(material, {
+    key: buildingSurfaceCacheKey(options),
+    glsl: (shader) => patchBuildingShaderSource(shader, options),
+    nodes: { building: options },
+  });
 }
 
 /**

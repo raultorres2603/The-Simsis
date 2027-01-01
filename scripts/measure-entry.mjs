@@ -34,6 +34,7 @@ import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
+import { withDefaultRenderer } from './lib/rendererUrl.mjs';
 
 let activeChrome = null;
 const profiles = new Set();
@@ -122,6 +123,7 @@ function parseArgs(argv) {
     console.error('Error: --url is required.');
     process.exit(2);
   }
+  args.url = withDefaultRenderer(args.url);
   return args;
 }
 

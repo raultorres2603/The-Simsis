@@ -10,7 +10,7 @@ import type { AvatarAppearance } from '@the-simsis/game-types';
 import * as THREE from 'three';
 import type { BodyTextures } from '../makehuman/bodyTextures';
 import { tintColor } from '../makehuman/wornMaterials';
-import { setNodePatch } from './nodePatches';
+import { patchShader } from './nodePatches';
 import { applySkinSurface } from './subsurface';
 
 export type CharacterMeshPart =
@@ -97,19 +97,21 @@ export function tintNativeHair(material: THREE.MeshStandardMaterial, color: stri
   // Both presets carry the authored coverage in their base-colour texture,
   // even where the exported GLB material declares OPAQUE.
   material.alphaTest = 0.47;
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <map_fragment>',
-      `#ifdef USE_MAP
+  patchShader(material, {
+    key: 'simsis-native-hair',
+    glsl: (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `#ifdef USE_MAP
         vec4 authoredHair = texture2D(map, vMapUv);
         float strandLight = dot(authoredHair.rgb, vec3(0.2126, 0.7152, 0.0722));
         diffuseColor.rgb *= clamp(0.65 + 1.65 * strandLight, 0.65, 1.22);
         diffuseColor.a *= authoredHair.a;
       #endif`,
-    );
-  };
-  material.customProgramCacheKey = () => 'simsis-native-hair';
-  setNodePatch(material, 'hair', { map: material.map });
+      );
+    },
+    nodes: { hair: { map: material.map } },
+  });
 }
 
 function refineLashMaterial(

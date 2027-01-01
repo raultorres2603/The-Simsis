@@ -46,6 +46,8 @@ export class Veil {
     this.body = scene.getObjectByName(this.rig?.reference.name ?? '');
     this.material.color.copy(skinTint(skinTone)).lerp(MILK, MILKY);
     applySkinSurface(this.material);
+    // `webgpu/coversFirst.ts`: no frame may show the body while this compiles.
+    this.material.userData.mustNotWait = true;
   }
 
   show(zones: readonly IntimateZone[]): void {

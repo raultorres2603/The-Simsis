@@ -38,6 +38,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
+import { withDefaultRenderer } from './lib/rendererUrl.mjs';
 
 const args = {
   url: 'http://localhost:5173/',
@@ -57,6 +58,7 @@ for (let index = 2; index < process.argv.length; index += 1) {
   else if (value === '--headed') args.headed = true;
   else if (value === '--require-hardware') args.requireHardware = true;
 }
+args.url = withDefaultRenderer(args.url);
 
 const sleep = (ms) => new Promise((resolveWait) => setTimeout(resolveWait, ms));
 

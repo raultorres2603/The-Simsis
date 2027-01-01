@@ -222,11 +222,6 @@
       "count": 1
     }
   },
-  "apps/web/src/game/webgpu/nodeMaterialPatches.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "apps/web/src/shop/ownership.ts": {
     "complexity": {
       "count": 1

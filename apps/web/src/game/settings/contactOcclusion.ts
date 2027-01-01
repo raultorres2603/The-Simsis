@@ -9,6 +9,8 @@
  *    sky the neighbours hide. Every pixel of a 4 x 4 block looks in its own directions.
  * 2. When the picture is put together, each pixel takes the mean of its 4 x 4 block, so it has
  *    sixteen times the reads and no grain. Parts at another depth count less.
+ *
+ * `webgpu/ContactOcclusionNode.ts` is the same for the WebGPU renderer: change both together.
  */
 import { BlendFunction, Effect, EffectAttribute, ShaderPass } from 'postprocessing';
 import {
@@ -24,13 +26,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { glFloat } from '../glsl';
-
-/** Metres around a point in which something can shade it. */
-const OCCLUSION_REACH = 1;
-/** Metres over a surface before something counts, against stripes on flat ground. */
-const SURFACE_BIAS = 0.012;
-/** Metres in depth at which a neighbour counts half as much in the mean. */
-const DEPTH_TOLERANCE = 0.12;
+import { CONTACT_OCCLUSION } from './effectPresets';
 
 const OCCLUSION_VERTEX = /* glsl */ `
 varying vec2 vUv;
@@ -143,7 +139,7 @@ export class ContactOcclusionEffect extends Effect {
     super('ContactOcclusionEffect', APPLY_FRAGMENT, {
       blendFunction: BlendFunction.MULTIPLY,
       attributes: EffectAttribute.DEPTH,
-      defines: new Map([['TOLERANCE', glFloat(DEPTH_TOLERANCE)]]),
+      defines: new Map([['TOLERANCE', glFloat(CONTACT_OCCLUSION.depthTolerance)]]),
       uniforms: new Map<string, Uniform>([
         ['occlusion', new Uniform(target.texture)],
         ['strength', new Uniform(options.strength)],
@@ -154,8 +150,8 @@ export class ContactOcclusionEffect extends Effect {
       name: 'ContactOcclusion',
       defines: {
         SAMPLES: options.samples,
-        REACH: glFloat(OCCLUSION_REACH),
-        BIAS: glFloat(SURFACE_BIAS),
+        REACH: glFloat(CONTACT_OCCLUSION.reach),
+        BIAS: glFloat(CONTACT_OCCLUSION.bias),
       },
       uniforms: {
         depthBuffer: new Uniform(null),

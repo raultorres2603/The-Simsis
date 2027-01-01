@@ -1,6 +1,14 @@
 import { useStore, useThree } from '@react-three/fiber';
 import { Canvas } from '@react-three/fiber';
-import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '../state/useGameStore';
 import { useWorldStore } from '../state/useWorldStore';
@@ -15,11 +23,12 @@ import { GraphicsEffects } from './settings/GraphicsEffects';
 import { CappedFrameLoop } from './settings/CappedFrameLoop';
 import { redrawOnResize } from './settings/redrawOnResize';
 import { WebGLContextGuard } from './settings/WebGLContextGuard';
+import { useBootStore } from '../boot/bootStore';
 import { SceneCompiler } from '../boot/SceneCompiler';
-import { parseRendererLabel, publishRendererLabel } from './settings/rendererInfo';
+import { publishLiveEngine, readLiveEngine } from './settings/rendererInfo';
 import {
   getWebGPUFallback,
-  isWebGPURenderer,
+  readForcedRenderer,
   resolveRendererBackend,
   subscribeWebGPUFallback,
 } from './settings/rendererBackend';
@@ -79,26 +88,15 @@ function isDebugPathRequested(): boolean {
   );
 }
 
-/**
- * Reads the live WebGL context once per Canvas mount and publishes the
- * renderer label to the external store. Runs inside the R3F Canvas subtree.
- * Returns null — no DOM, no React state, no per-frame work.
- */
-function RendererInfoProbe({ revision }: { revision: number }) {
+/** Tells Settings which engine draws. */
+function LiveEngineProbe({ revision }: { revision: number }) {
   const gl = useThree((state) => state.gl);
 
   useEffect(() => {
-    // WebGPU has no GL context to read the vendor string from.
-    if (isWebGPURenderer(gl)) {
-      publishRendererLabel(null);
-      return;
-    }
-    try {
-      const label = parseRendererLabel(gl.getContext());
-      publishRendererLabel(label);
-    } catch {
-      publishRendererLabel(null);
-    }
+    const engine = readLiveEngine(gl);
+    gl.domElement.dataset.renderer ??= engine.backend;
+    publishLiveEngine(engine);
+    return () => publishLiveEngine(null);
   }, [gl, revision]);
 
   return null;
@@ -257,15 +255,25 @@ export function GameCanvas() {
   const debugPath = isDebugPathRequested();
   const debugRenderStability = isRenderStabilityRequested();
   const powerPreference = getAdapterPowerPreference(graphicsAdapter);
-  // `?renderer=webgpu` opts in; a failed WebGPU start switches to WebGL and,
-  // when the canvas already holds a WebGPU context, replaces the canvas.
+  const rendererPreference = useGameStore((state) => state.rendererPreference);
+  // WebGPU when it was chosen or asked for. When it fails, WebGL takes over, on a new canvas if this
+  // one already holds a WebGPU context.
   const webgpuFallback = useSyncExternalStore(subscribeWebGPUFallback, getWebGPUFallback);
-  const backend = resolveRendererBackend(window.location.search, webgpuFallback);
+  const { search } = window.location;
+  const backend = resolveRendererBackend(search, rendererPreference, webgpuFallback);
+  const isForced = readForcedRenderer(search) !== null;
+  const canvasKey = `scene-${graphicsAdapter}-${webgpuFallback.remounts}`;
+  const drawnCanvas = useRef(canvasKey);
+  useLayoutEffect(() => {
+    if (drawnCanvas.current === canvasKey) return;
+    drawnCanvas.current = canvasKey;
+    useBootStore.getState().restartScene();
+  }, [canvasKey]);
 
   return (
     <>
       <Canvas
-        key={`scene-${graphicsAdapter}-${webgpuFallback.remounts}`}
+        key={canvasKey}
         className={`scene-canvas${controlMode === 'click' ? ' scene-canvas--click' : ''}`}
         orthographic
         camera={{ position: [23, 27, 23], zoom: 48, near: 0.1, far: 200 }}
@@ -274,7 +282,7 @@ export function GameCanvas() {
         shadows={config.shadowType === 'hard' ? 'basic' : 'percentage'}
         dpr={[1, effectiveConfig.dprCap]}
         frameloop="never"
-        gl={liveRendererProps(backend, powerPreference)}
+        gl={liveRendererProps(backend, powerPreference, isForced)}
       >
         <color attach="background" args={[SKY_COLOR]} />
         <fog
@@ -287,7 +295,7 @@ export function GameCanvas() {
         <WorldScene />
         <SceneCompiler />
         <GraphicsEffects key={`effects-${contextRestoreRevision}`} />
-        <RendererInfoProbe revision={contextRestoreRevision} />
+        <LiveEngineProbe revision={contextRestoreRevision} />
         <AdaptiveQualityMonitor />
         <SceneInput />
         {debugPath && DebugPathOverlayComponent ? (

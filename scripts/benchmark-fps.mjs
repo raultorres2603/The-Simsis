@@ -32,6 +32,7 @@
  * --prefs shallow-merges JSON keys into the seeded the-simsis-preferences state.
  * --screenshot captures a PNG after the sampling window. With more than one
  * scenario, the tier, dpr and run number are added before the file extension.
+ * Without ?renderer= in --url it measures WebGL (?renderer=webgl), as older evidence did.
  * ?renderer=webgpu in --url measures the WebGPU back end (Linux Chromium needs
  * CHROME_FLAGS="--enable-unsafe-webgpu --enable-features=Vulkan"). With
  * --require-hardware the run fails unless the page runs native WebGPU.
@@ -53,6 +54,7 @@ import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { tmpdir, homedir } from 'node:os';
+import { withDefaultRenderer } from './lib/rendererUrl.mjs';
 
 // ---------------------------------------------------------------------------
 // Chromium process cleanup
@@ -455,7 +457,7 @@ async function main() {
   // --map is applied by merging ?map= into the URL.
   // The game caps itself at 30 FPS (TASK-075). The cap is lifted so the numbers show what the machine
   // can draw; an explicit ?fpsCap= in the URL wins.
-  const u = new URL(rawArgs.url);
+  const u = new URL(withDefaultRenderer(rawArgs.url));
   if (rawArgs.map !== null) u.searchParams.set('map', rawArgs.map);
   if (!u.searchParams.has('fpsCap')) u.searchParams.set('fpsCap', '0');
   const url = u.toString();

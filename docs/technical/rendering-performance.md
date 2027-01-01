@@ -190,14 +190,9 @@ the remount. This is a request, not a guarantee — the browser and OS may ignor
 
 ### Renderer detection
 
-`rendererInfo.ts` reads `WEBGL_debug_renderer_info` from the live R3F WebGL2 context via a
-`RendererInfoProbe` component inside the Canvas. The result is stored in a module-level external
-store and consumed by `useRendererLabel` (via `useSyncExternalStore`). The label is informational, is
-not persisted, and is never sent over the network.
-
-The Settings panel shows `Detectado: {renderer}` when the extension is available, or
-`Renderizador no disponible` when it is masked or absent. The `WEBGL_debug_renderer_info` extension
-can be absent, masked, or lost; every path returns `null` rather than throwing.
+`LiveEngineProbe`, inside the canvas, stores in `rendererInfo.ts` which engine draws. Settings shows it with the graphics card and the processor
+(TASK-105). With WebGL the name of the card comes from `WEBGL_debug_renderer_info`; with WebGPU, from `adapter.info` and a
+WebGL context of its own. Any of it may be missing, and then Settings says so. Nothing is stored, sent or logged.
 
 ## Benchmark harness
 
@@ -1128,8 +1123,8 @@ DPR, LOD, adapter, recovery, and data-flow claims above.
   Chromium/CDP stability, screenshot, and lifecycle harness.
 - [TASK-014 evidence](../reviews/TASK-014/evidence.md) — matched soaks, forced tests, counters, and
   performance evidence.
-- [`rendererInfo.ts`](../../apps/web/src/game/settings/rendererInfo.ts) — renderer detection,
-  external store, and `useRendererLabel` hook.
+- [`rendererInfo.ts`](../../apps/web/src/game/settings/rendererInfo.ts) — name of the graphics
+  card from a WebGL context.
 - [`CameraRig.tsx`](../../apps/web/src/game/systems/CameraRig.tsx) — follow, zoom, reset, and
   imperative camera updates.
 - [`useFullscreen.ts`](../../apps/web/src/ui/hud/useFullscreen.ts) — standard Fullscreen API adapter
@@ -1535,7 +1530,7 @@ Characters now render separate garment meshes, hair cards and a few simulated pa
   Curtains and carried clothes (`sheetClock.ts`) leave less of it for the characters. Over it the farthest characters go back
   to the bones first, never the player, and they return when the total would stay under 90 %.
 - **Memory.** Every array of the solver is a `Float32Array` made with the garment. The weights of a garment are shared by all who wear it, and the last one frees them.
-- **Why this method.** The older Verlet solver changed its stiffness with the steps, and each quality has its own. Compute shaders need WebGPU, which is not the default,
+- **Why this method.** The older Verlet solver changed its stiffness with the steps, and each quality has its own. Compute shaders need WebGPU, which not every player has,
   and do not pay off with some hundreds of particles. A physics engine in WebAssembly is a large dependency for a small part of it.
 - **Low** does not load the cloth files.
 
@@ -1569,7 +1564,7 @@ Characters now render separate garment meshes, hair cards and a few simulated pa
 - **Ultra mall floor.** The existing 512 px planar target updates every second frame while the
   camera is stationary. A change to the camera transform or projection refreshes the pass in the
   same frame. The fountain keeps its preset cadence and its earlier frame order.
-- **WebGPU feasibility.** Keep the current WebGL 2 renderer. The production renderer has GLSL
+- **WebGPU feasibility.** (Decision of that task; since [TASK-105](#task-105-webgpu-beside-webgl-2) WebGPU can be chosen in Settings.) Keep the current WebGL 2 renderer. The production renderer has GLSL
   material hooks in the building, water, glass, hair and planar paths, WebGL render targets,
   renderer-specific KTX2 capability detection, and a WebGL effects composer. An equivalent
   Three.js WebGPU prototype needs representative translations to TSL/Node Materials, a reflection
@@ -1669,19 +1664,17 @@ graphics and timing checks.
 ### WebGPU live effects port
 
 The [WebGPU live effects spec](../specs/webgpu-live-effects.md) ports the live-map effects that
-blocked the comparison above. `?renderer=webgpu` creates a `WebGPURenderer` for the live game.
-The default and every other value keep the WebGL renderer, and the WebGPU modules load only on
-that path.
+blocked the comparison above. It was only behind `?renderer=webgpu` until [TASK-105](#task-105-webgpu-beside-webgl-2) put it
+in Settings. The WebGPU modules load only when it is used.
 
 - **Water and planar reflections:** the GLSL patches stay as they are. Each patched material also
   records a descriptor (`scene/nodePatches.ts`). `webgpu/nodeMaterialPatches.ts` wraps the
   renderer's classic-to-node material conversion and builds TSL nodes from those descriptors. The
   nodes read the same uniform holders, so one per-frame write drives both back ends.
 - **Post-processing:** `webgpu/GraphicsEffectsWebGPU.tsx` builds a `RenderPipeline` with bloom,
-  GTAO ambient occlusion, a vignette and the ACES output transform. It reads the same tier and
-  adaptive settings as the WebGL composer. `MipmapBloomNode.ts` ports the composer's mipmap blur.
-  `occluderNormals.ts` keeps glass out of the GTAO normals and caps GTAO at half resolution and
-  8 samples: the Ultra preset's full-resolution values cost over 10 ms per frame on Intel.
+  contact shadows, a vignette and the ACES output transform. It reads the same tier and
+  adaptive settings as the WebGL composer. `MipmapBloomNode.ts` ports the composer's mipmap blur, and
+  since TASK-105 `ContactOcclusionNode.ts` ports its contact shadows in place of three's GTAO.
 - **Low output:** Low mounts no pipeline. `webgpu/displayOutput.ts` draws straight to the canvas and
   tone-maps and encodes each surface before fog and blending, as WebGL does. It patches
   `NodeMaterial.prototype.setupOutput` once. The mode persists between frames. If the warm-up
@@ -1769,7 +1762,62 @@ Remaining gaps:
   visible effect.
 - After a fallback, the page stays on WebGL until it reloads. After a second GPU crash within about
   two minutes, Chromium blocks 3D for the page on either renderer until a reload.
-- No physical phone was tested, and WebGPU was benchmarked on Intel only. WebGL stays the default.
+- No physical phone was tested, and WebGPU was benchmarked on Intel only.
+
+### TASK-105: WebGPU beside WebGL 2
+
+[Specification](../specs/TASK-105-webgpu-default.md) · [ADR-0010](../adr/ADR-0010-webgpu-beside-webgl.md) ·
+[Evidence](../reviews/TASK-105/evidence.md)
+
+The limits were set beforehand: WebGPU may not lose more than 5 % of the frames or 1.5 ms at p95 against WebGL. It loses at most
+4.7 % of the frames, but p95 rises more than that in several scenes, so WebGL 2 stays the default. The figures are in the evidence.
+
+**Choosing the card.** With WebGPU, `settings/webgpuSupport.ts` asks for the fast card and for the economical one. If they are two, the
+fast one first paints a small canvas that is read back (`settings/adapterProbe.ts`), because on Linux a browser may offer a dedicated
+card that cannot show its picture on the page. If that fails, the integrated card draws. With one card nothing is tried.
+
+**Even frames.** WebGL makes the page wait when the card is behind; WebGPU takes every frame and shows them in bursts.
+`settings/frameQueue.ts` leaves at most three frames with the card and draws the next one as soon as one ends. Without it, p95 in the mall
+in Ultra on Intel was 50 ms against 21 on WebGL. With one the card idles between frames, and with two a fast card at 120 Hz misses refreshes.
+
+**Measuring it.** Count the frames that the browser presents (`Display::FrameDisplayed` in a trace), with the HUD hidden. Times between
+animation frames hide the bursts, and the time of the first draw call is not comparable between the engines. A desktop in use spoils the
+samples: an off-screen `gamescope --backend headless -r 120` on the card to measure gives a fixed rate.
+
+**Choosing the engine.** `settings/rendererBackend.ts` takes, in this order, `?renderer=webgpu` or `?renderer=webgl`, the choice in
+Settings (WebGL 2 by default), and for Automatic, WebGPU. `liveRendererFactory.ts` then works like this:
+
+| What happens                                                | Result                                            |
+| ----------------------------------------------------------- | ------------------------------------------------- |
+| No WebGPU, no adapter, a software adapter, too few features | WebGL on the same canvas, no download of WebGPU   |
+| Two failed sessions in a row in the last 7 days             | The same                                          |
+| The graphics card needs more than 8 s, or the start fails   | A new canvas with WebGL                           |
+| The graphics card is lost while playing                     | A new canvas with WebGL for the rest of the visit |
+
+`settings/rendererHealth.ts` keeps the memory in `the-simsis-renderer-health`. Its mark is written before the start and taken away when
+the page is hidden or closed, so a tab that dies leaves it behind. A forced engine neither reads nor writes it.
+
+**One way to change a shader.** `scene/nodePatches.ts` takes the GLSL and the description for WebGPU together, and
+`webgpu/nodeMaterialPatches.ts` and `webgpu/surfaceNodePatches.ts` build the TSL. A test lists every `onBeforeCompile` of the source.
+
+**What made WebGPU slower, and the fix:**
+
+- A `select()` between two colours wrote the whole lighting of a reflecting floor into both branches. It cost 9 ms per frame on
+  Ultra in the mall. Put the condition in a weight, never around a lit colour.
+- Each draw costs the processor more than on WebGL, so `StaticMerge` also merges on Low with WebGPU.
+- three smoothed edges in half floats and then copied the result; `webgpu/edgeSmoothing.ts` uses 8 bits and draws straight to the canvas.
+- Every shadow map has a colour that the game never reads; `webgpu/shadowUpdates.ts` makes it one channel.
+
+**Memory.** three's WebGPU renderer keeps a record, with its buffers, of each object it has drawn until its material is disposed. The
+materials of the game are shared, so every change of map left about 1.2 MB behind. `webgpu/forgetRemoved.ts` drops what left the scene.
+
+**What may not be missing from a frame.** While a map compiles in the background, three leaves out what is not ready. A material with
+`userData.mustNotWait` is compiled at once (`webgpu/coversFirst.ts`): the veil of TASK-094 uses it.
+
+**Lambert materials.** three lights them with `scene.environment` on WebGL only; `webgpu/lambertEnvironment.ts` does it on WebGPU.
+
+**A texture that arrives late.** WebGPU looks at the textures of a still object only on its first draw. The leaf mat is therefore uploaded by
+the renderer when its worker answers (`onLeafMatArrival`).
 
 ## TASK-062 MakeHuman characters
 
@@ -1809,7 +1857,7 @@ when the map opens, not every frame:
 - `surroundingsScene.ts` builds it as a scene of its own from the façades, street fixtures and furniture of the game, in their
   Low shapes and flat materials on every tier.
 - `BlurredPicture` draws it into a 1008 × 756 half-float target and blurs it in two passes of 17 shifted copies. It needs no
-  shader of its own; WebGPU should give the same picture, but that has not been seen. `FlatSurroundings` shows the texture behind the flat: one draw call.
+  shader of its own and gives the same picture on WebGPU, which reads it turned over (TASK-105). `FlatSurroundings` shows the texture behind the flat: one draw call.
 
 It is drawn again when the address or the neighbours change, or after a lost context. The scene is thrown away each time; only the
 texture stays (about 6 MB, plus the depth buffer). `OwnBalcony` is real geometry in front of the picture. Measurements are in the

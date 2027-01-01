@@ -1,6 +1,7 @@
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import type * as THREE from 'three';
+import { isWebGPURenderer } from '../settings/rendererBackend';
 import { useEffectiveGraphicsConfig } from '../settings/useEffectiveGraphicsConfig';
 import {
   checkStaticMerge,
@@ -23,14 +24,16 @@ const CHECK_INTERVAL_SECONDS = 0.5;
  * on, so a swinging seat or a rotating sign never churns the batch.
  *
  * The tier's `staticMerge` flag turns the bake off (Low); the sources then
- * draw as they always did.
+ * draw as they always did. WebGPU always bakes: each draw costs it more
+ * processor time than it costs WebGL (TASK-105).
  */
 export function StaticMerge({ children }: { children: ReactNode }) {
   const root = useRef<THREE.Group>(null);
   const bake = useRef<StaticMergeResult | null>(null);
   const animated = useRef(new WeakSet<THREE.Object3D>());
   const clock = useRef(0);
-  const enabled = useEffectiveGraphicsConfig().staticMerge;
+  const hasCostlyDraws = useThree((state) => isWebGPURenderer(state.gl));
+  const enabled = useEffectiveGraphicsConfig().staticMerge || hasCostlyDraws;
 
   useLayoutEffect(() => {
     const group = root.current;

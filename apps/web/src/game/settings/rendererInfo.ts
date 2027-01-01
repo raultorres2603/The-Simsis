@@ -1,16 +1,20 @@
 /**
- * Renderer detection and external store for the GPU label.
- *
- * `parseRendererLabel` reads `WEBGL_debug_renderer_info` from a live WebGL2
- * context. The result is stored in a module-level external store and consumed
- * by `useRendererLabel` via `useSyncExternalStore`. The label is informational,
- * is not persisted, and is never sent over the network.
+ * Which engine draws the game and on which graphics card, for Settings (TASK-105). The live canvas
+ * publishes it. It is shown and nothing else: not stored, sent or logged.
  *
  * `WEBGL_debug_renderer_info` can be absent, masked, or lost; every path
  * returns `null` rather than throwing.
  */
 
 import { useSyncExternalStore } from 'react';
+import type { WebGLRenderer } from 'three';
+import type { AdapterInfo } from './gpuName';
+
+/** The parts of `WebGPURenderer` that tell the graphics card. */
+interface WebGPULike {
+  readonly isWebGPURenderer: true;
+  readonly backend: { readonly device?: { readonly adapterInfo?: AdapterInfo } | null };
+}
 
 type GlLike = Pick<WebGLRenderingContext, 'getExtension' | 'getParameter'> | null;
 
@@ -64,41 +68,48 @@ export function parseRendererLabel(gl: GlLike): string | null {
   return null;
 }
 
-// ---------------------------------------------------------------------------
-// External store: module-level, single primitive value, notifies on change.
-// ---------------------------------------------------------------------------
+/** The engine that is really drawing, and what it says about the graphics card. */
+export type LiveEngine =
+  | { readonly backend: 'webgl'; readonly label: string | null }
+  | { readonly backend: 'webgpu'; readonly adapter: AdapterInfo | null };
 
-let currentLabel: string | null = null;
-const listeners = new Set<() => void>();
-
-export function publishRendererLabel(label: string | null): void {
-  if (currentLabel === label) return;
-  currentLabel = label;
-  for (const listener of listeners) {
-    try {
-      listener();
-    } catch {
-      // Swallow listener errors; the store must remain stable.
-    }
+/** `gl` is the renderer of the live canvas. */
+export function readLiveEngine(gl: WebGLRenderer | WebGPULike): LiveEngine {
+  if ('isWebGPURenderer' in gl) {
+    return { backend: 'webgpu', adapter: gl.backend.device?.adapterInfo ?? null };
+  }
+  try {
+    return { backend: 'webgl', label: parseRendererLabel(gl.getContext()) };
+  } catch {
+    return { backend: 'webgl', label: null };
   }
 }
 
-export function subscribeRendererLabel(listener: () => void): () => void {
+let liveEngine: LiveEngine | null = null;
+const listeners = new Set<() => void>();
+
+export function publishLiveEngine(engine: LiveEngine | null): void {
+  liveEngine = engine;
+  for (const listener of listeners) listener();
+}
+
+export function subscribeLiveEngine(listener: () => void): () => void {
   listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return () => listeners.delete(listener);
 }
 
-export function getRendererLabelSnapshot(): string | null {
-  return currentLabel;
+export function getLiveEngine(): LiveEngine | null {
+  return liveEngine;
 }
 
-/**
- * React hook for the current renderer label. Uses `useSyncExternalStore` with
- * the same snapshot for server and client; this is a client-only app, but the
- * pattern must not read a browser global during render.
- */
-export function useRendererLabel(): string | null {
-  return useSyncExternalStore(subscribeRendererLabel, getRendererLabelSnapshot, () => null);
+/** One line for the development overlays. */
+export function getLiveEngineLabel(): string | null {
+  if (!liveEngine) return null;
+  if (liveEngine.backend === 'webgl') return liveEngine.label;
+  const { vendor, architecture } = liveEngine.adapter ?? {};
+  return ['webgpu', vendor, architecture].filter(Boolean).join(' ');
+}
+
+export function useLiveEngine(): LiveEngine | null {
+  return useSyncExternalStore(subscribeLiveEngine, getLiveEngine);
 }

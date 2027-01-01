@@ -11,7 +11,7 @@ import {
 } from '../loaders/assetManifest';
 import { sampleTrafficSnapshot } from '../scene/trafficGeometry';
 import { getGraphicsConfig, isGraphicsSetting } from '../settings/GraphicsConfig';
-import { getRendererLabelSnapshot } from '../settings/rendererInfo';
+import { getLiveEngineLabel } from '../settings/rendererInfo';
 import {
   captureVisualFidelitySnapshot,
   collectSceneTextures,
@@ -216,7 +216,7 @@ export function FpsCounter() {
     return captureVisualFidelitySnapshot({
       gl,
       scene,
-      renderer: getRendererLabelSnapshot(),
+      renderer: getLiveEngineLabel(),
       tier: state.graphics,
       selectedResolutions,
       traffic: sampleTrafficSnapshot(clock.getElapsedTime()),

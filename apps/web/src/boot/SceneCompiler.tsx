@@ -23,10 +23,9 @@ const wait = (ms: number): Promise<void> =>
     window.setTimeout(resolve, ms);
   });
 
-// One compile loop per renderer and map visit. React StrictMode mounts the
-// effect twice and an adapter change deliberately remounts the Canvas; keying
-// by renderer plus the world generation keeps a single compile pass for the
-// live context while allowing a new context, or a new map, to start its own.
+// One compile loop per renderer and map visit: a visit that was compiled is not
+// compiled again, and one that was cut short (another canvas, map or tier, or
+// React StrictMode) no longer counts nor reports.
 const compiledVisits = new WeakMap<object, string>();
 
 const COMPILE_BUDGET_MS = 8000;
@@ -63,6 +62,12 @@ export function compileForPipeline(
   }
 }
 
+/** Programs built so far; each engine counts them in its own place. */
+function countPrograms(gl: WebGLRenderer): number {
+  const memory = gl.info.memory as { programs?: number };
+  return gl.info.programs?.length ?? memory.programs ?? 0;
+}
+
 /**
  * Compiles the mounted map before the HUD is revealed.
  *
@@ -95,9 +100,11 @@ export function SceneCompiler() {
     // compiles against the canvas; a WebGL target would not bind there.
     const target = postProcessing && !isWebGPURenderer(gl) ? new WebGLRenderTarget(1, 1) : null;
 
-    const setSceneProgress = gatesBoot
-      ? useBootStore.getState().setSceneProgress
-      : (): void => undefined;
+    let isCancelled = false;
+    let isDone = false;
+    const setSceneProgress = (ratio: number): void => {
+      if (gatesBoot && !isCancelled) useBootStore.getState().setSceneProgress(ratio);
+    };
 
     const run = async () => {
       // Two painted frames: the first mounts the plaza graph, the second lets
@@ -123,8 +130,9 @@ export function SceneCompiler() {
         } catch {
           break;
         }
+        if (isCancelled) return;
         await nextFrame();
-        const programs = gl.info.programs?.length ?? 0;
+        const programs = countPrograms(gl);
         stablePasses = programs === previousPrograms ? stablePasses + 1 : 0;
         previousPrograms = programs;
         setSceneProgress(Math.min(0.9, 0.35 + stablePasses * 0.3));
@@ -138,9 +146,16 @@ export function SceneCompiler() {
       await nextFrame();
       await nextFrame();
       setSceneProgress(1);
+      isDone = !isCancelled;
     };
 
     void run().finally(() => target?.dispose());
+    return () => {
+      isCancelled = true;
+      if (isDone) return;
+      if (previousVisit === undefined) compiledVisits.delete(gl);
+      else compiledVisits.set(gl, previousVisit);
+    };
   }, [camera, gl, scene, generation, postProcessing]);
 
   return null;

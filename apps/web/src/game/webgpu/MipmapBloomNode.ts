@@ -5,7 +5,7 @@
  * Three's own `BloomNode` is a different effect: it adds five blur levels on
  * top of each other, about three times the light, which hazed window panes,
  * roofs and grass next to bright walls. This one keeps the total light:
- * a soft luminance cut, eight half-size steps down, then seven steps back up
+ * a soft luminance cut at half size, seven steps down, then six steps back up
  * that mix each level with the blurred one below it.
  *
  * `blendBloom` adds the result with the composer's screen blend.
@@ -39,8 +39,8 @@ import {
   type TextureNode,
 } from 'three/webgpu';
 
-/** `postprocessing` BloomEffect defaults; the unit test compares them. */
-export const BLOOM_LEVELS = 8;
+/** What `HalfSizeBloomEffect` runs with; the unit test compares them. */
+export const BLOOM_LEVELS = 7;
 export const BLOOM_SPREAD = 0.85;
 export const BLOOM_SMOOTHING = 0.03;
 
@@ -171,8 +171,9 @@ export class MipmapBloomNode extends Node<'vec4'> {
     rendererState = RendererUtils.resetRendererState(renderer, rendererState);
 
     const { width, height } = renderer.getDrawingBufferSize(drawingBufferSize);
-    this.bright.setSize(width, height);
-    mipmapSizes(width, height).forEach(([w, h], level) => {
+    const [halfWidth, halfHeight] = [Math.ceil(width / 2), Math.ceil(height / 2)];
+    this.bright.setSize(halfWidth, halfHeight);
+    mipmapSizes(halfWidth, halfHeight).forEach(([w, h], level) => {
       this.down[level]!.setSize(w, h);
       this.up[level]?.setSize(w, h);
     });

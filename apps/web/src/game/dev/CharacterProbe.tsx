@@ -25,7 +25,7 @@ import { CharacterModel } from '../scene/CharacterModel';
 import type { MotionState } from '../scene/Avatar';
 import type { CharacterActionTrigger } from '../scene/characterAnimation';
 import type { BodyPart, WornLook } from '../makehuman/wornLooks';
-import { createProbeWebGPURenderer } from './probeRenderer';
+import { probeRenderer } from './probeRenderer';
 import { createGaitRecorder, createRoute, GAIT_ROUTES, type GaitRoute } from './gaitRecorder';
 import { Lighting } from '../scene/Lighting';
 import { Fixtures, SeatingInstances } from '../scene/mall/MallFurnishing';
@@ -629,10 +629,10 @@ export default function CharacterProbe() {
     setUpClothBench();
     return readParams();
   }, []);
-  const tryWebGPU = new URLSearchParams(window.location.search).get('renderer') === 'webgpu';
+  const query = new URLSearchParams(window.location.search);
   const graphics = useGameStore((state) => state.graphics);
   const config = getGraphicsConfig(graphics);
-  const capped = new URLSearchParams(window.location.search).get('capped') === '1';
+  const capped = query.get('capped') === '1';
   const [frozen, setFrozen] = useState(false);
   const dining = params.motion === 'dine';
   const count = params.gallery.length || params.count;
@@ -659,9 +659,7 @@ export default function CharacterProbe() {
         dpr={[1, config.dprCap]}
         frameloop={frozen || capped ? 'never' : 'always'}
         camera={{ position: [0, 1.25, 3.6], fov: 32, near: 0.05, far: 200 }}
-        gl={
-          tryWebGPU ? createProbeWebGPURenderer : { antialias: true, preserveDrawingBuffer: true }
-        }
+        gl={probeRenderer(query)}
       >
         <color attach="background" args={['#cfe6f3']} />
         <ProbeCamera cam={params.cam} origin={dining ? DINE_ORIGIN : ORIGIN} />

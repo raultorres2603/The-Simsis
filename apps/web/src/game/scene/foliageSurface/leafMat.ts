@@ -20,6 +20,16 @@ function plainMat(): Uint8Array {
 }
 
 let shared: DataTexture | null = null;
+const arrivals = new Set<(mat: DataTexture) => void>();
+
+/**
+ * Calls back when the leaves replace the plain mat. WebGPU only looks at the textures of a still
+ * object on its first draw, so its renderer has to upload them itself. Returns the way to stop.
+ */
+export function onLeafMatArrival(listener: (mat: DataTexture) => void): () => void {
+  arrivals.add(listener);
+  return () => arrivals.delete(listener);
+}
 
 /**
  * The mat every foliage surface reads, for the whole visit. It is plain until the sheet has been
@@ -44,6 +54,7 @@ export function leafMatTexture(): DataTexture {
     if (!mat) return;
     texture.image.data = mat;
     texture.needsUpdate = true;
+    for (const listener of arrivals) listener(texture);
   };
   worker.postMessage(new URL(ASSET_ENTRIES.foliage.variants['512']!.albedo, location.href).href);
   return texture;
