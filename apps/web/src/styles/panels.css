@@ -36,7 +36,8 @@
   overflow: hidden;
 }
 
-/* The menu comes out of its button and leaves the world in sight, to see what the zoom does (TASK-106). */
+/* The menu comes out of its button and leaves the world in sight, to see what the zoom does
+   (TASK-106). */
 .panel-dialog--menu {
   width: min(420px, calc(100vw - 28px));
   max-width: min(420px, calc(100vw - 28px));

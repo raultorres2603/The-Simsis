@@ -24,7 +24,10 @@ function useIsLying(bed: BedView | undefined): boolean {
   return bed !== undefined && lyingId === bed.id;
 }
 
-/** Eating or drinking what is in the hand (TASK-055). The server decides whether it restores anything. */
+/**
+ * Eating or drinking what is in the hand (TASK-055). The server decides whether it restores
+ * anything.
+ */
 function EatButton({ held }: { held: HeldItem }) {
   const { t } = useTranslation();
   const isFood = held.kind === 'food';

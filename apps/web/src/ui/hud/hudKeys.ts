@@ -77,7 +77,9 @@ export function onHudKey(event: KeyboardEvent): void {
   }
 }
 
-/** Enter opens the chat, Escape closes what is open, and plus and minus move the camera (TASK-106). */
+/**
+ * Enter opens the chat, Escape closes what is open, and plus and minus move the camera (TASK-106).
+ */
 export function useHudKeys(): void {
   useEffect(() => {
     window.addEventListener('keydown', onHudKey);

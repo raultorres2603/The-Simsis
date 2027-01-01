@@ -6,7 +6,9 @@ import { usePanelClose } from '../components/PanelShell';
 import { ZOOM_STEP } from './hudKeys';
 import { fullscreenUnavailableMessageKey, useFullscreen } from './useFullscreen';
 
-/** The camera and the full screen, at the foot of the menu. Zooming leaves it open, to do it again. */
+/**
+ * The camera and the full screen, at the foot of the menu. Zooming leaves it open, to do it again.
+ */
 export function CameraTools() {
   const { t } = useTranslation();
   const closeMenu = usePanelClose();

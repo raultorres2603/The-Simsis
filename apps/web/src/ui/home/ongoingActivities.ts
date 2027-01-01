@@ -14,8 +14,8 @@ import { KitchenStatus } from './KitchenStatus';
 import { kitchenMatter } from './kitchenMatter';
 
 /** Why an activity is shown, from what matters most to what can wait. */
-export const IMPORTANCE = ['doing', 'waits-for-player', 'others', 'chore'] as const;
-export type Importance = (typeof IMPORTANCE)[number];
+const IMPORTANCE = ['doing', 'waits-for-player', 'others', 'chore'] as const;
+type Importance = (typeof IMPORTANCE)[number];
 
 /** What the activities look at to know whether there is something to show. */
 export interface ActivityFacts {
@@ -38,10 +38,10 @@ interface OngoingActivity {
 }
 
 /**
- * Everything that can go on at home. This is the only place to register a new one: the HUD shows the most
- * important and a counter for the rest, so one more does not fill the screen (TASK-106).
+ * Everything that can go on at home. This is the only place to register a new one: the HUD shows
+ * the most important and a counter for the rest, so one more does not fill the screen (TASK-106).
  */
-export const ONGOING_ACTIVITIES: readonly OngoingActivity[] = [
+const ONGOING_ACTIVITIES: readonly OngoingActivity[] = [
   {
     id: 'bathroom',
     importanceOf: ({ bathrooms, selfId }) => {
@@ -81,7 +81,9 @@ export const ONGOING_ACTIVITIES: readonly OngoingActivity[] = [
   },
 ];
 
-/** What goes on, the most important first. Those that matter the same keep the order of the list. */
+/**
+ * What goes on, the most important first. Those that matter the same keep the order of the list.
+ */
 export function rankActivities(facts: ActivityFacts): readonly OngoingActivity[] {
   return ONGOING_ACTIVITIES.flatMap((activity) => {
     const importance = activity.importanceOf(facts);

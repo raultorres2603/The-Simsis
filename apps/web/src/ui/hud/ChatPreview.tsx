@@ -21,7 +21,10 @@ function useNewMessage(): ChatEntry | null {
   return latest && latest.id !== goneId ? latest : null;
 }
 
-/** While the chat is closed, each new message for a moment. The region is always there, so it is also read out. */
+/**
+ * While the chat is closed, each new message for a moment. The region is always there, so it is
+ * also read out.
+ */
 export function ChatPreview() {
   const message = useNewMessage();
   return (

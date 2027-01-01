@@ -4,7 +4,10 @@ import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { IconButton } from '../components/IconButton';
 import { WALL_VIEW_LABEL_KEYS } from '../data';
 
-/** In the home editor, the next way of drawing the inner walls (TASK-074); the Home panel has all three. */
+/**
+ * In the home editor, the next way of drawing the inner walls (TASK-074); the Home panel has all
+ * three.
+ */
 export function WallViewButton() {
   const { t } = useTranslation();
   const wallView = useGameStore((state) => state.wallView);

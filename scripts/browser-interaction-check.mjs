@@ -467,7 +467,8 @@ async function openChat(page) {
     5000,
     'the open chat',
   );
-  // The layer of the HUD lets the pointer through; the chat must not, or its messages cannot be scrolled.
+  // The layer of the HUD lets the pointer through; the chat must not, or its messages cannot be
+  // scrolled.
   const takesPointer = await evaluate(
     page.cdp,
     `(() => {

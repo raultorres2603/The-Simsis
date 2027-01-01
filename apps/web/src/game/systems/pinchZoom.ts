@@ -1,6 +1,6 @@
 /**
- * Zoom with two fingers (TASK-106). The browser would zoom the whole page instead, so the canvas takes the
- * gesture for itself while this listens.
+ * Zoom with two fingers (TASK-106). The browser would zoom the whole page instead, so the canvas
+ * takes the gesture for itself while this listens.
  */
 
 type Point = Pick<PointerEvent, 'clientX' | 'clientY'>;
@@ -8,7 +8,10 @@ type Point = Pick<PointerEvent, 'clientX' | 'clientY'>;
 const distance = (a: Point, b: Point): number =>
   Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
 
-/** `onPinch` gets how much the fingers opened since the last time: 1.1 is a tenth more. Returns the function that stops. */
+/**
+ * `onPinch` gets how much the fingers opened since the last time: 1.1 is a tenth more. Returns the
+ * function that stops.
+ */
 export function attachPinchZoom(
   canvas: HTMLElement,
   onPinch: (ratio: number) => void,

@@ -101,7 +101,10 @@ interface GameState {
   /** Server-owned account balance; guests see the starting values. */
   coins: number;
   gems: number;
-  /** What was just earned or spent, until the HUD has shown it. Reading the balance is neither (TASK-106). */
+  /**
+   * What was just earned or spent, until the HUD has shown it. Reading the balance is neither
+   * (TASK-106).
+   */
   coinChange: number;
   /** Server-owned shop ownership; empty for guests. Never written to the local key. */
   ownedItems: readonly string[];
@@ -145,7 +148,7 @@ interface GameState {
   setWallet: (wallet: WalletBalance) => void;
   /** The balance as the account has it, when it is read. */
   loadWallet: (wallet: WalletBalance) => void;
-  /** Forgets the balance, the job, the payslip, the home and its walls of the account that left. */
+  /** Forgets the balance, the job, the payslip, the home, its walls and the chat of who left. */
   resetWallet: () => void;
   setJob: (job: CharacterJob | null) => void;
   setPayslip: (payslip: PendingPayslip | null) => void;
@@ -234,7 +237,10 @@ function detectGraphicsSetting(): GraphicsSetting {
   return typeof cores === 'number' && cores <= 4 ? 'low' : 'medium';
 }
 
-/** What belongs to the account: the next one of this tab starts from here, without the chat of the last. */
+/**
+ * What belongs to the account: the next one of this tab starts from here, without the chat of the
+ * last.
+ */
 const ACCOUNT_START = {
   coins: STARTING_COINS,
   gems: STARTING_GEMS,

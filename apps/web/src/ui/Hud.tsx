@@ -38,8 +38,8 @@ function LeftCard() {
 }
 
 /**
- * The HUD while the player plays (TASK-106): five things at rest, and the rest when it matters. What is at the
- * bottom shares one grid, so nothing can be over anything else whatever it says.
+ * The HUD while the player plays (TASK-106): five things at rest, and the rest when it matters.
+ * What is at the bottom shares one grid, so nothing can be over anything else whatever it says.
  */
 function PlayHud() {
   const keyboard = useKeyboardInset();

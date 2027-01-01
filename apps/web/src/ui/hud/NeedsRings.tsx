@@ -26,7 +26,10 @@ function Ring({ value }: { value: number }) {
   );
 }
 
-/** One need: a small icon while it is fine; larger, with its name and its state written, when it is not. */
+/**
+ * One need: a small icon while it is fine; larger, with its name and its state written, when it is
+ * not.
+ */
 const NeedRing = memo(function NeedRing({ row, isOpen }: { row: NeedRow; isOpen: boolean }) {
   const { t } = useTranslation();
   const toggleNeeds = useGameStore((state) => state.toggleNeeds);
@@ -58,7 +61,9 @@ const NeedRing = memo(function NeedRing({ row, isOpen }: { row: NeedRow; isOpen:
   );
 });
 
-/** The five needs at a glance (TASK-106). Any of them opens the five with their values and advice. */
+/**
+ * The five needs at a glance (TASK-106). Any of them opens the five with their values and advice.
+ */
 export function NeedsRings() {
   const { t } = useTranslation();
   const rows = useNeedRows();

@@ -63,8 +63,9 @@ export function PanelShell({
     };
   }, [closePanel]);
 
-  // From the menu to one of its panels the dialog is the same one, so closing it gives the focus back to the
-  // menu button. What had the focus is gone with the menu, though, and the keyboard needs somewhere to go on.
+  // From the menu to one of its panels the dialog is the same one, so closing it gives the focus
+  // back to the menu button. What had the focus is gone with the menu, though, and the keyboard
+  // needs somewhere to go on.
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog?.open || dialog.contains(document.activeElement)) return;

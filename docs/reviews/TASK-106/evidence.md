@@ -101,5 +101,5 @@ A reviewer with a fresh context read the diff without running it. It found no bl
 - Focus after closing the needs, the draft of the chat, messages that arrive with the needs or the editor open, the chat of the
   last account, the button to eat after sitting down, money spent in the editor, chatting with no connection, docs and a constant left over.
 
-The fixes were tried in the browser, and the layout, interaction and quality checks were run again. The button to eat was not:
+The fixes were tried in the browser, the one of the home editor also has a unit test, and the layout, interaction and quality checks were run again. The button to eat was not:
 its case needs the server to answer late. The reviewer did not read the fixes.
