@@ -256,7 +256,7 @@ export function GameCanvas() {
   const debugRenderStability = isRenderStabilityRequested();
   const powerPreference = getAdapterPowerPreference(graphicsAdapter);
   const rendererPreference = useGameStore((state) => state.rendererPreference);
-  // WebGPU first; when it fails, WebGL takes over, on a new canvas if this one already holds a
+  // WebGPU when it was chosen or asked for; when it fails, WebGL takes over, on a new canvas if this one already holds a
   // WebGPU context.
   const webgpuFallback = useSyncExternalStore(subscribeWebGPUFallback, getWebGPUFallback);
   const { search } = window.location;

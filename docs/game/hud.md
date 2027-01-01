@@ -163,7 +163,7 @@ Chat messages appear above the author's head for five seconds:
 | Map           | The map you are on (the plaza diagram, or the mall ground or first-floor plan) and a place list.                                                               | In this build    | The "you" marker follows the local position; plaza, mall and mall first floor show a current badge; café, park and home stay disabled as "coming soon". |
 | Home          | Address, size and rent of your flat, two travel buttons, and the residents of both buildings of your street.                                                   | `LIVE`           | Reads `homes` and `street_residents`, saves `profiles.wall_view`; see [Your home](#home-panel-task-073).                                                |
 | Avatar        | Split creator: 3D studio preview with light/dark stage, Man/Woman selector, hairstyle, facial hair and eye colour, five colour groups, name, Save and Discard. | In this build    | Draft editing, live preview, saved look and name, account persistence.                                                                                  |
-| Settings      | Language, graphics tiers, adapter preference with detected renderer, controls help, camera reset, connection, and about.                                       | In this build    | Language, graphics, adapter, camera reset; connection is read-only.                                                                                     |
+| Settings      | Language, graphics tiers, engine, device data, adapter preference, controls help, camera reset, connection, and about.                                         | In this build    | Language, graphics, adapter, camera reset; connection is read-only.                                                                                     |
 | Notifications | Three read-only update cards.                                                                                                                                  | `PROTOTYPE ONLY` | Nothing; no read state or actions.                                                                                                                      |
 
 The friends panel is the only hybrid: it always shows five demo neighbors, and it adds real connected
@@ -348,9 +348,13 @@ The Settings panel contains:
 - a language selector (`ES` / `EN`) that changes the locale immediately;
 - a **Graphics** block with Low, Medium, High, and Ultra buttons in a labeled group, each using
   `aria-pressed`, plus the localized description;
+- a **Graphics engine** block with Automatic, WebGPU and WebGL 2, which is the default. Automatic uses WebGPU when the device can. A change restarts the 3D
+  view behind the loading screen, not the room or the chat;
+- a **Your device** block with the engine that is really drawing (and why, when it is not the one asked for), the graphics card, and the
+  logical cores, architecture and performance level of the processor when the browser gives them. No browser tells the model of the
+  processor. What is missing says "Not available". A button copies these lines; they are not stored or sent;
 - a **Graphics adapter** block with Auto, Dedicated GPU, and Integrated GPU buttons in a labeled
-  group, each using `aria-pressed`; a detected-renderer line (or a localized fallback when the
-  extension is unavailable); a note that the browser or OS may ignore the request; and a note that
+  group, each using `aria-pressed`; a note that the browser or OS may ignore the request; and a note that
   changing the adapter restarts the 3D view but not the room or chat;
 - a read-only controls list for movement, zoom, and chat;
 - a camera reset button;
@@ -358,7 +362,7 @@ The Settings panel contains:
 - an about block with the prototype version and the independence notice.
 
 Changing the graphics tier takes effect without a page reload or a room disconnect. Changing the
-adapter recreates the WebGL context with a new `powerPreference` hint; the 3D view restarts briefly
+adapter recreates the 3D view with a new `powerPreference` hint; the 3D view restarts briefly
 but the room WebSocket, HUD, chat, tier, appearance, locale, and local/remote positions survive the
 remount. Both are persisted in `the-simsis-preferences`; the first-load default is Low when
 `navigator.hardwareConcurrency <= 4`, otherwise Medium. The adapter default is `auto`. The tiers

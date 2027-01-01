@@ -416,6 +416,11 @@ this headless setup. The benchmark is local evidence, not a CI gate. It requires
 GPU access that the container image does not provide. Extra Chrome flags can be passed through
 `CHROME_FLAGS` or `--chrome-arg=`. The script inherits `process.env` so PRIME offload variables work.
 
+The game draws with WebGL 2 unless the player chooses Automatic or WebGPU in Settings. `?renderer=webgl` and `?renderer=webgpu` force an engine for tests and support, and the canvas says
+in `data-renderer` which one is drawing: `webgpu`, `webgl` or `webgl-fallback`. The scripts under `scripts/` ask for WebGL unless their URL
+says otherwise (`scripts/lib/rendererUrl.mjs`), because headless Chromium has no WebGPU adapter. To measure WebGPU use a real browser
+window; on Linux, Chrome also needs `--enable-unsafe-webgpu --enable-features=Vulkan`.
+
 ## Documentation commands
 
 ```sh

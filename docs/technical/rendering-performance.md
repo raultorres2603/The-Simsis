@@ -1569,7 +1569,7 @@ Characters now render separate garment meshes, hair cards and a few simulated pa
 - **Ultra mall floor.** The existing 512 px planar target updates every second frame while the
   camera is stationary. A change to the camera transform or projection refreshes the pass in the
   same frame. The fountain keeps its preset cadence and its earlier frame order.
-- **WebGPU feasibility.** Keep the current WebGL 2 renderer. The production renderer has GLSL
+- **WebGPU feasibility.** (Decision of that task; Since [TASK-105](#task-105-webgpu-as-a-choice) the player can choose WebGPU.) Keep the current WebGL 2 renderer. The production renderer has GLSL
   material hooks in the building, water, glass, hair and planar paths, WebGL render targets,
   renderer-specific KTX2 capability detection, and a WebGL effects composer. An equivalent
   Three.js WebGPU prototype needs representative translations to TSL/Node Materials, a reflection
@@ -1669,19 +1669,17 @@ graphics and timing checks.
 ### WebGPU live effects port
 
 The [WebGPU live effects spec](../specs/webgpu-live-effects.md) ports the live-map effects that
-blocked the comparison above. `?renderer=webgpu` creates a `WebGPURenderer` for the live game.
-The default and every other value keep the WebGL renderer, and the WebGPU modules load only on
-that path.
+blocked the comparison above. It was only behind `?renderer=webgpu` until [TASK-105](#task-105-webgpu-as-a-choice) added it to
+Settings; WebGL 2 stays the default. The WebGPU modules load only when it is used.
 
 - **Water and planar reflections:** the GLSL patches stay as they are. Each patched material also
   records a descriptor (`scene/nodePatches.ts`). `webgpu/nodeMaterialPatches.ts` wraps the
   renderer's classic-to-node material conversion and builds TSL nodes from those descriptors. The
   nodes read the same uniform holders, so one per-frame write drives both back ends.
 - **Post-processing:** `webgpu/GraphicsEffectsWebGPU.tsx` builds a `RenderPipeline` with bloom,
-  GTAO ambient occlusion, a vignette and the ACES output transform. It reads the same tier and
-  adaptive settings as the WebGL composer. `MipmapBloomNode.ts` ports the composer's mipmap blur.
-  `occluderNormals.ts` keeps glass out of the GTAO normals and caps GTAO at half resolution and
-  8 samples: the Ultra preset's full-resolution values cost over 10 ms per frame on Intel.
+  contact shadows, a vignette and the ACES output transform. It reads the same tier and
+  adaptive settings as the WebGL composer. `MipmapBloomNode.ts` ports the composer's mipmap blur, and
+  since TASK-105 `ContactOcclusionNode.ts` ports its contact shadows in place of three's GTAO.
 - **Low output:** Low mounts no pipeline. `webgpu/displayOutput.ts` draws straight to the canvas and
   tone-maps and encodes each surface before fog and blending, as WebGL does. It patches
   `NodeMaterial.prototype.setupOutput` once. The mode persists between frames. If the warm-up
@@ -1769,7 +1767,45 @@ Remaining gaps:
   visible effect.
 - After a fallback, the page stays on WebGL until it reloads. After a second GPU crash within about
   two minutes, Chromium blocks 3D for the page on either renderer until a reload.
-- No physical phone was tested, and WebGPU was benchmarked on Intel only. WebGL stays the default.
+- No physical phone was tested, and WebGPU was benchmarked on Intel only.
+
+### TASK-105: WebGPU as a choice
+
+[Specification](../specs/TASK-105-webgpu-default.md) · [ADR-0010](../adr/ADR-0010-webgpu-first.md) ·
+[Evidence](../reviews/TASK-105/evidence.md)
+
+**WebGL 2 stays the default.** On Intel, the mall in Ultra without a frame cap has a p95 of 50.0 ms on WebGPU against 33.4 ms, over the limit
+of 1.5 ms set beforehand. The other 31 cells pass. With the cap of 30 fps that players have, that scene is equal in both engines.
+
+**Choosing the engine.** `settings/rendererBackend.ts` takes, in this order, `?renderer=webgpu` or `?renderer=webgl`, the choice in
+Settings (WebGL 2 by default), and for Automatic, WebGPU. `liveRendererFactory.ts` then works like this:
+
+| What happens                                                | Result                                            |
+| ----------------------------------------------------------- | ------------------------------------------------- |
+| No WebGPU, no adapter, a software adapter, too few features | WebGL on the same canvas, no download of WebGPU   |
+| Two failed sessions in a row in the last 7 days             | The same                                          |
+| The graphics card needs more than 8 s, or the start fails   | A new canvas with WebGL                           |
+| The graphics card is lost while playing                     | A new canvas with WebGL for the rest of the visit |
+
+`settings/rendererHealth.ts` keeps the memory in `the-simsis-renderer-health`. Its mark is written before the start and taken away when
+the page is hidden or closed, so a tab that dies leaves it behind. A forced engine neither reads nor writes it.
+
+**One way to change a shader.** `scene/nodePatches.ts` takes the GLSL and the description for WebGPU together, and
+`webgpu/nodeMaterialPatches.ts` and `webgpu/surfaceNodePatches.ts` build the TSL. A test lists every `onBeforeCompile` of the source.
+
+**What made WebGPU slower, and the fix:**
+
+- A `select()` between two colours wrote the whole lighting of a reflecting floor into both branches. It cost 9 ms per frame on
+  Ultra in the mall. Put the condition in a weight, never around a lit colour.
+- Each draw costs the processor more than on WebGL, so `StaticMerge` also merges on Low with WebGPU.
+- three smoothed edges in half floats and then copied the result; `webgpu/edgeSmoothing.ts` uses 8 bits and draws straight to the canvas.
+- Every shadow map has a colour that the game never reads; `webgpu/shadowUpdates.ts` makes it one channel.
+
+**What may not be missing from a frame.** While a map compiles in the background, three leaves out what is not ready. A material with
+`userData.mustNotWait` is compiled at once (`webgpu/coversFirst.ts`): the veil of TASK-094 uses it.
+
+**A texture that arrives late.** WebGPU looks at the textures of a still object only on its first draw. The leaf mat is therefore uploaded by
+the renderer when its worker answers (`onLeafMatArrival`).
 
 ## TASK-062 MakeHuman characters
 
@@ -1809,7 +1845,7 @@ when the map opens, not every frame:
 - `surroundingsScene.ts` builds it as a scene of its own from the façades, street fixtures and furniture of the game, in their
   Low shapes and flat materials on every tier.
 - `BlurredPicture` draws it into a 1008 × 756 half-float target and blurs it in two passes of 17 shifted copies. It needs no
-  shader of its own; WebGPU should give the same picture, but that has not been seen. `FlatSurroundings` shows the texture behind the flat: one draw call.
+  shader of its own and gives the same picture on WebGPU, which reads it turned over (TASK-105). `FlatSurroundings` shows the texture behind the flat: one draw call.
 
 It is drawn again when the address or the neighbours change, or after a lost context. The scene is thrown away each time; only the
 texture stays (about 6 MB, plus the depth buffer). `OwnBalcony` is real geometry in front of the picture. Measurements are in the

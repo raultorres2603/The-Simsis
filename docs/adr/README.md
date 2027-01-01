@@ -33,17 +33,18 @@ The canonical template is [`docs/templates/adr.md`](../templates/adr.md). The
 
 ## Decision records
 
-| ADR                                                       | Decision                                                                      | Status     | Date       | Owner       |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------- | ---------- | ----------- |
-| [ADR-0001](ADR-0001-zero-cost-stack.md)                   | Zero-cost, no-card stack and provider boundary.                               | accepted   | 2026-12-05 | product     |
-| [ADR-0002](ADR-0002-durable-objects-over-colyseus.md)     | Durable Objects for rooms instead of Colyseus/Oracle.                         | accepted   | 2026-12-05 | engineering |
-| [ADR-0003](ADR-0003-local-postgres-auth-shim.md)          | Supabase-native production migration plus a local-only plain-Postgres shim.   | accepted   | 2026-12-05 | engineering |
-| [ADR-0004](ADR-0004-debian-slim-workerd.md)               | Debian slim app image because Cloudflare `workerd` is glibc-only.             | accepted   | 2026-12-05 | engineering |
-| [ADR-0005](ADR-0005-sharetextures-manual-intake.md)       | ShareTextures manual named-page intake with transformation-only distribution. | accepted   | 2026-12-08 | product     |
-| [ADR-0006](ADR-0006-asset-source-registry.md)             | Approved asset-source registry, zero-cost per-asset intake, and agent hook.   | accepted   | 2026-12-08 | product     |
-| [ADR-0007](ADR-0007-agent-model-lineup.md)                | OpenCode Go agent model lineup and monitored MiniMax M4 trial (retired).      | superseded | 2026-12-09 | engineering |
-| [ADR-0008](ADR-0008-generated-motion-and-one-skeleton.md) | Motion generated offline, and one skeleton for both bodies                    | accepted   | 2026-12-28 | product     |
-| [ADR-0009](ADR-0009-release-only-deployment.md)           | Production changes only with a published stable release.                      | accepted   | 2026-12-29 | engineering |
+| ADR                                                       | Decision                                                                        | Status     | Date       | Owner       |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------- | ---------- | ----------- |
+| [ADR-0001](ADR-0001-zero-cost-stack.md)                   | Zero-cost, no-card stack and provider boundary.                                 | accepted   | 2026-12-05 | product     |
+| [ADR-0002](ADR-0002-durable-objects-over-colyseus.md)     | Durable Objects for rooms instead of Colyseus/Oracle.                           | accepted   | 2026-12-05 | engineering |
+| [ADR-0003](ADR-0003-local-postgres-auth-shim.md)          | Supabase-native production migration plus a local-only plain-Postgres shim.     | accepted   | 2026-12-05 | engineering |
+| [ADR-0004](ADR-0004-debian-slim-workerd.md)               | Debian slim app image because Cloudflare `workerd` is glibc-only.               | accepted   | 2026-12-05 | engineering |
+| [ADR-0005](ADR-0005-sharetextures-manual-intake.md)       | ShareTextures manual named-page intake with transformation-only distribution.   | accepted   | 2026-12-08 | product     |
+| [ADR-0006](ADR-0006-asset-source-registry.md)             | Approved asset-source registry, zero-cost per-asset intake, and agent hook.     | accepted   | 2026-12-08 | product     |
+| [ADR-0007](ADR-0007-agent-model-lineup.md)                | OpenCode Go agent model lineup and monitored MiniMax M4 trial (retired).        | superseded | 2026-12-09 | engineering |
+| [ADR-0008](ADR-0008-generated-motion-and-one-skeleton.md) | Motion generated offline, and one skeleton for both bodies                      | accepted   | 2026-12-28 | product     |
+| [ADR-0009](ADR-0009-release-only-deployment.md)           | Production changes only with a published stable release.                        | accepted   | 2026-12-29 | engineering |
+| [ADR-0010](ADR-0010-webgpu-first.md)                      | WebGPU first, the WebGL 2 renderer as the way back (not active: see its status) | proposed   | 2027-01-01 | engineering |
 
 ## Creating an ADR
 

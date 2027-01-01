@@ -5,7 +5,8 @@
 - **Title:** TASK-105 — WebGPU by default, and the player's device in Settings
 - **Task ID:** TASK-105
 - **Spec path:** `docs/specs/TASK-105-webgpu-default.md`
-- **Status:** in progress on branch `feature/task-105-webgpu-default`, not merged or deployed.
+- **Status:** stopped for a decision of the owner. WebGPU failed a limit of section 5 in one scene, so WebGL 2 stays the default. Branch
+  `feature/task-105-webgpu-default`, not merged or deployed.
 - **Inspected state:** `main` at `788cb3b`, 2026-12-31.
 - **Dependencies:** [WebGPU live effects](webgpu-live-effects.md), TASK-083 (light), TASK-094 (the veil).
 - **Readiness:** the owner confirms the values of section 13 in the pull request; none blocks the implementation.
@@ -83,3 +84,35 @@ The device data stays in the page. Nothing new is sent, and what is read from st
 ## 10. Free-tier and deployment impact
 
 None. No new dependency, asset or request.
+
+## 11. Performance considerations
+
+The limits are those of section 5 and were written before the measurements. Both engines are compared on the same production build, in
+turns, three rounds, on the Intel and the NVIDIA card of the reference laptop, in a real Chrome. The browser without a window cannot
+start WebGPU. Results: [`docs/reviews/TASK-105/evidence.md`](../reviews/TASK-105/evidence.md).
+
+## 12. Rollout and rollback
+
+The default of `rendererPreference` in `useGameStore.ts` is `webgl`, because of the failed limit. `auto` there makes WebGPU the default, and
+`webgl` goes back: both engines stay in the build. There is no data to migrate. A single player can choose WebGL 2 in Settings, and
+support can ask for `?renderer=webgl`.
+
+## 13. Owner confirmation
+
+These values were proposed in the task and used as they were. The owner confirms them in the pull request.
+
+| Value                          | Chosen                                | Why                                                                            |
+| ------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------ |
+| Longest start of WebGPU        | 8 s, without the download of the code | A slow connection says nothing about the graphics card                         |
+| Memory of WebGL after failures | 7 days, after two sessions in a row   | One failure can be a driver update; two in a row are a pattern                 |
+| Selector of the engine         | Automatic, WebGPU, WebGL 2            | WebGL 2 is the default for now; the reason is shown when WebGPU cannot be used |
+| Button to copy the device data | Yes                                   | The player decides whom to send it to                                          |
+
+## 14. Documentation impact
+
+- **Documentation required:** yes.
+- **Game Codex:** `docs/game/hud.md`: the selector and the device block.
+- **Engineering Manual:** `docs/technical/rendering-performance.md` (choice of the engine, measurements) and
+  `docs/technical/development.md` (the `?renderer=` values and how to test each engine).
+- **ADR:** `docs/adr/ADR-0010-webgpu-first.md` and the index.
+- **Records:** `docs/tasks/TASK-105.md` and `docs/reviews/TASK-105/evidence.md`.

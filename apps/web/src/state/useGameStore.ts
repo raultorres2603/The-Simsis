@@ -237,7 +237,8 @@ export const useGameStore = create<GameState>()(
       localPosition: { x: 0.8, z: 5.4 },
       graphics: detectGraphicsSetting(),
       graphicsAdapter: 'auto',
-      rendererPreference: 'auto',
+      // WebGPU did not pass its limits on one scene (TASK-105), so it stays a choice of the player.
+      rendererPreference: 'webgl',
       adaptiveQuality: true,
       controlMode: 'click',
       actionMenu: null,
