@@ -15,6 +15,7 @@ interface BootState {
   /** Another engine is starting in a map that was already on screen (TASK-105). */
   restarting: boolean;
   setAssetProgress: (ratio: number) => void;
+  /** Only goes forward: after the limit of the boot, a compile that is still running reports less. */
   setSceneProgress: (ratio: number) => void;
   /** The canvas was replaced: the scene has to compile again. */
   restartScene: () => void;
@@ -32,7 +33,7 @@ export const useBootStore = create<BootState>()((set) => ({
   setAssetProgress: (ratio) => set({ assetRatio: clampRatio(ratio) }),
   setSceneProgress: (ratio) =>
     set((state) => ({
-      sceneRatio: clampRatio(ratio),
+      sceneRatio: Math.max(state.sceneRatio, clampRatio(ratio)),
       restarting: state.restarting && ratio < 1,
     })),
   restartScene: () =>

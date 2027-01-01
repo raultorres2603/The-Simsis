@@ -26,6 +26,12 @@ describe('useBootStore', () => {
     expect(useBootStore.getState().sceneRatio).toBe(1);
   });
 
+  it('does not go back to the loading screen when a compile reports after the limit', () => {
+    useBootStore.getState().finish();
+    useBootStore.getState().setSceneProgress(0.65);
+    expect(useBootStore.getState().sceneRatio).toBe(1);
+  });
+
   it('finish marks every stage complete', () => {
     useBootStore.getState().finish();
     expect(useBootStore.getState()).toMatchObject({ assetRatio: 1, sceneRatio: 1, ready: true });

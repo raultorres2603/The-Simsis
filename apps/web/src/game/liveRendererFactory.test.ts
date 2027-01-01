@@ -1,6 +1,7 @@
 import type { WebGLRenderer } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  WEBGPU_DOWNLOAD_LIMIT_MS,
   WEBGPU_START_LIMIT_MS,
   createWebGPUFactory,
   liveRendererProps,
@@ -15,7 +16,10 @@ const WEBGPU = { isWebGPURenderer: true };
 const NEVER = new Promise<never>(() => undefined);
 
 function setup(create: CreateLiveRenderer, changes: Partial<FactoryEnvironment> = {}) {
-  const canvas = { dataset: {} as Record<string, string> } as unknown as HTMLCanvasElement;
+  const canvas = {
+    dataset: {} as Record<string, string>,
+    isConnected: true,
+  } as unknown as HTMLCanvasElement & { isConnected: boolean };
   const detached = { dataset: {} } as unknown as HTMLCanvasElement;
   const webglCalls: RendererDefaults[] = [];
   const session = { fail: vi.fn(), close: vi.fn() };
@@ -127,6 +131,35 @@ describe('live renderer factory', () => {
     await started;
     expect(webglCalls[0]?.canvas).toBe(canvas);
     expect(getWebGPUFallback()).toEqual({ reason: 'slow', remounts: 0 });
+  });
+
+  it.each([
+    ['memory of failures', { begin: () => NEVER }, WEBGPU_START_LIMIT_MS, 'slow'],
+    ['download', { load: () => NEVER }, WEBGPU_DOWNLOAD_LIMIT_MS, 'download'],
+  ] as const)('does not wait forever for the %s', async (_, changes, limit, reason) => {
+    vi.useFakeTimers();
+    const { run } = setup(works, changes);
+    const started = run();
+    await vi.advanceTimersByTimeAsync(limit);
+    await started;
+    expect(getWebGPUFallback()).toEqual({ reason, remounts: 0 });
+  });
+
+  it('leaves the engine alone when a start that was replaced fails or loses its device', async () => {
+    vi.useFakeTimers();
+    let lose: (reason: string) => void = () => {};
+    const { run, canvas, session } = setup((_canvas, _power, onLost) => {
+      lose = onLost;
+      return NEVER;
+    });
+    const started = run();
+    await vi.advanceTimersByTimeAsync(1);
+    canvas.isConnected = false;
+    lose('gone');
+    await vi.advanceTimersByTimeAsync(WEBGPU_START_LIMIT_MS);
+    await started;
+    expect(session.fail).not.toHaveBeenCalled();
+    expect(getWebGPUFallback()).toEqual({ reason: null, remounts: 0 });
   });
 
   it('gives up on a slow start and throws the late renderer away', async () => {

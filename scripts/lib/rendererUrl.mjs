@@ -1,5 +1,5 @@
 /**
- * The game draws with WebGPU when it can (TASK-105). These tools read the WebGL context of its
+ * A player may choose WebGPU (TASK-105). These tools read the WebGL context of its
  * canvas, and older evidence was measured with WebGL, so they ask for it unless the URL says more.
  */
 export function withDefaultRenderer(url) {

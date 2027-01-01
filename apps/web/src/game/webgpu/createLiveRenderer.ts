@@ -20,6 +20,7 @@ import { registerDisplayOutput } from '../settings/rendererBackend';
 import type { PowerPreference } from '../settings/webgpuSupport';
 import { compileCoversAtOnce, type CompilingBackend } from './coversFirst';
 import { createDisplayOutput } from './displayOutput';
+import { forgetRemovedObjects, type DrawRecords } from './forgetRemoved';
 import { keepNarrowVertexArrays, type UploadingBackend } from './narrowVertexArrays';
 import { installNodeMaterialPatches } from './nodeMaterialPatches';
 import { installShadowUpdates } from './shadowUpdates';
@@ -63,6 +64,7 @@ export async function createLiveRenderer(
   // A rejected start leaves the renderer undisposed on purpose: three's
   // dispose() would start initialisation again. The canvas is replaced instead.
   await renderer.init();
+  forgetRemovedObjects((renderer as unknown as { _objects: DrawRecords })._objects);
   canvas.dataset.renderer = 'webgpu';
   const stopWaiting = onLeafMatArrival((mat) => renderer.initTexture(mat));
   releaseCanvasOnDispose(renderer, canvas, stopWaiting);

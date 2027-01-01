@@ -827,7 +827,7 @@ const es = {
   'settings.graphics.adapter.discrete': 'GPU dedicada',
   'settings.graphics.adapter.integrated': 'GPU integrada',
   'settings.graphics.adapter.description':
-    'Automático usa la GPU dedicada si el navegador la ofrece y funciona; si no, la integrada. El navegador o el sistema operativo pueden decidir otra cosa.',
+    'Automático pide la GPU dedicada. Con WebGPU comprueba antes que funciona y, si no, usa la integrada. El navegador o el sistema operativo pueden decidir otra cosa.',
   'settings.graphics.adapter.note':
     'Cambiar el adaptador reinicia la vista 3D, no la sala ni el chat.',
   'settings.graphics.adaptive': 'Calidad adaptativa',
@@ -1929,7 +1929,7 @@ const en: Record<MessageKey, string> = {
   'settings.graphics.adapter.discrete': 'Dedicated GPU',
   'settings.graphics.adapter.integrated': 'Integrated GPU',
   'settings.graphics.adapter.description':
-    'Auto uses the dedicated GPU when the browser offers it and it works, and the integrated one otherwise. The browser or operating system may decide otherwise.',
+    'Auto asks for the dedicated GPU. With WebGPU it checks first that it works, and uses the integrated one otherwise. The browser or operating system may decide otherwise.',
   'settings.graphics.adapter.note':
     'Changing the adapter restarts the 3D view, not the room or chat.',
   'settings.graphics.adaptive': 'Adaptive quality',

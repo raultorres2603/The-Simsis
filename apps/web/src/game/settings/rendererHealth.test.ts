@@ -17,10 +17,11 @@ function browser() {
       now: () => now,
       locks: {
         query: () => Promise.resolve({ held: [...locks].map((name) => ({ name })) }),
-        request: (name: string, callback: () => unknown) => {
+        request: (name: string, _: LockOptions, callback: (lock: unknown) => unknown) => {
+          if (locks.has(name)) return Promise.resolve(callback(null));
           locks.add(name);
           own.push(name);
-          return Promise.resolve(callback());
+          return Promise.resolve(callback({ name }));
         },
       } as unknown as Pick<LockManager, 'request' | 'query'>,
       watchPage: (listener) => {
@@ -99,6 +100,32 @@ describe('memory of WebGPU failures', () => {
     expect(JSON.parse(saved.get(HEALTH_KEY)!).open).toEqual([]);
     tab.show();
     expect(JSON.parse(saved.get(HEALTH_KEY)!).open).toEqual([1]);
+  });
+
+  it('starts when the storage was cleared, or two tabs open at once, beside an open tab', async () => {
+    const { open, saved } = browser();
+    await open().health.begin();
+    saved.clear();
+    expect(await open().health.begin()).not.toBeNull();
+    expect(JSON.parse(saved.get(HEALTH_KEY)!).sessions).toBe(2);
+    const both = await Promise.all([open().health.begin(), open().health.begin()]);
+    expect(both).not.toContain(null);
+  });
+
+  it('ignores what a start that was replaced says later', async () => {
+    const { open, saved } = browser();
+    const { health } = open();
+    const replaced = (await health.begin())!;
+    await health.begin();
+    replaced.fail();
+    replaced.close();
+    expect(JSON.parse(saved.get(HEALTH_KEY)!)).toMatchObject({ open: [1], lastFailed: null });
+  });
+
+  it('ignores a date that is further away than a week', async () => {
+    const { open, saved } = browser();
+    saved.set(HEALTH_KEY, JSON.stringify({ webglUntil: 10 * WEBGL_MEMORY_MS }));
+    expect(await open().health.begin()).not.toBeNull();
   });
 
   it('counts two failures of the same page once', async () => {

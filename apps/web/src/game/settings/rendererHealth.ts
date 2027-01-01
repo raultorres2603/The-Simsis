@@ -69,7 +69,8 @@ export class RendererHealth {
   private readonly env: HealthEnvironment;
   /** The session of this page. */
   private session: number | null = null;
-  private isDrawing = false;
+  /** The start that draws with WebGPU now. An older one that ends late changes nothing. */
+  private drawing: object | null = null;
 
   constructor(env: HealthEnvironment) {
     this.env = env;
@@ -92,7 +93,7 @@ export class RendererHealth {
 
   /** WebGPU stopped without a failure. */
   close(): void {
-    this.isDrawing = false;
+    this.drawing = null;
     this.mark(false);
   }
 
@@ -106,30 +107,35 @@ export class RendererHealth {
         record = withFailure(record, session, now);
       }
     }
-    if (record.webglUntil !== null && record.webglUntil <= now) {
-      record = { ...record, webglUntil: null };
-    }
+    // One further away than the memory lasts was written with a wrong clock.
+    const timeLeft = (record.webglUntil ?? now) - now;
+    if (timeLeft <= 0 || timeLeft > WEBGL_MEMORY_MS) record = { ...record, webglUntil: null };
     const isFirst = this.session === null;
     const isBlocked = record.webglUntil !== null;
     if (isFirst && !isBlocked) {
-      this.session = record.sessions + 1;
+      // The tabs that are open may have higher numbers when the storage was cleared.
+      this.session = Math.max(record.sessions, ...alive) + 1;
       record = { ...record, sessions: this.session };
     }
     this.write(record);
     if (isBlocked || this.session === null) return null;
     if (isFirst) {
-      env.watchPage((isShown) => this.mark(isShown && this.isDrawing));
+      env.watchPage((isShown) => this.mark(isShown && this.drawing !== null));
       await this.holdLock(this.session);
     }
-    this.isDrawing = true;
+    const start = {};
+    this.drawing = start;
     this.mark(env.isShown());
-    return { fail: () => this.fail(), close: () => this.close() };
+    const ifDrawing = (act: () => void) => () => {
+      if (this.drawing === start) act();
+    };
+    return { fail: ifDrawing(() => this.fail()), close: ifDrawing(() => this.close()) };
   }
 
   private fail(): void {
     const { session } = this;
-    if (session === null || !this.isDrawing) return;
-    this.isDrawing = false;
+    if (session === null) return;
+    this.drawing = null;
     this.update((record) => withFailure(record, session, this.env.now()));
   }
 
@@ -152,15 +158,15 @@ export class RendererHealth {
     );
   }
 
-  /** Held until the tab closes or dies. */
+  /** Held until the tab closes or dies. Two tabs that open at once may want the same; none waits. */
   private holdLock(session: number): Promise<void> {
     const { locks } = this.env;
     if (!locks) return Promise.resolve();
     return new Promise((resolve, reject) => {
       locks
-        .request(`${LOCK_PREFIX}${session}`, () => {
+        .request(`${LOCK_PREFIX}${session}`, { ifAvailable: true }, (lock) => {
           resolve();
-          return new Promise<never>(() => undefined);
+          return lock ? new Promise<never>(() => undefined) : undefined;
         })
         .catch(reject);
     });

@@ -190,14 +190,9 @@ the remount. This is a request, not a guarantee — the browser and OS may ignor
 
 ### Renderer detection
 
-`rendererInfo.ts` reads `WEBGL_debug_renderer_info` from the live R3F WebGL2 context via a
-`RendererInfoProbe` component inside the Canvas. The result is stored in a module-level external
-store and consumed by `useRendererLabel` (via `useSyncExternalStore`). The label is informational, is
-not persisted, and is never sent over the network.
-
-The Settings panel shows `Detectado: {renderer}` when the extension is available, or
-`Renderizador no disponible` when it is masked or absent. The `WEBGL_debug_renderer_info` extension
-can be absent, masked, or lost; every path returns `null` rather than throwing.
+`LiveEngineProbe`, inside the canvas, stores in `rendererInfo.ts` which engine draws. Settings shows it with the graphics card and the processor
+(TASK-105). With WebGL the name of the card comes from `WEBGL_debug_renderer_info`; with WebGPU, from `adapter.info` and a
+WebGL context of its own. Any of it may be missing, and then Settings says so. Nothing is stored, sent or logged.
 
 ## Benchmark harness
 
@@ -1128,8 +1123,8 @@ DPR, LOD, adapter, recovery, and data-flow claims above.
   Chromium/CDP stability, screenshot, and lifecycle harness.
 - [TASK-014 evidence](../reviews/TASK-014/evidence.md) — matched soaks, forced tests, counters, and
   performance evidence.
-- [`rendererInfo.ts`](../../apps/web/src/game/settings/rendererInfo.ts) — renderer detection,
-  external store, and `useRendererLabel` hook.
+- [`rendererInfo.ts`](../../apps/web/src/game/settings/rendererInfo.ts) — name of the graphics
+  card from a WebGL context.
 - [`CameraRig.tsx`](../../apps/web/src/game/systems/CameraRig.tsx) — follow, zoom, reset, and
   imperative camera updates.
 - [`useFullscreen.ts`](../../apps/web/src/ui/hud/useFullscreen.ts) — standard Fullscreen API adapter
@@ -1569,7 +1564,7 @@ Characters now render separate garment meshes, hair cards and a few simulated pa
 - **Ultra mall floor.** The existing 512 px planar target updates every second frame while the
   camera is stationary. A change to the camera transform or projection refreshes the pass in the
   same frame. The fountain keeps its preset cadence and its earlier frame order.
-- **WebGPU feasibility.** (Decision of that task; Since [TASK-105](#task-105-webgpu-by-default) WebGPU is the default.) Keep the current WebGL 2 renderer. The production renderer has GLSL
+- **WebGPU feasibility.** (Decision of that task; since [TASK-105](#task-105-webgpu-beside-webgl-2) WebGPU can be chosen in Settings.) Keep the current WebGL 2 renderer. The production renderer has GLSL
   material hooks in the building, water, glass, hair and planar paths, WebGL render targets,
   renderer-specific KTX2 capability detection, and a WebGL effects composer. An equivalent
   Three.js WebGPU prototype needs representative translations to TSL/Node Materials, a reflection
@@ -1669,8 +1664,8 @@ graphics and timing checks.
 ### WebGPU live effects port
 
 The [WebGPU live effects spec](../specs/webgpu-live-effects.md) ports the live-map effects that
-blocked the comparison above. It was only behind `?renderer=webgpu` until [TASK-105](#task-105-webgpu-by-default) made it
-the default. The WebGPU modules load only when it is used.
+blocked the comparison above. It was only behind `?renderer=webgpu` until [TASK-105](#task-105-webgpu-beside-webgl-2) put it
+in Settings. The WebGPU modules load only when it is used.
 
 - **Water and planar reflections:** the GLSL patches stay as they are. Each patched material also
   records a descriptor (`scene/nodePatches.ts`). `webgpu/nodeMaterialPatches.ts` wraps the
@@ -1769,13 +1764,13 @@ Remaining gaps:
   two minutes, Chromium blocks 3D for the page on either renderer until a reload.
 - No physical phone was tested, and WebGPU was benchmarked on Intel only.
 
-### TASK-105: WebGPU by default
+### TASK-105: WebGPU beside WebGL 2
 
-[Specification](../specs/TASK-105-webgpu-default.md) · [ADR-0010](../adr/ADR-0010-webgpu-first.md) ·
+[Specification](../specs/TASK-105-webgpu-default.md) · [ADR-0010](../adr/ADR-0010-webgpu-beside-webgl.md) ·
 [Evidence](../reviews/TASK-105/evidence.md)
 
-The limits were set beforehand: WebGPU may not lose more than 5 % of the frames or 1.5 ms at p95 against WebGL. The figures are in the
-evidence.
+The limits were set beforehand: WebGPU may not lose more than 5 % of the frames or 1.5 ms at p95 against WebGL. It loses at most
+4.7 % of the frames, but p95 rises more than that in several scenes, so WebGL 2 stays the default. The figures are in the evidence.
 
 **Choosing the card.** With WebGPU, `settings/webgpuSupport.ts` asks for the fast card and for the economical one. If they are two, the
 fast one first paints a small canvas that is read back (`settings/adapterProbe.ts`), because on Linux a browser may offer a dedicated
@@ -1790,7 +1785,7 @@ animation frames hide the bursts, and the time of the first draw call is not com
 samples: an off-screen `gamescope --backend headless -r 120` on the card to measure gives a fixed rate.
 
 **Choosing the engine.** `settings/rendererBackend.ts` takes, in this order, `?renderer=webgpu` or `?renderer=webgl`, the choice in
-Settings (Automatic by default), and for Automatic, WebGPU. `liveRendererFactory.ts` then works like this:
+Settings (WebGL 2 by default), and for Automatic, WebGPU. `liveRendererFactory.ts` then works like this:
 
 | What happens                                                | Result                                            |
 | ----------------------------------------------------------- | ------------------------------------------------- |
@@ -1812,6 +1807,9 @@ the page is hidden or closed, so a tab that dies leaves it behind. A forced engi
 - Each draw costs the processor more than on WebGL, so `StaticMerge` also merges on Low with WebGPU.
 - three smoothed edges in half floats and then copied the result; `webgpu/edgeSmoothing.ts` uses 8 bits and draws straight to the canvas.
 - Every shadow map has a colour that the game never reads; `webgpu/shadowUpdates.ts` makes it one channel.
+
+**Memory.** three's WebGPU renderer keeps a record, with its buffers, of each object it has drawn until its material is disposed. The
+materials of the game are shared, so every change of map left about 1.2 MB behind. `webgpu/forgetRemoved.ts` drops what left the scene.
 
 **What may not be missing from a frame.** While a map compiles in the background, three leaves out what is not ready. A material with
 `userData.mustNotWait` is compiled at once (`webgpu/coversFirst.ts`): the veil of TASK-094 uses it.

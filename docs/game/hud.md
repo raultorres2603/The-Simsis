@@ -342,7 +342,7 @@ The Settings panel contains:
 - a language selector (`ES` / `EN`) that changes the locale immediately;
 - a **Graphics** block with Low, Medium, High, and Ultra buttons in a labeled group, each using
   `aria-pressed`, plus the localized description;
-- a **Graphics engine** block with Automatic (the default), WebGPU and WebGL 2. Automatic uses WebGPU when the device can. A change restarts the 3D
+- a **Graphics engine** block with Automatic, WebGPU and WebGL 2 (the default). Automatic uses WebGPU when the device can. A change restarts the 3D
   view behind the loading screen, not the room or the chat;
 - a **Your device** block with the engine that is really drawing (and why, when it is not the one asked for), the graphics card, and the
   logical cores, architecture and performance level of the processor when the browser gives them. No browser tells the model of the
