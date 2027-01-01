@@ -56,6 +56,8 @@ import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 import { IconButton } from '../components/IconButton';
 import { HomeDiscardDialog, HomeTicketDialog } from './HomeEditorDialogs';
+import { Toast } from '../hud/Toast';
+import { WallViewButton } from './WallViewButton';
 import { WorksCatalog, WorksTools } from './HomeWorksPanel';
 
 type Tab = FurnitureCategory | 'placed' | 'stored';
@@ -385,6 +387,7 @@ function EditorBar({ editor, ticket }: { editor: HomeEditor; ticket: HomeTicket 
         </p>
       </div>
       <div className="editor-bar__actions">
+        {editor.mode === 'works' ? null : <WallViewButton />}
         <IconButton
           label={t('editor.undo')}
           disabled={editor.past.length === 0 && !editor.carry}
@@ -480,7 +483,10 @@ export function HomeEditorHud() {
   const modes = <ModeSwitch mode={editor.mode} />;
   return (
     <div className="editor-hud">
-      <EditorBar editor={editor} ticket={ticket} />
+      <div className="editor-top">
+        <EditorBar editor={editor} ticket={ticket} />
+        <Toast />
+      </div>
       <div className="editor-bottom" data-busy={editor.selectedId !== null || editor.tool !== null}>
         <EditorProblems editor={editor} />
         <EditorHand editor={editor} />

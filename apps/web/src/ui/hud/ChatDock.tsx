@@ -6,41 +6,30 @@ import { roomClient } from '../../net/roomClient';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
 import { IconButton } from '../components/IconButton';
-import { connectionLabelKey, isLocalDemoStatus } from '../data';
+import { isLocalDemoStatus } from '../data';
+import { CHAT_INPUT_ID, closeHudCard } from './hudKeys';
 
 export function ChatDock() {
   const { t } = useTranslation();
   const chatMessages = useGameStore((state) => state.chatMessages);
-  const chatOpen = useGameStore((state) => state.chatOpen);
   const playerName = useGameStore((state) => state.playerName);
   const appendChat = useGameStore((state) => state.appendChat);
   const showToast = useGameStore((state) => state.showToast);
-  const toggleChat = useGameStore((state) => state.toggleChat);
 
   const status = useRoomStore((state) => state.status);
-  const lastError = useRoomStore((state) => state.lastError);
 
   const [input, setInput] = useState('');
   const logRef = useRef<HTMLDivElement>(null);
-  const reactId = useId();
-  const titleId = `${reactId}-title`;
-  const inputId = `${reactId}-input`;
+  const titleId = useId();
 
   const localMode = isLocalDemoStatus(status);
   const hasMessages = chatMessages.length > 0;
   const lastMessageId = chatMessages.at(-1)?.id ?? '';
-  const demoEntries = [
-    { id: 'demo-basket', author: 'Laura', text: t('chat.seed.basket') },
-    { id: 'demo-dale', author: 'Carlos', text: t('chat.seed.dale') },
-    { id: 'demo-house', author: 'Marta', text: t('chat.seed.house') },
-  ];
 
   useEffect(() => {
     const log = logRef.current;
     if (log) log.scrollTop = log.scrollHeight;
-  }, [lastMessageId, chatOpen]);
-
-  if (!chatOpen) return null;
+  }, [lastMessageId]);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -61,28 +50,15 @@ export function ChatDock() {
   };
 
   return (
-    <section className="hud-chat" id="hud-chat" aria-labelledby={titleId}>
-      <header className="chat-header">
-        <div className="chat-header__text">
-          <h2 id={titleId} className="chat-title">
-            {t('chat.title')}
-          </h2>
-          <p className="chat-subtitle">{t('chat.subtitle')}</p>
-        </div>
-        <span className="status-chip status-chip--compact" data-status={status}>
-          <span className="status-chip__dot" aria-hidden="true" />
-          <span className="status-chip__text">{t(connectionLabelKey(status, lastError))}</span>
-        </span>
-        <IconButton label={t('panel.close')} className="chat-close" onClick={toggleChat}>
+    <section className="hud-chat hud-card" aria-labelledby={titleId}>
+      <header className="hud-card__header">
+        <h2 id={titleId} className="hud-card__title">
+          {t('chat.title')}
+        </h2>
+        <IconButton label={t('panel.close')} className="hud-card__close" onClick={closeHudCard}>
           <X size={16} aria-hidden="true" />
         </IconButton>
       </header>
-
-      {localMode ? (
-        <p className="chat-banner">{t('chat.notice.local')}</p>
-      ) : status === 'error' && lastError === 'room-full' ? (
-        <p className="chat-banner chat-banner--warning">{t('chat.notice.full')}</p>
-      ) : null}
 
       <div
         ref={logRef}
@@ -92,16 +68,7 @@ export function ChatDock() {
         aria-relevant="additions"
         aria-label={t('chat.title')}
       >
-        {!hasMessages && localMode
-          ? demoEntries.map((entry) => (
-              <article key={entry.id} className="chat-message chat-message--demo">
-                <span className="chat-message__author">{entry.author}</span>
-                <p className="chat-message__text">{entry.text}</p>
-              </article>
-            ))
-          : null}
-
-        {!hasMessages && !localMode ? <p className="chat-empty">{t('chat.empty')}</p> : null}
+        {hasMessages ? null : <p className="chat-empty">{t('chat.empty')}</p>}
 
         {chatMessages.map((entry) =>
           entry.system ? (
@@ -123,11 +90,11 @@ export function ChatDock() {
       </div>
 
       <form className="chat-composer" onSubmit={handleSubmit}>
-        <label className="sr-only" htmlFor={inputId}>
+        <label className="sr-only" htmlFor={CHAT_INPUT_ID}>
           {t('chat.placeholder')}
         </label>
         <input
-          id={inputId}
+          id={CHAT_INPUT_ID}
           className="chat-input"
           type="text"
           value={input}

@@ -2,6 +2,7 @@ import { Gift, PartyPopper, Trophy } from 'lucide-react';
 import type { MessageKey } from '@the-simsis/game-config';
 import { useTranslation } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
+import { DemoNotice } from '../components/DemoNotice';
 import { WorkerIcon } from '../home/WorkerIcon';
 
 const NOTIFICATIONS: readonly {
@@ -63,6 +64,7 @@ export function NotificationsPanel() {
   return (
     <div className="notification-list">
       <DeliveryNotice />
+      <DemoNotice textKey="notifications.demo" />
       {NOTIFICATIONS.map((notification) => (
         <article key={notification.id} className="notification-card">
           <span

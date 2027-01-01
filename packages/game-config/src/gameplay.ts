@@ -97,8 +97,6 @@ export const PLAYER_START = { x: 0.8, z: 5.4 } as const;
 
 export const DEFAULT_PLAYER_NAME = 'RaulPlay';
 
-export const PROFILE_XP = { current: 480, total: 1200, level: 12 } as const;
-
 /**
  * Account starting balances. A guest sees these immediately and a signed-in
  * account reads its wallet row. The SQL defaults in the wallets migration must

@@ -2,6 +2,8 @@ import { Armchair, Backpack, Crown, Footprints, Lamp, Leaf, Shirt } from 'lucide
 import { useState } from 'react';
 import type { MessageKey } from '@the-simsis/game-config';
 import { useTranslation } from '../../state/useGameStore';
+import { DemoNotice } from '../components/DemoNotice';
+import { GemBalance } from '../components/GemBalance';
 import { SHOP_ITEMS, type ShopCategory, type ShopIcon } from '../data';
 
 const TABS: readonly { id: ShopCategory; labelKey: MessageKey }[] = [
@@ -36,6 +38,8 @@ export function ShopPanel() {
 
   return (
     <div className="shop-panel">
+      <GemBalance />
+      <DemoNotice textKey="shop.demo" />
       <div className="tab-row" role="group" aria-label={t('shop.title')}>
         {TABS.map((tab) => (
           <button

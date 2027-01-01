@@ -46,6 +46,14 @@
   pointer-events: auto;
 }
 
+/* A notice comes under the bar: over it, it would cover its buttons. */
+.editor-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
 .editor-bar {
   display: flex;
   flex-wrap: wrap;

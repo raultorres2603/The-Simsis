@@ -274,13 +274,13 @@ seated-leg collision, disconnect-free seats, and the action rate limit. It is a 
 
 Use a browser at these viewports and record screenshots or notes under `docs/reviews/`:
 
-| Viewport   | What to check                                                                       |
-| ---------- | ----------------------------------------------------------------------------------- |
-| 1440 × 900 | Full HUD, all eight panels, chat, dock, zoom, focus-visible, no console errors.     |
-| 1280 px    | Visible HUD text is at least 12 px; labels do not clip.                             |
-| 820 px     | Navigation rail, bottom-sheet panels, chat strip, no overflow.                      |
-| 600 px     | Compact profile/currencies/utilities, dock meta hidden, hint hidden, 44 px targets. |
-| 390 × 844  | No horizontal scroll, safe areas, readable chat, usable zoom and panels.            |
+| Viewport   | What to check                                                                     |
+| ---------- | --------------------------------------------------------------------------------- |
+| 1440 × 900 | HUD at rest, the menu and all its panels, chat, focus-visible, no console errors. |
+| 1280 px    | Visible HUD text is at least 12 px; labels do not clip.                           |
+| 820 px     | Menu at the bottom right, bottom-sheet panels, no overlap.                        |
+| 844 × 390  | Notices beside the money, the chat over the keyboard, no overlap.                 |
+| 390 × 844  | No horizontal scroll, safe areas, readable chat, two-finger zoom, usable panels.  |
 
 The committed `check:browser` probe covers the desktop menu/sit/bubble/Wave-block/stand flow, the
 mobile menu/sit flow, and the two-tab seated badge. The manual pass below is still required for the
@@ -736,6 +736,12 @@ podman compose run --rm migrate                 # verify.sql TASK-055 block
 | `apps/game-server/src/rooms/needs.test.ts`                      | Owner-only snapshots, sit/sleep recovery, bed guard, consume once, checkpoints. |
 | `apps/game-server/src/needs/needsStore.test.ts`                 | RPC calls, sanitizing loaded rows, error mapping, no key in errors.             |
 | `apps/web/src/ui/hud/needsDisplay.test.ts`                      | Interpolation, no offline decay, rows and hints.                                |
+| `apps/web/src/ui/hud/hudState.test.ts`                          | Unread count, wallet changes, connection notice, first visits.                  |
+| `apps/web/src/ui/hud/hudKeys.test.ts`                           | Enter, Esc, `+` and `-`, and none of them while typing.                         |
+| `apps/web/src/ui/home/ongoingActivities.test.ts`                | Which activity is in front.                                                     |
+| `apps/web/src/ui/panels/MenuPanel.test.ts`                      | Every panel is in the menu, with its name in both languages.                    |
+| `apps/web/src/game/systems/pinchZoom.test.ts`                   | Two fingers zoom and do not walk.                                               |
+| `scripts/browser-interaction-check.mjs` (`checkHudAtRest`)      | In a browser: at most five things at rest, under 4 % and 10 % of the screen.    |
 | `apps/web/src/game/world/heldItem.test.ts`                      | Hold, expiry, restore after reload, consume confirmation and errors.            |
 | `scripts/test-prepare-needs-clips.mjs` (`node --test`)          | Needs-clip trim, reverse and mirror helpers.                                    |
 | `scripts/test-prepare-mesh2motion-clips.mjs` (`node --test`)    | Mesh2Motion bone names, helper-offset rotation round trip, loop seam.           |

@@ -1,15 +1,16 @@
-import { Coffee, Sandwich, Sun } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { ArrowUpFromLine, Coffee, Sandwich, Sun } from 'lucide-react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   isServing,
   requestEatHeldItem,
   requestStandUp,
 } from '../../game/interactions/actionExecutor';
+import { getLocalActionSnapshot, subscribeLocalAction } from '../../game/interactions/localActions';
 import type { BedView } from '../../game/world/bed';
 import { heldItemName } from '../../game/world/heldItem';
 import { useTranslation } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
-import { useWorldStore } from '../../state/useWorldStore';
+import { useWorldStore, type HeldItem } from '../../state/useWorldStore';
 
 /** Whether somebody lies in a bed already, or still gets ready for it. */
 function useIsLying(bed: BedView | undefined): boolean {
@@ -23,48 +24,58 @@ function useIsLying(bed: BedView | undefined): boolean {
   return bed !== undefined && lyingId === bed.id;
 }
 
-/**
- * Eat/Drink for the held café item and Wake while asleep (TASK-055). Both buttons only ask the
- * room; the server decides whether anything is consumed or restored.
- */
-export function CareButtons() {
+/** Eating or drinking what is in the hand (TASK-055). The server decides whether it restores anything. */
+function EatButton({ held }: { held: HeldItem }) {
   const { t } = useTranslation();
+  const isFood = held.kind === 'food';
+  const Icon = isFood ? Sandwich : Coffee;
+  const label = t(isFood ? 'cafe.eatNow' : 'cafe.drinkNow');
+  return (
+    <button
+      type="button"
+      className="care-button hud-surface"
+      aria-label={`${label} · ${t('cafe.holdingItem', { item: heldItemName(held) })}`}
+      onClick={requestEatHeldItem}
+    >
+      <Icon size={20} aria-hidden="true" />
+      {label}
+    </button>
+  );
+}
+
+/** Getting up from a seat or a bed, or changing one's mind before lying down. */
+function StandButton({ bed }: { bed: BedView | undefined }) {
+  const { t } = useTranslation();
+  const isLying = useIsLying(bed);
+  const label = bed ? (isLying ? 'needs.wake' : 'bed.cancel') : 'actions.stand';
+  const Icon = isLying ? Sun : ArrowUpFromLine;
+  return (
+    <button type="button" className="care-button hud-surface" onClick={() => requestStandUp()}>
+      <Icon size={20} aria-hidden="true" />
+      {t(label)}
+    </button>
+  );
+}
+
+/** What the character can do with itself, each only while it can be done (TASK-106). */
+export function CareButtons() {
   const held = useWorldStore((state) => state.heldItem);
   const online = useRoomStore((state) => state.status === 'online');
   const selfId = useRoomStore((state) => state.selfId);
   const bed = useWorldStore((state) => (selfId ? state.beds[selfId] : undefined));
-  const isLying = useIsLying(bed);
+  const { seated } = useSyncExternalStore(
+    subscribeLocalAction,
+    getLocalActionSnapshot,
+    getLocalActionSnapshot,
+  );
 
-  const wake = useCallback(() => requestStandUp(), []);
-
-  if (!held && !bed) return null;
-
-  const busy = held !== null && (held.status !== 'held' || isServing());
-  const unavailable = !online || bed !== undefined || busy;
-  const HeldIcon = held?.kind === 'food' ? Sandwich : Coffee;
-  const heldLabel = held ? t(held.kind === 'food' ? 'cafe.eatNow' : 'cafe.drinkNow') : '';
-
+  const canGetUp = bed ? bed.leavesAt === null : seated !== null;
+  const canEat = held?.status === 'held' && online && !bed && !isServing();
+  if (!canGetUp && !canEat) return null;
   return (
     <div className="care-buttons">
-      {bed?.leavesAt === null ? (
-        <button type="button" className="emote-button care-button" onClick={wake}>
-          <Sun size={20} aria-hidden="true" />
-          <span className="emote-button__label">{t(isLying ? 'needs.wake' : 'bed.cancel')}</span>
-        </button>
-      ) : null}
-      {held ? (
-        <button
-          type="button"
-          className="emote-button care-button"
-          aria-disabled={unavailable ? 'true' : undefined}
-          aria-busy={busy ? 'true' : undefined}
-          aria-label={`${heldLabel} · ${t('cafe.holdingItem', { item: heldItemName(held) })}`}
-          onClick={requestEatHeldItem}
-        >
-          <HeldIcon size={20} aria-hidden="true" />
-          <span className="emote-button__label">{heldLabel}</span>
-        </button>
-      ) : null}
+      {canEat ? <EatButton held={held} /> : null}
+      {canGetUp ? <StandButton bed={bed} /> : null}
     </div>
   );
 }

@@ -245,11 +245,6 @@
       "count": 1
     }
   },
-  "apps/web/src/ui/hud/ChatDock.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "apps/web/src/ui/illustrations/AvatarStage.tsx": {
     "max-lines-per-function": {
       "count": 1

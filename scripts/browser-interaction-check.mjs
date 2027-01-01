@@ -252,6 +252,8 @@ async function connectPage(page, viewport, url) {
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
       source: `if (location.origin === ${JSON.stringify(origin)}) {
         localStorage.setItem('the-simsis-auth', ${JSON.stringify(session)});
+        // The help for the first visits is not part of what is checked here.
+        localStorage.setItem('the-simsis-controls-hint', '3');
       }`,
     });
   }
@@ -262,7 +264,7 @@ async function connectPage(page, viewport, url) {
       () =>
         evaluate(
           cdp,
-          `!!document.querySelector('.scene-canvas') && !!document.querySelector('.hud-chat')`,
+          `!!document.querySelector('.scene-canvas') && !!document.querySelector('#hud-chat-button')`,
         ),
       30000,
       `the ${viewport.name} app shell`,
@@ -453,7 +455,72 @@ async function openMenuAndSit(page, options = {}) {
   return { bench, menuLabel: menu.label, sitFrame };
 }
 
+/** The chat starts closed (TASK-106). */
+async function openChat(page) {
+  await evaluate(
+    page.cdp,
+    `void (document.querySelector('.chat-input') ||
+      document.querySelector('#hud-chat-button')?.click())`,
+  );
+  await waitFor(
+    () => evaluate(page.cdp, `!!document.querySelector('.chat-input')`),
+    5000,
+    'the open chat',
+  );
+}
+
+/** What the HUD may take of the screen with nothing going on (TASK-106). */
+const HUD_AT_REST = [
+  { width: 1440, height: 900, maxPercent: 4 },
+  { width: 390, height: 844, maxPercent: 10 },
+];
+
+async function checkHudAtRest(page) {
+  const { width, height, dpr, mobile } = page.viewport;
+  for (const { maxPercent, ...size } of HUD_AT_REST) {
+    await page.cdp.send('Emulation.setDeviceMetricsOverride', {
+      ...size,
+      deviceScaleFactor: dpr,
+      mobile,
+    });
+    await sleep(500);
+    const rest = await evaluate(
+      page.cdp,
+      `(() => {
+        const parts = ['.hud-money', '.hud-menu-button', '.needs-rings, .needs-rings--none',
+          '#hud-chat-button', '.emote-button'].map((part) => document.querySelector(part));
+        const area = (element) => {
+          const box = element?.getBoundingClientRect();
+          return box ? box.width * box.height : 0;
+        };
+        const isOfPart = (element) => parts.some((part) => part?.contains(element));
+        const extra = [...document.querySelectorAll('.hud-layer button, .hud-card, .home-status__pill')]
+          .filter((element) => area(element) > 0 && !isOfPart(element))
+          .map((element) => element.className);
+        const taken = parts.reduce((sum, part) => sum + area(part), 0);
+        return { extra, percent: (100 * taken) / (innerWidth * innerHeight) };
+      })()`,
+    );
+    const name = `${size.width}x${size.height}`;
+    console.log(`HUD at rest ${name}: ${rest.percent.toFixed(2)} % (limit ${maxPercent} %)`);
+    if (rest.extra.length > 0) {
+      throw new Error(`The HUD at rest at ${name} also shows: ${rest.extra.join(', ')}`);
+    }
+    if (rest.percent === 0 || rest.percent >= maxPercent) {
+      throw new Error(`The HUD at rest takes ${rest.percent.toFixed(2)} % at ${name}`);
+    }
+  }
+  await page.cdp.send('Emulation.setDeviceMetricsOverride', {
+    width,
+    height,
+    deviceScaleFactor: dpr,
+    mobile,
+  });
+  await sleep(500);
+}
+
 async function submitChat(page, message) {
+  await openChat(page);
   const submitted = await evaluate(
     page.cdp,
     `(() => {
@@ -1047,6 +1114,7 @@ async function main() {
       'the desktop Wave button',
     );
     await sleep(1000);
+    await checkHudAtRest(desktop);
 
     // N2: a standing Wave must stop as soon as the chat talk overlay starts.
     await startWave(desktop);

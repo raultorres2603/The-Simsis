@@ -60,8 +60,11 @@ for a more realistic shopping center and clothes).
 - Fredoka for display, names, and buttons; Nunito for body copy and labels.
 - Spanish is the default game language; every player-facing string goes through
   `@the-simsis/game-config` i18n and English must remain available.
-- HUD anatomy: profile + XP top-left, currencies top-center, utility icons top-right, navigation
-  left, chat lower-left, three-panel dock along the bottom (home, avatar, neighborhood).
+- HUD anatomy (TASK-106): at rest only the money top-left, the menu top-right, needs and chat bottom-left and the gesture
+  bottom-right, as icons on a soft ground. On phones the menu is bottom-right. What is going on shows in one capsule,
+  bottom-centre. No cards inside cards, and gold is the one accent; coral is for what is critical.
+- At rest the HUD takes under 4 % of a 1440 × 900 screen and under 10 % of a 390 × 844 one.
+- Icons read over light and dark scenes: 4.5:1 for text, 3:1 for icons. Nothing important hides because the mouse is still.
 - Panels open as a modal sheet over the scene without hiding the fact that the world is alive.
 
 ## Avoid

@@ -1,4 +1,3 @@
-import { SELECTABLE_AVATAR_OPTION_COUNT } from '@the-simsis/game-config';
 import type { MessageKey, WallView } from '@the-simsis/game-config';
 import type { AvatarAppearance, ConnectionStatus } from '@the-simsis/game-types';
 
@@ -196,16 +195,7 @@ export const FRIEND_FIXTURES: readonly FriendFixture[] = [
   },
 ];
 
-export const MISSION_BADGE_COUNT = 3;
-export const NOTIFICATION_COUNT = 3;
-
-/** Two character presets, the hair and facial hair styles and the five color controls (42 total). */
-export const UNLOCKED_STYLE_COUNT = SELECTABLE_AVATAR_OPTION_COUNT;
-
-/**
- * Shared textual status mapping for the HUD. `online` intentionally resolves to
- * the chat label because the top bar composes its own player-count variant.
- */
+/** The state of the connection in words, for the settings panel. */
 export function connectionLabelKey(status: ConnectionStatus, lastError: string | null): MessageKey {
   switch (status) {
     case 'offline':

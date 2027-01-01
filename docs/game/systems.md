@@ -19,7 +19,7 @@
 ## The loop you can actually play
 
 1. Open the web app. The plaza renders immediately, even if the room server is offline.
-2. Move with WASD or the arrow keys. The camera follows; the wheel and the zoom stack change zoom.
+2. Move with WASD or the arrow keys. The camera follows; the wheel, two fingers and `+` / `-` change zoom.
 3. Open the avatar panel, choose Man or Woman, adjust the five color controls, change your name, and
    save. The 3D character, name tag, and room profile update.
 4. Open the settings panel and choose a graphics tier. The renderer reconfigure without a page
@@ -296,8 +296,7 @@ through each other.
 The client defines local/demo mode as room status `offline`, `connecting`, or `reconnecting`. This is
 not a separate game mode; it is what the HUD shows while there is no usable room connection.
 
-- With no stored messages, the chat dock shows a three-line demo transcript from Laura, Carlos, and
-  Marta, plus a banner explaining that starting the room server enables shared play.
+- A notice says that there is no connection, and the chat is empty until somebody writes.
 - If you submit chat while the socket is unavailable, the client appends a local self entry so the
   composer still feels usable. That entry is not stored or broadcast.
 - When connected, the server broadcast is the only source of chat entries. A failed send while
@@ -630,7 +629,7 @@ The Mixamo animation status is now:
   count cap, and fallback.
 - [`useGameStore.ts`](../../apps/web/src/state/useGameStore.ts) — persisted appearance and graphics.
 - [`data.ts`](../../apps/web/src/ui/data.ts) — mission, shop, friend, and count fixtures.
-- [`ChatDock.tsx`](../../apps/web/src/ui/hud/ChatDock.tsx) — local/demo transcript and send fallback.
+- [`ChatDock.tsx`](../../apps/web/src/ui/hud/ChatDock.tsx) — transcript and send fallback.
 - [Networking reference](../technical/networking.md) — endpoint, protocol, and close-code detail.
 - [Rendering and performance](../technical/rendering-performance.md) — current renderer and tier
   evidence.

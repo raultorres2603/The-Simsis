@@ -6,6 +6,7 @@ import { cancelBathroom, finishBathroom, type BathroomView } from '../../game/wo
 import { useTranslation } from '../../state/useGameStore';
 import { useRoomStore } from '../../state/useRoomStore';
 import { useWorldStore } from '../../state/useWorldStore';
+import { ProgressBar } from '../components/ProgressBar';
 import { Pill } from './Pill';
 
 const LOOK_MS = 400;
@@ -29,16 +30,19 @@ const UNDRESSING: ReadonlySet<BathroomStepId> = new Set([
 ]);
 const DRESSING: ReadonlySet<BathroomStepId> = new Set(['bottom-on', 'top-on', 'shoes-on']);
 
-/** What is done `seconds` after the beginning, and whether it may be cut short. */
+/** What is done `seconds` after the beginning, the step it is, and whether it may be cut short. */
 export function bathroomDoing(
   { act, plan }: Pick<BathroomView, 'act' | 'plan'>,
   seconds: number,
-): { text: MessageKey; canFinish: boolean } {
-  const step = plan.steps.find(({ to }) => seconds < to) ?? plan.steps.at(-1)!;
+): { text: MessageKey; canFinish: boolean; step: number } {
+  const found = plan.steps.findIndex(({ to }) => seconds < to);
+  const index = found < 0 ? plan.steps.length - 1 : found;
+  const { id } = plan.steps[index]!;
+  const step = index + 1;
   const canFinish = seconds >= plan.main.from && seconds < plan.main.to;
-  if (UNDRESSING.has(step.id)) return { text: 'bathroom.doing.undress', canFinish };
-  if (DRESSING.has(step.id)) return { text: 'bathroom.doing.dress', canFinish };
-  return { text: DOING[act].text, canFinish };
+  if (UNDRESSING.has(id)) return { text: 'bathroom.doing.undress', canFinish, step };
+  if (DRESSING.has(id)) return { text: 'bathroom.doing.dress', canFinish, step };
+  return { text: DOING[act].text, canFinish, step };
 }
 
 /** The visit of the player: React hears about it when what they do changes. */
@@ -50,7 +54,7 @@ function Own({ view, startedAt }: { view: BathroomView; startedAt: number }) {
     const look = () =>
       setDoing((before) => {
         const next = bathroomDoing(view, (Date.now() - startedAt) / 1000);
-        return next.text === before.text && next.canFinish === before.canFinish ? before : next;
+        return next.step === before.step && next.canFinish === before.canFinish ? before : next;
       });
     look();
     const timer = setInterval(look, LOOK_MS);
@@ -61,7 +65,14 @@ function Own({ view, startedAt }: { view: BathroomView; startedAt: number }) {
     <Pill
       label={t('bathroom.title')}
       icon={<Icon size={20} />}
-      text={<p role="status">{t(doing.text)}</p>}
+      text={
+        <>
+          <p role="status">{t(doing.text)}</p>
+          <p className="home-status__detail">
+            <ProgressBar value={doing.step} max={view.plan.steps.length} label={t(doing.text)} />
+          </p>
+        </>
+      }
     >
       {doing.canFinish ? (
         <button type="button" className="button button--ghost" onClick={finishBathroom}>

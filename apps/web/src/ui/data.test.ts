@@ -1,20 +1,7 @@
-import {
-  AVATAR_OPTION_COUNTS,
-  CHARACTER_MODELS,
-  SUPPORTED_LOCALES,
-  translations,
-} from '@the-simsis/game-config';
+import { SUPPORTED_LOCALES, translations } from '@the-simsis/game-config';
 import type { MessageKey } from '@the-simsis/game-config';
 import { describe, expect, it } from 'vitest';
-import {
-  FRIEND_FIXTURES,
-  MISSION_BADGE_COUNT,
-  MISSIONS,
-  NOTIFICATION_COUNT,
-  SHOP_ITEMS,
-  UNLOCKED_STYLE_COUNT,
-  type FriendLocation,
-} from './data';
+import { FRIEND_FIXTURES, MISSIONS, SHOP_ITEMS, type FriendLocation } from './data';
 
 const FRIEND_LOCATION_KEYS: Record<FriendLocation, MessageKey> = {
   plaza: 'friends.location.plaza',
@@ -65,25 +52,5 @@ describe('HUD data', () => {
       Sofía: 'kate',
       Diego: 'remy',
     });
-    expect(MISSION_BADGE_COUNT).toBe(3);
-    expect(NOTIFICATION_COUNT).toBe(3);
-  });
-
-  it('counts the two presets, the hair and facial hair styles and the five color controls', () => {
-    const selectableColors =
-      AVATAR_OPTION_COUNTS.skinTone +
-      AVATAR_OPTION_COUNTS.hairColor +
-      AVATAR_OPTION_COUNTS.topColor +
-      AVATAR_OPTION_COUNTS.bottomColor +
-      AVATAR_OPTION_COUNTS.shoeColor +
-      AVATAR_OPTION_COUNTS.eyeColor;
-
-    expect(UNLOCKED_STYLE_COUNT).toBe(
-      CHARACTER_MODELS.length +
-        AVATAR_OPTION_COUNTS.hairStyle +
-        AVATAR_OPTION_COUNTS.facialHair +
-        selectableColors,
-    );
-    expect(UNLOCKED_STYLE_COUNT).toBe(63);
   });
 });
