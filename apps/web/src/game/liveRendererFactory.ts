@@ -1,7 +1,7 @@
 /**
  * The live canvas's `gl` prop (TASK-105, `docs/specs/webgpu-live-effects.md`).
  *
- * For who chose Automatic or WebGPU. The factory checks that WebGPU can work here, loads its
+ * For who chose Automatic or WebGPU. The factory chooses the graphics card, loads the WebGPU
  * renderer and starts it, and whatever fails still hands R3F a working WebGL renderer: R3F turns a rejected factory into a render
  * error, which would take down the game screen.
  *
@@ -20,7 +20,7 @@ import {
   type WebGPUFailureReason,
 } from './settings/rendererBackend';
 import { rendererHealth, type HealthSession } from './settings/rendererHealth';
-import { assertWebGPUSupport, type PowerPreference } from './settings/webgpuSupport';
+import { chooseWebGPUCard, type PowerPreference } from './settings/webgpuSupport';
 // Type-only: the WebGPU chunk still loads lazily.
 import type { createLiveRenderer } from './webgpu/createLiveRenderer';
 
@@ -36,7 +36,7 @@ export interface RendererDefaults {
 
 /** What the factory takes from the browser; replaced in tests. */
 export interface FactoryEnvironment {
-  readonly assertSupport: (powerPreference: PowerPreference) => Promise<void>;
+  readonly chooseCard: (wanted: PowerPreference) => Promise<PowerPreference>;
   /** The session in the memory of failures, or `null` when WebGL has to be used. */
   readonly begin: () => Promise<HealthSession | null>;
   /** Loads the WebGPU renderer chunk. */
@@ -48,7 +48,7 @@ export interface FactoryEnvironment {
 }
 
 const browserEnvironment: FactoryEnvironment = {
-  assertSupport: assertWebGPUSupport,
+  chooseCard: (wanted) => chooseWebGPUCard(wanted),
   begin: () => rendererHealth.begin(),
   load: () => import('./webgpu/createLiveRenderer'),
   webgl: (options) => new WebGLRenderer(options),
@@ -71,18 +71,23 @@ function within<T>(work: Promise<T>, ms: number): Promise<T> {
   });
 }
 
+interface Prepared {
+  readonly create: typeof createLiveRenderer;
+  readonly card: PowerPreference;
+  readonly session: HealthSession;
+  readonly timeLeft: number;
+}
+
 /** Everything that happens before the canvas is touched. */
-async function prepare(
-  env: FactoryEnvironment,
-  powerPreference: PowerPreference,
-): Promise<{ create: typeof createLiveRenderer; session: HealthSession; timeLeft: number }> {
-  const startedAt = performance.now();
-  await within(env.assertSupport(powerPreference), WEBGPU_START_LIMIT_MS);
-  const timeLeft = WEBGPU_START_LIMIT_MS - (performance.now() - startedAt);
+async function prepare(env: FactoryEnvironment, wanted: PowerPreference): Promise<Prepared> {
+  // First of all: choosing a card may already draw with it.
   const session = await env.begin();
   if (!session) throw new WebGPUFailure('remembered', 'WebGPU failed in the last sessions.');
   try {
-    return { create: (await env.load()).createLiveRenderer, session, timeLeft };
+    const startedAt = performance.now();
+    const card = await within(env.chooseCard(wanted), WEBGPU_START_LIMIT_MS);
+    const timeLeft = WEBGPU_START_LIMIT_MS - (performance.now() - startedAt);
+    return { create: (await env.load()).createLiveRenderer, card, session, timeLeft };
   } catch (error) {
     session.close();
     throw failureOf(error, 'download');
@@ -105,7 +110,7 @@ export function createWebGPUFactory(
       return renderer;
     }
 
-    const { create, session, timeLeft } = prepared;
+    const { create, card, session, timeLeft } = prepared;
     let hasFailed = false;
     const fail = (failure: WebGPUFailure): void => {
       if (hasFailed) return;
@@ -113,7 +118,7 @@ export function createWebGPUFactory(
       session.fail();
       recordWebGPUFallback(failure, { remount: true });
     };
-    const start = create(defaults.canvas, powerPreference, (message) =>
+    const start = create(defaults.canvas, card, (message) =>
       fail(new WebGPUFailure('lost', message)),
     );
     try {

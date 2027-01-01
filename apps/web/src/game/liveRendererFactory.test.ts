@@ -21,7 +21,7 @@ function setup(create: CreateLiveRenderer, changes: Partial<FactoryEnvironment> 
   const session = { fail: vi.fn(), close: vi.fn() };
   const load = vi.fn(() => Promise.resolve({ createLiveRenderer: create }));
   const env: FactoryEnvironment = {
-    assertSupport: () => Promise.resolve(),
+    chooseCard: (wanted) => Promise.resolve(wanted),
     begin: () => Promise.resolve(session),
     load,
     webgl: (options) => {
@@ -68,7 +68,7 @@ describe('live renderer factory', () => {
     'starts WebGL on the same canvas and downloads nothing: %s',
     async (reason) => {
       const { run, canvas, webglCalls, load } = setup(works, {
-        assertSupport: () => Promise.reject(new WebGPUFailure(reason, 'test')),
+        chooseCard: () => Promise.reject(new WebGPUFailure(reason, 'test')),
       });
       expect(await run()).toEqual({ isWebGLRenderer: true });
       expect(webglCalls).toEqual([
@@ -80,9 +80,18 @@ describe('live renderer factory', () => {
     },
   );
 
-  it('uses WebGL without a download when the last sessions failed', async () => {
-    const { run, load } = setup(works, { begin: () => Promise.resolve(null) });
+  it('starts with the card that was chosen, not with the one that was asked for', async () => {
+    const create = vi.fn(works);
+    const { run } = setup(create, { chooseCard: () => Promise.resolve('low-power') });
     await run();
+    expect(create).toHaveBeenCalledWith(expect.anything(), 'low-power', expect.any(Function));
+  });
+
+  it('tries no card and downloads nothing when the last sessions failed', async () => {
+    const chooseCard = vi.fn(() => Promise.resolve('low-power' as const));
+    const { run, load } = setup(works, { begin: () => Promise.resolve(null), chooseCard });
+    await run();
+    expect(chooseCard).not.toHaveBeenCalled();
     expect(load).not.toHaveBeenCalled();
     expect(getWebGPUFallback()).toEqual({ reason: 'remembered', remounts: 0 });
   });
@@ -112,7 +121,7 @@ describe('live renderer factory', () => {
 
   it('gives up on an adapter that never answers', async () => {
     vi.useFakeTimers();
-    const { run, canvas, webglCalls } = setup(works, { assertSupport: () => NEVER });
+    const { run, canvas, webglCalls } = setup(works, { chooseCard: () => NEVER });
     const started = run();
     await vi.advanceTimersByTimeAsync(WEBGPU_START_LIMIT_MS);
     await started;

@@ -23,13 +23,13 @@ describe('choice of the engine in Settings', () => {
     vi.unstubAllGlobals();
   });
 
-  it('starts with WebGL, because WebGPU did not pass its limits', () => {
-    expect(useGameStore.getInitialState().rendererPreference).toBe('webgl');
+  it('starts with Automatic', () => {
+    expect(useGameStore.getInitialState().rendererPreference).toBe('auto');
   });
 
   it('keeps the choice, replaces the canvas and forgets earlier failures', () => {
-    chooseRenderer('auto');
-    expect(useGameStore.getState().rendererPreference).toBe('auto');
+    chooseRenderer('webgl');
+    expect(useGameStore.getState().rendererPreference).toBe('webgl');
     expect(getWebGPUFallback()).toEqual({ reason: null, remounts: 1 });
     expect(forget).toHaveBeenCalledOnce();
   });
@@ -42,7 +42,7 @@ describe('choice of the engine in Settings', () => {
   });
 
   it('does nothing when the same engine is chosen', () => {
-    chooseRenderer('webgl');
+    chooseRenderer('auto');
     expect(forget).not.toHaveBeenCalled();
     expect(getWebGPUFallback().remounts).toBe(0);
   });

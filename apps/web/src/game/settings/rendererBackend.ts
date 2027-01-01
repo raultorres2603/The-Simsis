@@ -1,7 +1,7 @@
 /**
  * Renderer back-end helpers shared by both engines, and the choice between them (TASK-105).
  *
- * WebGL 2 is the default. Automatic asks for WebGPU first and has WebGL 2 as the
+ * Automatic is the default: it asks for WebGPU first and has WebGL 2 as the
  * way out. R3F types `state.gl` as `WebGLRenderer`; with WebGPU it is a `WebGPURenderer`, which has no
  * `getContext()`, `capabilities` or `webglcontextlost` events. The helpers here
  * keep those differences in one place; nothing in this module imports
