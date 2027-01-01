@@ -11,6 +11,7 @@ import { useWorldStore } from '../../state/useWorldStore';
 import { getActiveWorld } from '../world/activeWorld';
 import { editorView } from '../../home/editorView';
 import { localPlayerRuntime } from './localPlayer';
+import { attachPinchZoom } from './pinchZoom';
 
 const CAMERA_OFFSET = new THREE.Vector3(23, 27, 23);
 const LOGIN_TARGET = new THREE.Vector3(0, 1.2, 0);
@@ -55,7 +56,14 @@ export function CameraRig() {
     };
 
     canvas.addEventListener('wheel', onWheel, { passive: false });
-    return () => canvas.removeEventListener('wheel', onWheel);
+    const detachPinch = attachPinchZoom(canvas, (ratio) => {
+      const { zoomMultiplier: zoom, setZoomMultiplier } = useGameStore.getState();
+      setZoomMultiplier(zoom * ratio);
+    });
+    return () => {
+      canvas.removeEventListener('wheel', onWheel);
+      detachPinch();
+    };
   }, [gl]);
 
   useFrame((state, delta) => {

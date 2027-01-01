@@ -6,6 +6,7 @@ import { openBoxes, stepsOf, type Assembling } from '../../home/homeAssembly';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
 import { useWorldStore } from '../../state/useWorldStore';
 import { ProgressBar } from '../components/ProgressBar';
+import { Pill } from './Pill';
 
 const STEP_MS = PLAYER_STEP_SECONDS * 1000;
 
@@ -39,17 +40,19 @@ function Working({ work }: { work: Assembling }) {
   const name = t(piece.nameKey);
   const progress = t('assembly.progress', { step, steps });
   return (
-    <section className="home-status__pill" aria-label={t('assembly.working', { name })}>
-      <span className="home-status__icon">
-        <Package size={20} aria-hidden="true" />
-      </span>
-      <div className="home-status__text">
-        <p>{t('assembly.working', { name })}</p>
-        <p className="home-status__detail">
-          <ProgressBar value={step} max={steps} label={progress} />
-          <span aria-hidden="true">{progress}</span>
-        </p>
-      </div>
+    <Pill
+      label={t('assembly.working', { name })}
+      icon={<Package size={20} />}
+      text={
+        <>
+          <p>{t('assembly.working', { name })}</p>
+          <p className="home-status__detail">
+            <ProgressBar value={step} max={steps} label={progress} />
+            <span aria-hidden="true">{progress}</span>
+          </p>
+        </>
+      }
+    >
       {work.isMine ? (
         <button
           type="button"
@@ -60,7 +63,7 @@ function Working({ work }: { work: Assembling }) {
           {t('assembly.stop')}
         </button>
       ) : null}
-    </section>
+    </Pill>
   );
 }
 
@@ -76,17 +79,16 @@ export function AssemblyStatus() {
   if (work) return <Working key={`${work.itemId}${work.startedAt}`} work={work} />;
   const count = openBoxes(items, missing).length;
   if (count === 0) return null;
+  const text = count === 1 ? t('assembly.count.one') : t('assembly.count.many', { count });
   return (
-    <section className="home-status__pill" aria-label={t('assembly.title')}>
-      <span className="home-status__icon">
-        <Package size={20} aria-hidden="true" />
-      </span>
-      <p className="home-status__text" role="status">
-        {count === 1 ? t('assembly.count.one') : t('assembly.count.many', { count })}
-      </p>
+    <Pill
+      label={t('assembly.title')}
+      icon={<Package size={20} />}
+      text={<p role="status">{text}</p>}
+    >
       <button type="button" className="button button--primary" onClick={() => openPanel('boxes')}>
         {t('assembly.see')}
       </button>
-    </section>
+    </Pill>
   );
 }

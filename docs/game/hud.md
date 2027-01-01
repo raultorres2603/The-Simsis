@@ -2,122 +2,116 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-29
+> **Last reviewed:** 2027-01-01
 > **Source of truth:** `apps/web/src/ui/Hud.tsx`, `apps/web/src/ui/panels/AvatarPanel.tsx`, `apps/web/src/ui/panels/SettingsPanel.tsx`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-055-needs-system.md`
-> **Related code:** `apps/web/src/ui/data.ts`, `apps/web/src/ui/hud/ActionMenu.tsx`, `apps/web/src/ui/hud/ZoomControls.tsx`, `apps/web/src/ui/hud/useFullscreen.ts`, `apps/web/src/game/systems/sceneContextMenu.ts`, `apps/web/src/ui/panels/PanelHost.tsx`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`, `apps/web/src/ui/hud/NeedsHud.tsx`, `apps/web/src/ui/hud/CareButtons.tsx`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-003-visual-upgrade.md`, `docs/specs/TASK-003-character-selection.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-009-interaction-system.md`, `docs/specs/TASK-011-remote-emotes-and-action-motion.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-041-life-sim-realism.md`, `docs/specs/TASK-055-needs-system.md`, `docs/specs/TASK-106-minimal-hud.md`
+> **Related code:** `apps/web/src/ui/data.ts`, `apps/web/src/ui/hud/ActionMenu.tsx`, `apps/web/src/ui/panels/MenuPanel.tsx`, `apps/web/src/ui/hud/useFullscreen.ts`, `apps/web/src/game/systems/sceneContextMenu.ts`, `apps/web/src/ui/panels/PanelHost.tsx`, `apps/web/src/game/scene/SpeechBubbles.tsx`, `apps/web/src/game/settings/GraphicsConfig.ts`, `apps/web/src/ui/hud/NeedsRings.tsx`, `apps/web/src/ui/home/ongoingActivities.ts`, `apps/web/src/ui/hud/CareButtons.tsx`
 
 > **Player question:** What does every screen element mean, and when is it live?
 
-> **In this build:** The HUD is a Spanish-first shell over the 3D plaza: a profile and currency bar,
-> four navigation buttons, a chat dock, three dock cards, zoom controls, a toast, and eight modal
-> panels. The right stack also has a dedicated browser-fullscreen button. Right-clicking a bench adds a
-> radial action menu. Chat messages also appear as glass speech bubbles above the author in the 3D
-> scene. The Avatar panel is a split character creator with a 3D studio preview and five colour groups; the
-> Settings panel has the four graphics tiers. Several other elements are clearly labeled fixtures.
+> **In this build:** The player sees the world, not the interface (TASK-106). At rest there are five things on the
+> screen: the needs, the money, the chat, the gesture and the menu. At home there is a sixth, to edit the flat. Everything else
+> shows up when it matters or is in the menu, two presses away at most.
 
-## HUD regions
+## What is always there
 
-| Region          | Where it is                  | What it contains                                                                                     |
-| --------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Top bar         | Across the top               | Profile chip, XP, coins, gems, connection status, latency, notifications, messages, settings.        |
-| Left navigation | Under the profile, left edge | Missions, work, friends, shop, and map buttons with icons, labels, and badges.                       |
-| Chat dock       | Lower-left, above the dock   | Title, status, live or demo transcript, composer, send button, close button.                         |
-| Bottom dock     | Across the bottom            | Home, avatar, and neighborhood cards with illustrations and meta lines.                              |
-| Zoom stack      | Right edge above the dock    | Needs panel, Wake/Eat/Drink buttons, Wave, zoom in, zoom out, camera reset, fullscreen, key hint.    |
-| Action menu     | Screen position of the click | Radial glass menu with one button per advertised object action, a centre close button, and tooltips. |
-| Speech bubbles  | Above character heads        | Chat text for local and remote characters, up to two per player.                                     |
-| Toast           | Near the lower edge          | Short status messages such as a rate-limit warning or a saved style.                                 |
-| Panel host      | Top layer over the scene     | One native dialog at a time, rendered from the active panel ID.                                      |
+| Element | Where                                            | What it is                                                                            |
+| ------- | ------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| Needs   | Bottom left                                      | Five icons, each with a ring that empties. No numbers.                                |
+| Money   | Top left                                         | The balance in euros. Read-only.                                                      |
+| Chat    | Bottom, beside the needs                         | An icon with the number of unread messages.                                           |
+| Gesture | Bottom right                                     | Waves.                                                                                |
+| Menu    | Top right; on phones, bottom right for the thumb | One button. Its number counts real news: a delivery on its way, and not having a job. |
 
-The HUD layer is pointer-transparent by default and restores pointer events on its controls. The
-scene layer is presentational and hidden from assistive technology; the HUD is the control surface.
+## What shows up when it matters
 
-## Top bar details
+| When                                         | What                                                                            | Where                             |
+| -------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------- |
+| A need is Low, Critical or Empty             | Its icon grows and says its name and its state in words                         | Its own place                     |
+| Any need is pressed                          | A card with the five, their values and advice                                   | Over the needs                    |
+| Somebody writes                              | The message, for six seconds; the number stays until the chat is opened         | Over the chat icon                |
+| Something is going on                        | **One** capsule with its progress and its button, and `+N` for the rest         | Bottom centre                     |
+| The character can eat, drink, wake or get up | The button that does it                                                         | Beside the capsule                |
+| At home                                      | A button to edit the flat                                                       | Beside the gesture                |
+| The connection fails for over 1.5 seconds    | A notice, while it lasts. After an error it has **Reload**                      | Top                               |
+| The money changes                            | The amount won or spent, for a moment                                           | Beside the balance                |
+| The first three visits                       | How to walk and use things, until the character walks. It is always in Settings | Bottom centre                     |
+| A short notice (toast)                       | Its text, with a button to close it                                             | Top; in the editor, under its bar |
 
-| Element            | Meaning                                                                | State                                              |
-| ------------------ | ---------------------------------------------------------------------- | -------------------------------------------------- |
-| Profile chip       | Your name, prototype badge, level, and XP bar. Opens the avatar panel. | Live for the local profile; level/XP are fixtures. |
-| Money              | The signed-in account's balance in euros.                              | Live read-only.                                    |
-| Gems               | The signed-in account's formatted gem balance.                         | Live read-only.                                    |
-| Status chip        | Room connection state and player count.                                | Live.                                              |
-| Latency            | Round-trip time when online and available.                             | Live when the room reports it.                     |
-| Notifications bell | Opens the notifications panel; shows a static `3` badge.               | Fixture panel; badge is a constant.                |
-| Messages button    | Shows or hides the chat dock.                                          | Live.                                              |
-| Settings gear      | Opens the settings panel.                                              | Live.                                              |
+The chat and the card of the needs share one place, so opening one closes the other.
 
-The profile chip's level and XP come from shared constants in
-[`gameplay.ts`](../../packages/game-config/src/gameplay.ts); they remain fixtures. Coins and gems read
-the store, which is filled from the signed-in account's `wallets` row (2,000 € and 0 gems on a
-fresh account). The browser can read a balance but has no write path. The bell badge is still a static
-count, not unread state.
+### One capsule for what is going on
 
-### Status mapping
+[`ongoingActivities.ts`](../../apps/web/src/ui/home/ongoingActivities.ts) is the only place where an activity is registered: cooking,
+the bathroom, building a piece and the delivery. The one in front is, in this order, what the character is doing, what waits for
+the player, what others are doing, and chores. A new activity adds an entry there, and never a new bar on the screen.
 
-| Room state     | Top bar and chat label                            | Notes                                                              |
-| -------------- | ------------------------------------------------- | ------------------------------------------------------------------ |
-| `offline`      | `chat.connection.offline` (“Local demo”)          | Multiplayer is disabled or the client closed the socket.           |
-| `connecting`   | `chat.connection.connecting`                      | First connection attempt.                                          |
-| `online`       | `top.online` with the roster count                | The count includes you because the roster includes self.           |
-| `reconnecting` | `chat.connection.reconnecting`                    | An unexpected close triggered the backoff loop.                    |
-| `error`        | `chat.connection.full` or `chat.connection.error` | `full` when `lastError` is `room-full`; otherwise a generic error. |
+## Menu
 
-Latency is shown only when the room is online and a value is available. The same mapping is shared
-by the top bar, the chat header, and the settings panel through
-[`data.ts`](../../apps/web/src/ui/data.ts).
+It opens over the scene with an icon and a name for each place: Home, Character, Work, Shop, Friends, Map, Missions, Notices,
+Account and Settings. Below are the gems and, small, zoom in, zoom out, centre the camera and full screen.
 
-## Zoom stack and fullscreen
+- **Character** takes the character to the wardrobe, as [the Avatar panel](#avatar-panel) explains.
+- Only what is real has a number: Work while there is no job, and Notices while there is a delivery.
+- Closing the menu, or a panel opened from it, gives the focus back to its button.
+- **Full screen** follows the real state of the browser. Where it is not available, the button says so and changes nothing.
 
-The right action stack keeps five distinct actions: Wave, zoom in, zoom out, camera reset, and
-fullscreen. Camera reset uses the `Maximize` icon and only restores the default zoom and camera
-follow. Fullscreen uses `Maximize2` when windowed and `Minimize2` when fullscreen.
+### Where each thing went
 
-- The fullscreen button requests whole-document fullscreen on `document.documentElement`, so the HUD,
-  toast, and native panel dialogs remain visible and usable. The scene keeps the existing full-viewport
-  layout and React Three Fiber viewport handling; no second WebGL context is created.
-- State is derived only from `document.fullscreenElement` and the `fullscreenchange` event. An external
-  browser `Esc`, another tab action, or the button updates the icon and accessible name the same way;
-  no optimistic icon change or polling is used.
-- The accessible name is `hud.fullscreen` (`Pantalla completa`) when windowed and
-  `hud.exitFullscreen` (`Salir de pantalla completa`) when fullscreen. This is an action-label change,
-  not `aria-pressed`.
-- Unsupported contexts and rejected requests keep the button enabled, change no display state, and
-  show one `hud.fullscreenUnavailable` toast in the existing polite status region.
-- The button is a native 44 × 44 CSS-pixel control with the existing 3 px focus-visible ring. It is
-  keyboard operable with `Enter` and `Space`; the browser owns `Esc`.
+| Before TASK-106                                      | Now                                                     | Presses |
+| ---------------------------------------------------- | ------------------------------------------------------- | ------- |
+| Profile chip, avatar card                            | Menu → Character                                        | 2       |
+| Level, XP, prototype badge                           | Removed: they were not real. The version is in Settings | –       |
+| Coins                                                | Top left                                                | 0       |
+| Gems                                                 | Menu, Shop and Work                                     | 1       |
+| Connection state                                     | A notice when it fails; Menu → Settings                 | 0 / 2   |
+| Players online, latency                              | Menu → Settings                                         | 2       |
+| Notifications bell                                   | Menu → Notices                                          | 2       |
+| Messages button                                      | Chat icon, or `Enter`                                   | 1       |
+| Settings gear, account                               | Menu → Settings, Menu → Account                         | 2       |
+| Missions, work, friends, shop, map (left column)     | Menu                                                    | 2       |
+| Home card, neighborhood card                         | Menu → Home, Menu → Map                                 | 2       |
+| Needs panel, and its expanded view                   | The rings; press one                                    | 0 / 1   |
+| Eat, Drink, Wake up, Stay up                         | Beside the capsule, while they can be used              | 1       |
+| Get up from a seat (any click or key)                | The same, and a button                                  | 1       |
+| Wave                                                 | Bottom right                                            | 1       |
+| Zoom in, zoom out                                    | Wheel, two fingers, `+` and `-`; Menu                   | 0 / 2   |
+| Centre the camera, full screen                       | Menu                                                    | 2       |
+| Edit the flat                                        | Beside the gesture, at home; Menu → Home                | 1       |
+| Inner walls button                                   | Menu → Home, and the bar of the home editor             | 3, or 2 |
+| Bars of the kitchen, bathroom, delivery and assembly | The capsule, and `+N`                                   | 0 / 1   |
+| Key hint                                             | The first three visits; Menu → Settings                 | 0 / 2   |
 
-Right-clicking the scene uses what is there and never opens the browser menu; chat, panels, and HUD controls keep native copy
-and paste behavior. The scene guard lives in
-[`sceneContextMenu.ts`](../../apps/web/src/game/systems/sceneContextMenu.ts).
+Inner walls has three options on the Home panel: two presses get to them and the third chooses.
 
-## Needs panel (TASK-055)
+### Connection
 
-The top of the right stack shows the five needs of a signed-in player:
+| Room state     | Notice                                                                                   |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| `online`       | None.                                                                                    |
+| `connecting`   | `chat.connection.connecting`, if it takes over 1.5 seconds                               |
+| `offline`      | `connection.offline`                                                                     |
+| `reconnecting` | `connection.reconnecting`                                                                |
+| `error`        | `chat.notice.full` when the room is full; otherwise `connection.error`. Both with Reload |
 
-- Each row has an icon (fork and knife, droplet, lightning bolt, toilet, shower head), the name (read to screen readers
-  only while compact), a bar and the number.
-  Colours follow the need (sage, water blue, violet, mustard, teal) and turn gold when Low and coral when Critical
-  or Empty. The status word (Low, Critical, Empty) is always printed when the bar is not Normal, so
-  status never depends on colour alone.
-- Bands: Normal above 50, Low 25–50, Critical below 25, Empty at 0.
-- The panel is compact by default. The toggle expands it to show every status and short hints (buy
-  food or a drink at a café, find a bed in the furniture store, use the bathroom at home). The toggle reports `aria-expanded`.
-- Each bar is a `role="meter"` with a spoken value. A polite live region announces a need that
-  becomes Critical or Empty.
-- Between server updates the bars are smoothed locally and repainted every two seconds, never per
-  frame. Offline they freeze. If the server cannot provide needs, the panel says they are
-  unavailable.
-- Below the panel, **Wake up** appears while you are asleep and **Stay up** while you are still going to bed, and **Eat** or **Drink** appears while
-  you hold café food or a drink. Eat/Drink is disabled (with a reason toast) offline, asleep or
-  while a previous eat or drink is still waiting for the server or being finished.
+Settings always shows the state, the players and the latency.
+
+## Needs (TASK-055)
+
+- Bands: Normal above 50, Low 25–50, Critical below 25, Empty at 0. The state is always written when it is not Normal, never only a colour.
+- Each icon is a button whose name has the value and the state ("Hunger: 38 of 100, Low"). In the card each bar is a `role="meter"`.
+- A polite live region announces a need that becomes Critical or Empty.
+- Between server updates the values are smoothed locally and repainted every two seconds, never per frame. Offline they freeze. If
+  the server cannot provide them, the HUD says so.
+- **Eat** and **Drink** are not shown offline, in bed, while a dish is served or while the last bite waits for the server.
 
 ## Action menu
 
 Right-clicking a seat, a bed, a cooked dish, a dirty plate, a toilet, a shower or a bathtub opens a radial popover at the click position. `menuOptions.ts` says what
 is in it:
 
-- The overlay is full-screen so a backdrop click closes it; the radial cluster is clamped at least
-  112 px from the viewport edges so it stays visible on small screens.
+- The overlay is full-screen so a backdrop click closes it; the radial cluster is clamped 112 px from
+  the sides and 200 px from the top and the bottom, so it is never over the icons of the HUD; a name near a side moves inwards.
 - Actions are laid out on a 78 px radius starting at the top. Each button is a 56 px glass circle
   with a lucide icon. The centre is a 44 px close button.
 - Hovering or focusing a button shows its localized tooltip (`actions.sit`, `actions.stand`, and so
@@ -177,7 +171,7 @@ label and shows a toast; it sends nothing over the network and stores nothing.
 
 ## Work panel and payslip (TASK-071)
 
-The briefcase button in the left navigation opens the Work panel. Its badge shows `1` while the character has no job.
+**Work** in the menu opens the panel. It has a badge while the character has no job. The gems are at the top.
 
 - With a job, the first card shows the position, the net salary and the hours towards the next payslip (of 72). The
   hours refresh when the panel opens and can lag up to five minutes.
@@ -191,22 +185,22 @@ The briefcase button in the left navigation opens the Work panel. Its badge show
 
 ## Home panel (TASK-073)
 
-The **Your home** card of the bottom dock opens it.
+**Home** in the menu opens it.
 
 - The first card shows the address, the size and the rent. **Go inside** takes you to your flat from anywhere and
   **Go to my street** to your building's door; the one for the place you are in is disabled.
 - The list shows the five flats of each building on your street with the name of who lives there, or **Vacant**.
-- **Inner walls** (TASK-074) has three options: **Skirting only**, **Half walls** (the first one) and **Full**. Inside the
-  flat, a button with a brick wall beside **Wave** goes to the next one, and a notice says which. The choice is saved in
+- **Inner walls** (TASK-074) has three options: **Skirting only**, **Half walls** (the first one) and **Full**. In the
+  home editor, a button with a brick wall goes to the next one, and a notice says which. The choice is saved in
   the account.
-- **Edit the flat** (TASK-076) opens the home editor. It only works inside the flat, where a button with a sofa beside the
-  brick wall does the same.
+- **Edit the flat** (TASK-076) opens the home editor. It only works inside the flat, where a button with a sofa beside
+  the gesture does the same.
 
 ## Home editor (TASK-076)
 
 It takes the place of the usual HUD while it is open. See [the rules](systems.md#the-home-editor-task-076).
 
-- **Top bar:** balance, undo, redo, **Discard** (it asks first), **Save changes** and what the changes cost.
+- **Top bar:** balance, inner walls, undo, redo, **Discard** (it asks first), **Save changes** and what the changes cost.
 - **Catalog:** a tab per room, with a picture, name and price of each piece; **Storage**; and **At home**, a list of what is
   in the flat, to choose a piece without pointing at it.
 - **Chosen piece:** turn, store, sell for the price shown, or put down. It says why a piece does not fit.
@@ -225,7 +219,7 @@ While it is open the characters are hidden and full inner walls are shown as hal
 
 ## Home delivery (TASK-082)
 
-While something is on order, a bar over the bottom dock at home says where the workers are: on their way, at the door, or
+While something is on order, the capsule at home says where the workers are: on their way, at the door, or
 how many pieces are ready. At the door it has a button, **Open the door**, that does the same as the sign over the front
 door in the scene; the sign cannot be reached with the keyboard, the button can. A notice says when they arrive and when everything
 is ready, wherever you are, and **Notifications** has a line about them. In the editor, **At home** marks what is still to be delivered.
@@ -234,9 +228,9 @@ is ready, wherever you are, and **Notifications** has a line about them. In the 
 
 - **On the ticket** of the editor, **Assembly service** has a checkbox with its price for each piece that comes in parts. Pieces that
   repeat are numbered. The total changes as you tick.
-- **At home** a second bar says how many boxes there are, with **See boxes**. The list says the steps and the time left of each one, with
+- **At home** the capsule says how many boxes there are, with **See boxes**. The list says the steps and the time left of each one, with
   **Assemble** or **Keep assembling**, and **Send for a worker** with its price. A right click on a box in the scene opens the same list.
-- **While you build** the bar has the name of the piece, the step and **Stop**. A notice says when the piece can be used.
+- **While you build** the capsule has the name of the piece, the step and **Stop**. A notice says when the piece can be used.
 - In the editor, **At home** marks the boxes with **To be assembled**.
 
 ## Kitchen panel (TASK-087)
@@ -250,13 +244,13 @@ It opens when the character is asked to use the fridge, or with **Open the fridg
 - With a dish half done, a notice over the recipes offers to go on or to throw it away, and no other can be paid until then.
 - Until the room has sent the kitchen, both tabs say that there is no connection with the home. They do not say that the fridge is empty.
 - Whatever is asked for, the character only sets off when the home has every piece the work goes through. Otherwise a notice names what is missing.
-- **While cooking,** a bar over the scene has the dish, the step and **Stop**. The same bar offers to go on with a dish left half
+- **While cooking,** the capsule has the dish, the step and **Stop**. It also offers to go on with a dish left half
   done, to serve or store the one on the worktop, and to wash the dirty plates, one thing at a time.
 - **Use the furniture** in the Home panel has the wardrobe, the fridge, the nearest toilet and the nearest shower or bathtub. Seats and the bed are only used from the scene.
 
-## Bathroom bar (TASK-091)
+## Bathroom (TASK-091)
 
-At home, over the bottom dock:
+At home, in the capsule:
 
 - **While you use it:** what the character does (peeing, pooping, undressing, washing, dressing). **Finish** appears only during the main part.
 - **While others are leaving:** that you are waiting for them, with **Cancel**.
@@ -277,7 +271,7 @@ the order buttons are disabled and the dialog says what you are holding.
 
 ## Avatar panel
 
-It opens only at a [wardrobe](systems.md#the-wardrobe-task-087). The avatar card and the profile chip take the character to it.
+It opens only at a [wardrobe](systems.md#the-wardrobe-task-087). **Character** in the menu takes the character to it.
 
 The Avatar panel is a native dialog with a studio preview on the left and a single scrollable column
 of appearance and owned-item controls on the right.
@@ -356,9 +350,9 @@ The Settings panel contains:
 - a **Graphics adapter** block with Auto, Dedicated GPU, and Integrated GPU buttons in a labeled
   group, each using `aria-pressed`. Auto takes the dedicated card when it can draw the game and the integrated one otherwise; a note that the browser or OS may ignore the request; and a note that
   changing the adapter restarts the 3D view but not the room or chat;
-- a read-only controls list for movement, zoom, and chat;
+- a controls list for movement, zoom, and chat;
 - a camera reset button;
-- a read-only connection block with status and latency;
+- a read-only connection block with the status, the players online and the latency;
 - an about block with the prototype version and the independence notice.
 
 Changing the graphics tier takes effect without a page reload or a room disconnect. Changing the
@@ -376,25 +370,27 @@ HDRI.
 
 ## Responsive behavior
 
-| Width            | What changes                                                                                                                        |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| 1440 × 900       | Full top bar, vertical left navigation, chat above the dock, three dock cards, zoom on the right.                                   |
-| 1280 px          | Same hierarchy; visible HUD text remains at least 12 px.                                                                            |
-| 1024 px          | Fixed widths shrink; chat narrows; dock stays three across.                                                                         |
-| 960 px           | Top bar compresses into two columns; the status chip moves to its own row, latency hides, and navigation becomes a horizontal rail. |
-| 820 px           | Top bar and chat tighten; panels become bottom sheets; dock cards shrink.                                                           |
-| 600 px and below | Profile compresses, currency labels hide but values remain, utilities become icons, dock meta hides, the hint hides.                |
+| Size                             | What changes                                                                                                    |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Over 1180 px wide                | Needs and chat, capsule, and gesture share one row at the bottom.                                               |
+| 1180 px and below                | The capsule goes to a row of its own, over the needs.                                                           |
+| 820 px and below, or 500 px high | The menu comes down to the bottom right, under the gesture. Panels, and the menu on narrow screens, are sheets. |
+| 500 px high and below            | Notices go to the right of the money. With the keyboard open, only the chat stays.                              |
+| Under 360 px                     | The chat icon joins the needs, so that low ones fit two in a row.                                               |
 
-The stylesheet has breakpoints at 1024, 960, 820, and 600 px. The build targets no horizontal
-overflow at 390 × 844 and respects safe-area insets. It is a responsive desktop HUD, not a mobile
-control scheme; see [05 — Controls](controls.md).
+What is at the bottom is one grid, so nothing there can be over anything else; a card that does not fit gets shorter and scrolls.
+The chat stays over the keyboard of the phone, and opening it with a finger does not bring the keyboard up until the field is
+touched. It respects the safe areas. At rest the HUD takes 1.6 % of the screen at 1440 × 900 and 6.2 % at 390 × 844; the
+[interaction check](../../scripts/browser-interaction-check.mjs) fails over 4 % and 10 %.
 
 ## Accessibility
 
 - Native modal dialogs with `aria-labelledby` and `aria-describedby`; focus containment and
   restoration come from the browser.
 - The chat log is a polite live region; the toast is a polite status region.
-- Icon-only controls have i18n-backed accessible names. The fullscreen control switches between
+- Icon-only controls have i18n-backed accessible names, and a label on hover and focus. In the menu the name is always written.
+- Shortcuts do nothing while the player types or a panel is open.
+  The fullscreen control switches between
   `hud.fullscreen` and `hud.exitFullscreen` as an action label (no `aria-pressed`) and reports failure
   through the existing polite toast.
 - The fullscreen control and every icon button keep a 44 × 44 CSS-pixel target and the 3 px
@@ -403,7 +399,7 @@ control scheme; see [05 — Controls](controls.md).
   button, and dismisses with Escape or the centre close button. Its tooltips also appear on focus.
 - Action and bubble animations respect `prefers-reduced-motion`; bubbles are hidden from assistive
   technology because the chat log announces the same text.
-- Panel and dock toggles use `aria-pressed`; the character selector, color swatches, and graphics
+- The chat and the needs use `aria-expanded`; the character selector, color swatches, and graphics
   tiers are native buttons with visible selected state, not color-only state.
 - Online/away status is textual; color is supplementary.
 - Progress bars expose `role="progressbar"` with min/max/now and a label.
@@ -426,14 +422,12 @@ control scheme; see [05 — Controls](controls.md).
 - [`SettingsPanel.tsx`](../../apps/web/src/ui/panels/SettingsPanel.tsx) and
   [`GraphicsConfig.ts`](../../apps/web/src/game/settings/GraphicsConfig.ts) — graphics block and tier
   values.
-- [`data.ts`](../../apps/web/src/ui/data.ts) — status mapping, missions, shop items, friends, and
-  fixture counts.
-- [`TopBar.tsx`](../../apps/web/src/ui/hud/TopBar.tsx) — profile, currency, status, latency, and
-  utility controls.
+- [`data.ts`](../../apps/web/src/ui/data.ts) — status mapping, missions, shop items and friends.
+- [`MenuPanel.tsx`](../../apps/web/src/ui/panels/MenuPanel.tsx) and
+  [`ongoingActivities.ts`](../../apps/web/src/ui/home/ongoingActivities.ts) — the menu, and what is going on.
 - [`ActionMenu.tsx`](../../apps/web/src/ui/hud/ActionMenu.tsx) — radial menu, icons, tooltips, focus,
   and dismissal.
-- [`ZoomControls.tsx`](../../apps/web/src/ui/hud/ZoomControls.tsx) — Wave, zoom, camera reset, and the
-  fullscreen action stack.
+- [`CameraTools.tsx`](../../apps/web/src/ui/hud/CameraTools.tsx) — zoom, camera reset and fullscreen in the menu.
 - [`useFullscreen.ts`](../../apps/web/src/ui/hud/useFullscreen.ts) — standard Fullscreen API adapter,
   `fullscreenchange` external store, and typed result.
 - [`sceneContextMenu.ts`](../../apps/web/src/game/systems/sceneContextMenu.ts) — scene-only
@@ -446,7 +440,8 @@ control scheme; see [05 — Controls](controls.md).
   — layout, breakpoints, touch targets, contrast tokens, action-menu/bubble styling, and reduced
   motion.
 - [`i18n.ts`](../../packages/game-config/src/i18n.ts) — every HUD label and fixture string.
-- [TASK-001 completion spec](../specs/TASK-001-completion.md) — approved HUD anatomy and accessibility.
+- [TASK-106 minimal HUD spec](../specs/TASK-106-minimal-hud.md) — the current HUD.
+- [TASK-001 completion spec](../specs/TASK-001-completion.md) — the first HUD anatomy and accessibility.
 - [TASK-003 visual upgrade spec](../specs/TASK-003-visual-upgrade.md) — graphics settings scope.
 - [TASK-003 character-selection spec](../specs/TASK-003-character-selection.md) — Avatar panel and
   hairstyle-note requirements (the note now accompanies the TASK-059 hairstyle picker).

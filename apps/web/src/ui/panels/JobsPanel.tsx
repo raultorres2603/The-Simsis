@@ -22,6 +22,7 @@ import {
   type PayslipRow,
 } from '../../jobs/jobsApi';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
+import { GemBalance } from '../components/GemBalance';
 import { ProgressBar } from '../components/ProgressBar';
 
 const HOUR = 3600;
@@ -291,6 +292,7 @@ export function JobsPanel() {
 
   return (
     <div className="job-panel">
+      <GemBalance />
       {job ? <CurrentJob job={job} /> : <p className="job-panel__none">{t('job.none')}</p>}
 
       <p className="panel-notice" role="note">

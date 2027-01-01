@@ -2,10 +2,10 @@
 
 > **Status:** living
 > **Owner:** game-design
-> **Last reviewed:** 2026-12-07
+> **Last reviewed:** 2027-01-01
 > **Source of truth:** `packages/game-config/src/i18n.ts`
-> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`
-> **Related code:** `apps/web/src/state/useGameStore.ts`, `apps/web/src/App.tsx`, `apps/web/src/ui/hud/ZoomControls.tsx`
+> **Related spec:** `docs/specs/TASK-001-completion.md`, `docs/specs/TASK-004-documentation-system.md`, `docs/specs/TASK-015-fullscreen-and-contextmenu.md`, `docs/specs/TASK-106-minimal-hud.md`
+> **Related code:** `apps/web/src/state/useGameStore.ts`, `apps/web/src/App.tsx`, `apps/web/src/ui/hud/CameraTools.tsx`
 
 > **Player question:** How do we write player-facing copy in Spanish and English?
 
@@ -32,6 +32,15 @@
 Player-facing route:  i18n.ts key -> useTranslation()/translate() -> rendered string
 Artifact route:       English source, comments, tests, specs, docs, reports
 ```
+
+## Words on the play screen
+
+At rest the HUD has icons and one figure, no words (TASK-106). Words come with a reason:
+
+- **The name of each icon** is for screen readers, hover and focus: one or two words. In the menu it is always written.
+- **A state is a word, not only a colour:** “Sed · Crítico” / “Thirst · Critical”.
+- **A notice says what happens and what to do:** “Se ha perdido la conexión. Reconectando…”. When all is well it says nothing.
+- **A number is always real.** What is an example says so inside its panel, with the badge and one sentence on what it does not do.
 
 ## Tone
 
@@ -73,18 +82,20 @@ Fullscreen copy names the action, not a toggle state: `hud.fullscreen` is the wi
 plain and non-blaming; it explains the context, not the user’s device or permissions. Camera reset
 keeps its own `hud.resetView` label and is never described as fullscreen.
 
-| Key                         | Spanish                                                                | English                                                                 |
-| --------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `brand.demo`                | `Prototipo`                                                            | `Prototype`                                                             |
-| `chat.placeholder`          | `Escribe un mensaje…`                                                  | `Write a message…`                                                      |
-| `hud.hint`                  | `WASD o flechas para moverte · Rueda para zoom`                        | `WASD or arrows to move · Scroll to zoom`                               |
-| `hud.fullscreen`            | `Pantalla completa`                                                    | `Enter fullscreen`                                                      |
-| `hud.exitFullscreen`        | `Salir de pantalla completa`                                           | `Exit fullscreen`                                                       |
-| `hud.fullscreenUnavailable` | `La pantalla completa no está disponible en este contexto.`            | `Fullscreen is not available in this context.`                          |
-| `avatar.subtitle`           | `Tu estilo, tus reglas.`                                               | `Your style, your rules.`                                               |
-| `chat.empty`                | `Todavía no hay mensajes. Rompe el hielo con un saludo.`               | `No messages yet. Break the ice with a hello.`                          |
-| `toast.invite`              | `Invitación enviada a {name}`                                          | `Invite sent to {name}`                                                 |
-| `settings.legal`            | `Proyecto independiente. No afiliado a Electronic Arts ni a The Sims.` | `Independent project. Not affiliated with Electronic Arts or The Sims.` |
+| Key                         | Spanish                                                                    | English                                                                 |
+| --------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `brand.demo`                | `Prototipo`                                                                | `Prototype`                                                             |
+| `chat.placeholder`          | `Escribe un mensaje…`                                                      | `Write a message…`                                                      |
+| `hud.hint`                  | `WASD o flechas para caminar · Mayús para trotar · Clic derecho para usar` | `WASD or arrows to walk · Shift to jog · Right-click to use`            |
+| `connection.reconnecting`   | `Se ha perdido la conexión. Reconectando…`                                 | `The connection was lost. Reconnecting…`                                |
+| `missions.demo`             | `Estas misiones son un ejemplo: todavía no dan nada.`                      | `These missions are an example: they give nothing yet.`                 |
+| `hud.fullscreen`            | `Pantalla completa`                                                        | `Enter fullscreen`                                                      |
+| `hud.exitFullscreen`        | `Salir de pantalla completa`                                               | `Exit fullscreen`                                                       |
+| `hud.fullscreenUnavailable` | `La pantalla completa no está disponible en este contexto.`                | `Fullscreen is not available in this context.`                          |
+| `avatar.subtitle`           | `Tu estilo, tus reglas.`                                                   | `Your style, your rules.`                                               |
+| `chat.empty`                | `Todavía no hay mensajes. Rompe el hielo con un saludo.`                   | `No messages yet. Break the ice with a hello.`                          |
+| `toast.invite`              | `Invitación enviada a {name}`                                              | `Invite sent to {name}`                                                 |
+| `settings.legal`            | `Proyecto independiente. No afiliado a Electronic Arts ni a The Sims.`     | `Independent project. Not affiliated with Electronic Arts or The Sims.` |
 
 ## Do and don't
 
@@ -130,7 +141,7 @@ The shared dictionary is the source of truth. A docs quote that disagrees with i
 - [`App.tsx`](../../apps/web/src/App.tsx) — document language and title synchronization.
 - [`ChatDock.tsx`](../../apps/web/src/ui/hud/ChatDock.tsx) and
   [`SettingsPanel.tsx`](../../apps/web/src/ui/panels/SettingsPanel.tsx) — copy use in the HUD.
-- [`ZoomControls.tsx`](../../apps/web/src/ui/hud/ZoomControls.tsx) — dynamic fullscreen/exit labels and
+- [`CameraTools.tsx`](../../apps/web/src/ui/hud/CameraTools.tsx) — dynamic fullscreen/exit labels and
   the localized unavailable toast.
 - [`data.test.ts`](../../apps/web/src/ui/data.test.ts) — locale parity checks for HUD data keys.
 - [TASK-001 completion spec](../specs/TASK-001-completion.md) — approved i18n policy and key map.

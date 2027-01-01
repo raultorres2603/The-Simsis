@@ -682,7 +682,7 @@ async function main() {
       return {
         characters: entries.some((name) => name.includes('/rest/v1/characters')),
         wallets: entries.some((name) => name.includes('/rest/v1/wallets')),
-        coins: document.querySelector('.currency-chip--coins .currency-chip__value')?.textContent ?? null,
+        coins: document.querySelector('.hud-money__value')?.textContent ?? null,
         hudPresent: Boolean(document.querySelector('.hud-layer')),
         authStored: Boolean(localStorage.getItem('the-simsis-auth')),
       };

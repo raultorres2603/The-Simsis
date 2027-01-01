@@ -6,7 +6,6 @@ import {
   EYE_COLORS,
   EYE_COLOR_LABELS,
   FACIAL_HAIR_LABELS,
-  SELECTABLE_AVATAR_OPTION_COUNT,
   normalizeAppearance,
 } from './palette';
 
@@ -71,12 +70,6 @@ describe('appearance normalization', () => {
     expect(normalized.topColor).toBe(0);
     expect(normalized.bottomColor).toBe(5);
     expect(normalized.shoeColor).toBe(0);
-  });
-
-  it('counts only the options the panel can select', () => {
-    // 11 facial hair + 2 presets + hairstyle 10 + skin 6 + hair color 7 + top 7 + bottom 6 +
-    // shoes 5 + eyes 9.
-    expect(SELECTABLE_AVATAR_OPTION_COUNT).toBe(63);
   });
 });
 

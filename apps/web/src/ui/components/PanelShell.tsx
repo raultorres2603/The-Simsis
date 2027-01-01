@@ -26,7 +26,7 @@ export function usePanelClose(): () => void {
 export interface PanelShellProps {
   title: string;
   subtitle?: string;
-  size?: 'default' | 'wide' | 'creator';
+  size?: 'default' | 'wide' | 'creator' | 'menu';
   children: ReactNode;
   footer?: ReactNode;
 }
@@ -63,12 +63,19 @@ export function PanelShell({
     };
   }, [closePanel]);
 
+  // From the menu to one of its panels the dialog is the same one, so closing it gives the focus
+  // back to the menu button. What had the focus is gone with the menu, though, and the keyboard
+  // needs somewhere to go on.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog?.open || dialog.contains(document.activeElement)) return;
+    dialog.querySelector<HTMLElement>('.panel-close')?.focus();
+  }, [title]);
+
   return (
     <dialog
       ref={dialogRef}
-      className={`panel-dialog${
-        size === 'wide' ? ' panel-dialog--wide' : size === 'creator' ? ' panel-dialog--creator' : ''
-      }`}
+      className={size === 'default' ? 'panel-dialog' : `panel-dialog panel-dialog--${size}`}
       aria-labelledby={titleId}
       aria-describedby={subtitle ? subtitleId : undefined}
       onClick={(event) => {

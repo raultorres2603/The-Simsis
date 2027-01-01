@@ -69,14 +69,14 @@ and the [zero-cost ADR](../adr/ADR-0001-zero-cost-stack.md).
 | Neighborhood | Walk a bounded plaza with a PBR-dressed fountain, café, residence, house, playground, vegetation, paths, benches, and a distant skyline.                                                                                                                                     |
 | Avatar       | Choose a man or a woman, a hairstyle, facial hair, eye color, and five color groups (63 selectable options), change your display name, and see the rigged 3D character dressed in MakeHuman clothes.                                                                         |
 | Neighbors    | Meet five standing NPCs; three have emoji bubbles. Laura, Marta, and Sofía are women; Carlos and Diego are men. See other players in the same room.                                                                                                                          |
-| Movement     | Click to walk (double-click to run), or switch to WASD/arrows in Settings; the camera follows and zooms with the wheel or the on-screen controls.                                                                                                                            |
+| Movement     | Click to walk (double-click to run), or switch to WASD/arrows in Settings; the camera follows and zooms with the wheel, two fingers, `+` and `-`, or the menu.                                                                                                               |
 | Rooms        | Join the shared WebSocket room `plaza:001` after sign-in; up to ten players can share it; chat broadcasts to the room.                                                                                                                                                       |
-| Chat         | Send up to 200 characters with a 750 ms cooldown; a local demo transcript appears when the room is offline.                                                                                                                                                                  |
+| Chat         | Send up to 200 characters with a 750 ms cooldown; offline, a notice says so and the message stays written.                                                                                                                                                                   |
 | Interactions | Right-click a bench, or hold a finger on it, to open the radial action menu; hover or focus for tooltips, choose Sit, and walk to the seat approach. Stand with any click or movement key. Up to three players can share one bench on different seats.                       |
 | Sit and talk | SitDown, Sitting, StandUp, Talking, and SittingTalking are live; a chat message plays a three-second talk overlay and a seated author uses the seated talk clip.                                                                                                             |
 | Collision    | Benches, lamps, flower beds, café tables and chairs, the menu board, and bushes block movement; seated players block other walkers server-authoritatively.                                                                                                                   |
 | Speech       | Chat messages appear as glass speech bubbles above the author for five seconds, up to two per player, with a 200 ms fade. The chat log remains the accessible transcript.                                                                                                    |
-| HUD          | Use the top bar, left navigation, chat dock, three-card bottom dock, zoom stack with Wave button, toast, action menu, and eight panels.                                                                                                                                      |
+| HUD          | Five things at rest: needs, money, chat, gesture and menu. The rest shows up when it matters or is in the menu.                                                                                                                                                              |
 | Graphics     | Choose Low, Medium, High, or Ultra in Settings; the tier changes DPR, shadows, fog, effects, and character detail, and persists on the device. Choose an adapter preference (Auto, Dedicated GPU, Integrated GPU); the 3D view restarts with the new `powerPreference` hint. |
 | Visuals      | The plaza is a hybrid of PBR materials, a 1K HDRI, procedural geometry, and authored GLB characters and benches. TASK-003 Phases 3.2–3.5 and TASK-005 performance optimization are approved by independent review.                                                           |
 
@@ -100,22 +100,22 @@ more emotes, and deployment. None of it is promised on a date. See [09 — Roadm
 
 ## Glossary
 
-| Term              | Meaning in this codex                                                                                                   |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Avatar            | The player-controlled character: a man or woman body, eight appearance indexes, and a display name.                     |
-| Character preset  | The closed `remy` (man) / `kate` (woman) appearance choice that selects a fixed body.                                   |
-| Codex             | This game-facing explanation. It defers to code for exact values and to specs for scope.                                |
-| Fixture           | Static demo data in the HUD. It looks like a real feature but does not mutate state or call the backend.                |
-| Graphics tier     | The Low/Medium/High/Ultra local quality setting that drives DPR, shadows, fog, effects, and character detail.           |
-| HUD               | The 2D interface layer over the 3D scene: top bar, navigation, chat, dock, zoom, toasts, and panels.                    |
-| Instance / room   | One Durable Object room with a logical ID such as `plaza:001`. Each room has its own player roster and chat.            |
-| Local / demo mode | The client state when the room is offline, connecting, or reconnecting. A sample chat transcript is shown.              |
-| Neighborhood      | The social setting: the plaza and its surrounding landmarks, plus the decorative distant houses.                        |
-| Panel             | A modal native dialog opened from the HUD; only one panel is open at a time.                                            |
-| Plaza             | The walkable outdoor space at the center of the build, bounded by `WORLD_BOUNDS`.                                       |
-| Prototype         | A working local foundation, not a production service. Features can be incomplete, fixture-only, or absent.              |
-| Season            | A planning label for a group of work. It is not a scheduled live-service season and carries no date promise.            |
-| Server authority  | The rule that the room server validates positions, names, appearances, chat, and admission; the browser is not trusted. |
+| Term              | Meaning in this codex                                                                                                         |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Avatar            | The player-controlled character: a man or woman body, eight appearance indexes, and a display name.                           |
+| Character preset  | The closed `remy` (man) / `kate` (woman) appearance choice that selects a fixed body.                                         |
+| Codex             | This game-facing explanation. It defers to code for exact values and to specs for scope.                                      |
+| Fixture           | Static demo data in the HUD. It looks like a real feature but does not mutate state or call the backend.                      |
+| Graphics tier     | The Low/Medium/High/Ultra local quality setting that drives DPR, shadows, fog, effects, and character detail.                 |
+| HUD               | The 2D interface layer over the 3D scene: five icons at rest, the menu, one capsule for what is going on, notices and panels. |
+| Instance / room   | One Durable Object room with a logical ID such as `plaza:001`. Each room has its own player roster and chat.                  |
+| Local / demo mode | The client state when the room is offline, connecting, or reconnecting. A notice says so.                                     |
+| Neighborhood      | The social setting: the plaza and its surrounding landmarks, plus the decorative distant houses.                              |
+| Panel             | A modal native dialog opened from the HUD; only one panel is open at a time.                                                  |
+| Plaza             | The walkable outdoor space at the center of the build, bounded by `WORLD_BOUNDS`.                                             |
+| Prototype         | A working local foundation, not a production service. Features can be incomplete, fixture-only, or absent.                    |
+| Season            | A planning label for a group of work. It is not a scheduled live-service season and carries no date promise.                  |
+| Server authority  | The rule that the room server validates positions, names, appearances, chat, and admission; the browser is not trusted.       |
 
 ## Related sources
 

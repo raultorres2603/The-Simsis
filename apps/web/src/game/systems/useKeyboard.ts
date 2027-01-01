@@ -29,7 +29,8 @@ const MOVEMENT_KEYS = new Set([
   'ArrowRight',
 ]);
 
-function isTypingTarget(target: EventTarget | null): boolean {
+/** Whether what is typed goes into a field, so that no shortcut may take it. */
+export function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return (
     target.tagName === 'INPUT' ||
