@@ -1,8 +1,8 @@
 /**
  * The live canvas's `gl` prop (TASK-105, `docs/specs/webgpu-live-effects.md`).
  *
- * WebGPU goes first. The factory checks that it can work here, loads its renderer and starts it, and
- * whatever fails still hands R3F a working WebGL renderer: R3F turns a rejected factory into a render
+ * For who chose Automatic or WebGPU. The factory checks that WebGPU can work here, loads its
+ * renderer and starts it, and whatever fails still hands R3F a working WebGL renderer: R3F turns a rejected factory into a render
  * error, which would take down the game screen.
  *
  * - WebGPU cannot be used, or its code does not load: WebGL starts on the same canvas.

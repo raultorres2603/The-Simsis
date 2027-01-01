@@ -74,8 +74,8 @@ import { GraphicsEffects } from '../settings/GraphicsEffects';
  * and not from where they look, so that a turn is seen (TASK-095). `visit=` has the character use the bathroom (TASK-091): `pee-standing`,
  * `pee-seated`, `poo`, `shower` or `bath`, `who=remy` for the man; `without=shower,washbasin`
  * leaves those pieces out, to make room for `add=bathtub@0,0,0`. `bed=<seat>` has them go to bed (TASK-098), at home
- * or with `map=mall1` in the bed of the shop that `piece=` names, and `up=` that many seconds later get up. `renderer=webgpu` draws the page
- * with the other renderer. `wear=item,item` dresses the character with things of the shop, `skin=`
+ * or with `map=mall1` in the bed of the shop that `piece=` names, and `up=` that many seconds later
+ * get up. `renderer=webgpu` draws the page with the other renderer. `wear=item,item` dresses the character with things of the shop, `skin=`
  * is the tone and `lod=low` shows the simple figure.
  */
 export default function MallProbe() {

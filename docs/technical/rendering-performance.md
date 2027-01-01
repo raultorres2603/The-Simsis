@@ -1804,6 +1804,8 @@ the page is hidden or closed, so a tab that dies leaves it behind. A forced engi
 **What may not be missing from a frame.** While a map compiles in the background, three leaves out what is not ready. A material with
 `userData.mustNotWait` is compiled at once (`webgpu/coversFirst.ts`): the veil of TASK-094 uses it.
 
+**Lambert materials.** three lights them with `scene.environment` on WebGL only; `webgpu/lambertEnvironment.ts` does it on WebGPU.
+
 **A texture that arrives late.** WebGPU looks at the textures of a still object only on its first draw. The leaf mat is therefore uploaded by
 the renderer when its worker answers (`onLeafMatArrival`).
 

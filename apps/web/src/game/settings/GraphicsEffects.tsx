@@ -8,7 +8,7 @@ import { HalfSizeBloomEffect } from './glow';
 import { isWebGPURenderer, withDisplayOutput } from './rendererBackend';
 import { useEffectiveGraphicsConfig } from './useEffectiveGraphicsConfig';
 
-// The opt-in WebGPU chain (`docs/specs/webgpu-live-effects.md`); loaded only
+// The WebGPU chain (`docs/specs/webgpu-live-effects.md`); loaded only
 // when the live renderer is `WebGPURenderer`.
 const GraphicsEffectsWebGPU = lazy(() => import('../webgpu/GraphicsEffectsWebGPU'));
 

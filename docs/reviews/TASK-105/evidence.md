@@ -68,14 +68,21 @@ Earlier runs with `--disable-frame-rate-limit`, three rounds, Intel only. The up
 
 - The veil of TASK-094: pairs at the same time and angle of bath, shower and toilet. Covered in all of them. 1060 draws of the veil during
   quality changes, none missed. The failure that `coversFirst.ts` guards against was not reproduced.
-- Plaza and the mall's ground floor looked at in High and Ultra, the home in High; eight of the eleven home actions in Ultra.
+- Plaza and the mall's ground floor looked at in High and Ultra, the home in High.
+- All eleven home actions looked at in Low, High and Ultra, 318 pairs on contact sheets; the veil also at full size in Low and High.
+  Three differences: in `build` the character is at another moment of its loop, and the plants in High had smooth leaves on WebGPU.
+  Those captures were older than the fix of the leaf mat (`f76a0ee`). Taken again in High after it, the leaves are there.
+  The third was found in that new pair: Lambert materials (the tape of the works, cardboard, beards) got no light from the sky on WebGPU.
+  `webgpu/lambertEnvironment.ts` adds it. Median colour of the tape in High, WebGL and WebGPU: before 68,142,186 and 19,85,127 (mean);
+  after 75,150,191 and 74,149,188. Cardboard and beards were not looked at again, and the speed was not measured again after this fix.
+- The captures are older than the last speed changes (edges, shadow colour, merging). After those, only the mall and the plaza in Ultra
+  were looked at again.
 
 ## Not done
 
 The work stopped at the failed limit. Still open:
 
-- Captures of the home actions in Low and High, and of three in Ultra (dressing, sink, storing food), were not looked at. Nor were the
-  maps in Low. The `street` map was neither captured nor measured.
+- The maps in Low were not looked at. The `street` map was neither captured nor measured.
 - The home with a shower, the group with dresses and the edit mode were not measured.
 - Time until play, hitches of the first 30 seconds, memory after ten map changes and the session of 15 minutes.
 - The failure cases in a real browser. They have unit tests only.

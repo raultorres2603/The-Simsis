@@ -1,7 +1,7 @@
 /**
  * TSL ports of the GLSL patches of glass, buildings, hair, leaves, skin and
- * falling water, for the WebGPU renderer (`docs/specs/webgpu-live-effects.md`). `nodeMaterialPatches.ts` applies them
- * when a classic material with a descriptor converts to a node material.
+ * falling water, for the WebGPU renderer (`docs/specs/webgpu-live-effects.md`).
+ * `nodeMaterialPatches.ts` applies them when a classic material with a descriptor converts to a node material.
  *
  * The GLSL sources stay the reference: each function names the GLSL step it
  * mirrors in `scene/`.

@@ -52,6 +52,7 @@ import {
   type WaterNodePatch,
 } from '../scene/nodePatches';
 import type { WaterUniforms } from '../scene/waterSurface';
+import { lightFromEnvironment } from './lambertEnvironment';
 import {
   applyBuildingNodes,
   applyGlassNodes,
@@ -288,7 +289,7 @@ function applyPlanarNodes(material: THREE.NodeMaterial, patch: PlanarNodePatch):
 
   const enabled = active.greaterThan(0.5).and(strength.greaterThan(0));
   // Only the weight depends on `enabled`. A `select` between two colours writes the nodes of a colour
-  // into both branches: the whole lighting of a floor twice, which cost 9 ms per frame on an Intel GPU.
+  // into both branches: the whole lighting of a floor twice, 9 ms per frame on an Intel GPU.
   const strengthNow = select(enabled, strength, 0);
   const mirrorNow = select(enabled, mirror, 0);
   const sampleAt = (surfaceRoughness: FloatNode) => {
@@ -401,6 +402,7 @@ export function installNodeMaterialPatches(renderer: THREE.WebGPURenderer): void
   library.fromMaterial = (material) => {
     const converted = convert(material);
     if (!converted || converted === material) return converted;
+    if (converted instanceof THREE.MeshLambertNodeMaterial) lightFromEnvironment(converted);
     const patches = getNodePatches(material);
     if (patches && converted instanceof THREE.NodeMaterial) {
       applyPatches(material, converted, patches);

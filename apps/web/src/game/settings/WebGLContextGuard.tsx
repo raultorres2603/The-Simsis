@@ -32,7 +32,7 @@ export function WebGLContextGuard({ onRestored }: WebGLContextGuardProps) {
   }, [onRestored]);
 
   useEffect(() => {
-    // The opt-in WebGPU renderer has no WebGL context events; its device-loss
+    // The WebGPU renderer has no WebGL context events; its device-loss
     // handling lives in `webgpu/createLiveRenderer.ts`.
     if (isWebGPURenderer(gl)) return;
     const canvas = gl.domElement;

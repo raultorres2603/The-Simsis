@@ -120,7 +120,8 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [generation, hasEngine]);
 
-  // While another engine starts, the player stays in the room and in the place, behind the loading screen.
+  // While another engine starts, the player stays in the room and in the place, behind the
+  // loading screen.
   const ready = assetRatio >= 1 && (sceneRatio >= 1 || restarting);
   const view = bootViewFor({ ready, authStatus });
   const loginActive = view === 'login';

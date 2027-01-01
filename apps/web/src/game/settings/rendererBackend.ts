@@ -1,8 +1,8 @@
 /**
  * Renderer back-end helpers shared by both engines, and the choice between them (TASK-105).
  *
- * WebGPU is asked for first and WebGL 2 is the way out. R3F types `state.gl` as
- * `WebGLRenderer`; with WebGPU it is a `WebGPURenderer`, which has no
+ * WebGL 2 is the default. Automatic asks for WebGPU first and has WebGL 2 as the
+ * way out. R3F types `state.gl` as `WebGLRenderer`; with WebGPU it is a `WebGPURenderer`, which has no
  * `getContext()`, `capabilities` or `webglcontextlost` events. The helpers here
  * keep those differences in one place; nothing in this module imports
  * `three/webgpu`, so who plays with WebGL does not download it.
@@ -19,7 +19,7 @@ export function isRendererPreference(value: unknown): value is RendererPreferenc
   return (RENDERER_PREFERENCES as readonly unknown[]).includes(value);
 }
 
-/** The engine that `?renderer=` forces, for tests and support. It wins over the setting and the memory. */
+/** The engine that `?renderer=` forces, for tests. It wins over the setting and the memory. */
 export function readForcedRenderer(search: string): RendererBackend | null {
   const value = new URLSearchParams(search).get('renderer');
   return value === 'webgpu' || value === 'webgl' ? value : null;
@@ -148,7 +148,10 @@ export function recordWebGPUFallback(failure: WebGPUFailure, options: { remount:
   });
 }
 
-/** The player chose another engine: tries WebGPU again if it may work, and replaces the canvas if the engine changes. */
+/**
+ * The player chose another engine: tries WebGPU again if it may work, and replaces the canvas if
+ * the engine changes.
+ */
 export function changeRendererPreference(
   search: string,
   from: RendererPreference,
