@@ -11,7 +11,8 @@ The speed was measured before the last fix, the one of the [memory](#memory). Th
 The limit was 5 % of the frames and 1.5 ms at p95. No scene loses 5 % of the frames. p95 goes over its limit in 7 of 40 cells without the cap of
 30 fps and in 20 of 40 with it, so **WebGL 2 stays the default** and the owner decides.
 
-The scene that failed first, the mall in Ultra on Intel, now passes: p95 is 20.2 ms against 20.6 on WebGL. It was 50. WebGPU takes every
+The scene that failed first, the mall in Ultra on Intel, now passes without the cap: p95 is 20.2 ms against 20.6 on WebGL. It was 50. With
+the cap it is still 2.5 ms over WebGL (42.2 against 39.7). WebGPU takes every
 frame it is given and showed them in bursts; `settings/frameQueue.ts` now leaves at most three with the card.
 
 ## Without the cap (`fpsCap=0`)
