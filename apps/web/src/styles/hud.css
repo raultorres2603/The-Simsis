@@ -326,6 +326,15 @@
   width: min(336px, 100%);
   max-height: min(360px, 52dvh);
   overflow: hidden;
+  /* Its messages are read, scrolled and copied: the world behind must not get the wheel or the clicks. */
+  pointer-events: auto;
+}
+
+/* With smaller text, the phone enlarges the page when the player starts to write. */
+@media (pointer: coarse) {
+  .hud-chat .chat-input {
+    font-size: 16px;
+  }
 }
 
 .chat-log {

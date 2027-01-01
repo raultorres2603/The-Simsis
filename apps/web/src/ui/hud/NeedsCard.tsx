@@ -1,7 +1,8 @@
 import { X } from 'lucide-react';
 import { useId } from 'react';
-import { useGameStore, useTranslation } from '../../state/useGameStore';
+import { useTranslation } from '../../state/useGameStore';
 import { IconButton } from '../components/IconButton';
+import { closeHudCard } from './hudKeys';
 import { NEED_ICONS } from './needIcons';
 import { needHints, type NeedRow } from './needsDisplay';
 import { useNeedRows } from './useNeedRows';
@@ -40,7 +41,6 @@ function NeedBar({ row }: { row: NeedRow }) {
 export function NeedsCard() {
   const { t } = useTranslation();
   const rows = useNeedRows();
-  const toggleNeeds = useGameStore((state) => state.toggleNeeds);
   const titleId = useId();
   const hints = rows ? needHints(rows) : [];
   return (
@@ -49,7 +49,7 @@ export function NeedsCard() {
         <h2 id={titleId} className="hud-card__title">
           {t('needs.title')}
         </h2>
-        <IconButton label={t('panel.close')} className="hud-card__close" onClick={toggleNeeds}>
+        <IconButton label={t('panel.close')} className="hud-card__close" onClick={closeHudCard}>
           <X size={16} aria-hidden="true" />
         </IconButton>
       </header>

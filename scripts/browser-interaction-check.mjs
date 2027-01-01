@@ -467,6 +467,15 @@ async function openChat(page) {
     5000,
     'the open chat',
   );
+  // The layer of the HUD lets the pointer through; the chat must not, or its messages cannot be scrolled.
+  const takesPointer = await evaluate(
+    page.cdp,
+    `(() => {
+      const { x, y, width, height } = document.querySelector('.chat-log').getBoundingClientRect();
+      return !!document.elementFromPoint(x + width / 2, y + height / 2)?.closest('.hud-chat');
+    })()`,
+  );
+  if (!takesPointer) throw new Error('The open chat lets the pointer through to the world');
 }
 
 /** What the HUD may take of the screen with nothing going on (TASK-106). */

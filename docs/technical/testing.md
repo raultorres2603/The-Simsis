@@ -323,7 +323,7 @@ Also check:
 - character and graphics behavior: standing Idle, walking Walk, a profile update swapping Man/Woman,
   NPC presets, tint changes after Save, and a blocked GLB falling back to the procedural avatar;
 - distance LOD and the nearest-first cap at each tier, including hidden tags/bubbles;
-- the local/demo transcript when the room server is stopped;
+- the notice of the connection when the room server is stopped, and that a message stays written;
 - online join and chat with two browser tabs when the stack is running;
 - right-clicking a bench, or holding a finger on it, opens the action menu in both control modes and a left click only walks; Escape and the backdrop close it,
   and Sit walks to the bench before the sit-down starts;

@@ -1738,6 +1738,35 @@
 }
 
 /* Fitting room: full-screen studio, cart and receipt (TASK-040 slice 40D) */
+.currency-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+@media (max-width: 600px) {
+  .currency-chip {
+    min-height: 32px;
+    padding: 0 8px;
+  }
+}
+
+.currency-chip--coins svg {
+  color: var(--gold);
+}
+
+.currency-chip__value {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .fitting-room {
   position: fixed;
   inset: 0;

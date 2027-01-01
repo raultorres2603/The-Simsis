@@ -146,14 +146,15 @@ Values to confirm. Those of the request:
 
 Chosen while building:
 
-| Value                                    | Now                                            |
-| ---------------------------------------- | ---------------------------------------------- |
-| Connection trouble before the notice     | 1.5 s                                          |
-| Visits that show the help                | 3                                              |
-| Step of `+` and `-`                      | 0.12, as the old buttons                       |
-| Order of the capsule                     | Own work, waits for the player, others, chores |
-| The menu counts having no job as news    | Yes, `1` until there is a job                  |
-| At home there is a sixth element at rest | Edit the flat, as the request asks             |
+| Value                                    | Now                                                  |
+| ---------------------------------------- | ---------------------------------------------------- |
+| Connection trouble before the notice     | 1.5 s                                                |
+| Visits that show the help                | 3                                                    |
+| Step of `+` and `-`                      | 0.12, as the old buttons                             |
+| Order of the capsule                     | Own work, waits for the player, others, chores       |
+| The menu counts having no job as news    | Yes, `1` until there is a job                        |
+| At home there is a sixth element at rest | Edit the flat, as the request asks                   |
+| A message that cannot be sent            | Stays written, with a notice; before, it looked sent |
 
 ### Assumptions
 

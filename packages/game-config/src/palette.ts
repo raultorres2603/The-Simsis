@@ -1,5 +1,5 @@
 import type { AvatarAppearance } from '@the-simsis/game-types';
-import { CHARACTER_MODELS, DEFAULT_CHARACTER_MODEL, isCharacterModel } from './characters';
+import { DEFAULT_CHARACTER_MODEL, isCharacterModel } from './characters';
 import type { MessageKey } from './i18n';
 
 export const SKIN_TONES = [
@@ -154,22 +154,6 @@ export const AVATAR_OPTION_COUNTS = {
   facialHair: FACIAL_HAIR_LABELS.length,
   eyeColor: EYE_COLORS.length,
 } as const;
-
-/**
- * Options a player can actually pick in the Avatar panel: two character presets,
- * the hairstyles, the facial hair styles and the five color controls. Hairstyle 1 ("Original") is the
- * preset's own GLB haircut; the others are hair cards (TASK-059).
- */
-export const SELECTABLE_AVATAR_OPTION_COUNT =
-  CHARACTER_MODELS.length +
-  AVATAR_OPTION_COUNTS.hairStyle +
-  AVATAR_OPTION_COUNTS.skinTone +
-  AVATAR_OPTION_COUNTS.hairColor +
-  AVATAR_OPTION_COUNTS.topColor +
-  AVATAR_OPTION_COUNTS.bottomColor +
-  AVATAR_OPTION_COUNTS.shoeColor +
-  AVATAR_OPTION_COUNTS.facialHair +
-  AVATAR_OPTION_COUNTS.eyeColor;
 
 export const DEFAULT_APPEARANCE: AvatarAppearance = {
   characterModel: DEFAULT_CHARACTER_MODEL,

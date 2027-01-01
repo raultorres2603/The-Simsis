@@ -27,6 +27,18 @@ describe('the messages to read (TASK-106)', () => {
     expect(useGameStore.getState().unreadChat).toBe(0);
   });
 
+  it('leaves nothing of the chat to the next account', () => {
+    say('one');
+    useGameStore.getState().setChatDraft('half');
+    useGameStore.getState().resetWallet();
+    const { chatMessages, unreadChat, chatDraft } = useGameStore.getState();
+    expect({ chatMessages, unreadChat, chatDraft }).toEqual({
+      chatMessages: [],
+      unreadChat: 0,
+      chatDraft: '',
+    });
+  });
+
   it('gives one place to the chat and the needs', () => {
     useGameStore.getState().toggleChat();
     useGameStore.getState().toggleNeeds();
@@ -38,11 +50,14 @@ describe('the messages to read (TASK-106)', () => {
 
 describe('the balance', () => {
   it('tells a balance that is read from money that is earned or spent', () => {
-    const before = useGameStore.getState().walletLoads;
-    useGameStore.getState().setWallet({ coins: 10, gems: 0 });
-    expect(useGameStore.getState().walletLoads).toBe(before);
-    useGameStore.getState().loadWallet({ coins: 20, gems: 1 });
-    expect(useGameStore.getState()).toMatchObject({ coins: 20, gems: 1, walletLoads: before + 1 });
+    const { loadWallet, setWallet } = useGameStore.getState();
+    loadWallet({ coins: 20, gems: 1 });
+    expect(useGameStore.getState()).toMatchObject({ coins: 20, gems: 1, coinChange: 0 });
+    setWallet({ coins: 15, gems: 1 });
+    setWallet({ coins: 15, gems: 2 });
+    expect(useGameStore.getState().coinChange).toBe(-5);
+    loadWallet({ coins: 90, gems: 1 });
+    expect(useGameStore.getState().coinChange).toBe(0);
   });
 });
 

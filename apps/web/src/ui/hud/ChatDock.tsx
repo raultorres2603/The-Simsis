@@ -1,28 +1,21 @@
 import { ROOM_LIMITS } from '@the-simsis/game-config';
 import { Send, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { LOCAL_SPEECH_BUBBLE_ID, receiveChatMessage } from '../../game/interactions/chatReactions';
+import { useEffect, useId, useRef, type FormEvent } from 'react';
 import { roomClient } from '../../net/roomClient';
 import { useGameStore, useTranslation } from '../../state/useGameStore';
-import { useRoomStore } from '../../state/useRoomStore';
 import { IconButton } from '../components/IconButton';
-import { isLocalDemoStatus } from '../data';
 import { CHAT_INPUT_ID, closeHudCard } from './hudKeys';
 
 export function ChatDock() {
   const { t } = useTranslation();
   const chatMessages = useGameStore((state) => state.chatMessages);
-  const playerName = useGameStore((state) => state.playerName);
-  const appendChat = useGameStore((state) => state.appendChat);
+  const input = useGameStore((state) => state.chatDraft);
+  const setInput = useGameStore((state) => state.setChatDraft);
   const showToast = useGameStore((state) => state.showToast);
 
-  const status = useRoomStore((state) => state.status);
-
-  const [input, setInput] = useState('');
   const logRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
-  const localMode = isLocalDemoStatus(status);
   const hasMessages = chatMessages.length > 0;
   const lastMessageId = chatMessages.at(-1)?.id ?? '';
 
@@ -34,19 +27,9 @@ export function ChatDock() {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const text = input.trim();
-    setInput('');
-
-    if (!text) return;
-
-    const sent = roomClient.sendChat(text);
-    if (sent) return;
-
-    if (localMode) {
-      appendChat({ author: playerName, text, self: true, system: false });
-      receiveChatMessage(LOCAL_SPEECH_BUBBLE_ID, text);
-    } else {
-      showToast(t('chat.sendFailed'));
-    }
+    // What could not be sent stays written, to try again.
+    if (!text || roomClient.sendChat(text)) setInput('');
+    else showToast(t('chat.sendFailed'));
   };
 
   return (

@@ -88,6 +88,11 @@ function publish(): void {
   for (const listener of listeners) listener();
 }
 
+/** The character has just sat down: what it can do now changes, though the action is the same. */
+export function satDown(): void {
+  publish();
+}
+
 export function subscribeLocalAction(listener: () => void): () => void {
   listeners.add(listener);
   return () => {

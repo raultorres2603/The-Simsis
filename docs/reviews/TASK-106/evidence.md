@@ -88,3 +88,18 @@ interleaved rounds of 12 s. Limit: no tier loses over 3 % of its median or 2 ms 
 
 Low stops at the 60 Hz of the screen. Its first round before the change gave 31.3 fps, far from the other two (59.9 and 60.0), and is
 taken as noise. Other graphics cards, the mall and the home were not measured. Raw data: [`bench/`](bench/).
+
+The fixes of the review came after this measure. They do not add anything that is drawn in a frame, so it was not repeated.
+
+## Independent review
+
+A reviewer with a fresh context read the diff without running it. It found no blocker, three major defects and ten minor ones, all fixed:
+
+- The open chat let the wheel and the clicks through to the world. The interaction check now looks at it.
+- Zooming with two fingers in the home editor could move a piece. A second finger now puts everything back.
+- The balance of the fitting room had lost its style. It is again the same as in `main`, on desktop and phone.
+- Focus after closing the needs, the draft of the chat, messages that arrive with the needs or the editor open, the chat of the
+  last account, the button to eat after sitting down, money spent in the editor, chatting with no connection, docs and a constant left over.
+
+The fixes were tried in the browser, and the layout, interaction and quality checks were run again. The button to eat was not:
+its case needs the server to answer late. The reviewer did not read the fixes.

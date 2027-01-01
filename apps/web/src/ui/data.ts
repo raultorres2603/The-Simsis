@@ -210,7 +210,3 @@ export function connectionLabelKey(status: ConnectionStatus, lastError: string |
       return lastError === 'room-full' ? 'chat.connection.full' : 'chat.connection.error';
   }
 }
-
-export function isLocalDemoStatus(status: ConnectionStatus): boolean {
-  return status === 'offline' || status === 'connecting' || status === 'reconnecting';
-}

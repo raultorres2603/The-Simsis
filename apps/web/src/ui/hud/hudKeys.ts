@@ -60,7 +60,8 @@ const takesEnter = (target: EventTarget | null): boolean =>
 
 export function onHudKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (isCovered()) return;
+  // Escape or Enter while an accent or a character is composed are for the keyboard of the system.
+  if (event.isComposing || isCovered()) return;
   if (event.key === 'Escape') {
     if (closeHudCard()) event.preventDefault();
     return;

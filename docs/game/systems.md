@@ -297,10 +297,8 @@ The client defines local/demo mode as room status `offline`, `connecting`, or `r
 not a separate game mode; it is what the HUD shows while there is no usable room connection.
 
 - A notice says that there is no connection, and the chat is empty until somebody writes.
-- If you submit chat while the socket is unavailable, the client appends a local self entry so the
-  composer still feels usable. That entry is not stored or broadcast.
-- When connected, the server broadcast is the only source of chat entries. A failed send while
-  online shows a toast instead of a fake local message.
+- The server broadcast is the only source of chat entries. A message that cannot be sent stays written in the chat, and a toast
+  says so.
 - The status chip, the chat header, and the settings panel all use the same status mapping.
 
 > **Prototype note:** Local/demo mode is a presentation fallback. It is not a single-player

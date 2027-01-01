@@ -25,12 +25,16 @@ import { useKeyboardInset } from './hud/useKeyboardInset';
 import { PanelHost } from './panels/PanelHost';
 import { PayslipDialog } from './PayslipDialog';
 
-/** Over the icons of the left: the chat, the needs, or the message that has just arrived. */
+/** Over the icons of the left: the chat or the needs, and the message that has just arrived. */
 function LeftCard() {
   const chatOpen = useGameStore((state) => state.chatOpen);
   const needsOpen = useGameStore((state) => state.needsOpen);
-  if (chatOpen) return <ChatDock />;
-  return needsOpen ? <NeedsCard /> : <ChatPreview />;
+  return (
+    <>
+      {needsOpen ? <NeedsCard /> : null}
+      {chatOpen ? <ChatDock /> : <ChatPreview />}
+    </>
+  );
 }
 
 /**
@@ -80,6 +84,10 @@ function PlayHud() {
 
 export function Hud() {
   const editing = useWorldStore((state) => state.homeEditor !== null);
+  // The editor covers the chat, so what arrives meanwhile is not read.
+  useEffect(() => {
+    if (editing) useGameStore.getState().closeCards();
+  }, [editing]);
   // A café item bought before a reload is back in the hand while its receipt is still valid.
   useEffect(() => restoreHeldItem(), []);
   // The menu says so while the character has no job.

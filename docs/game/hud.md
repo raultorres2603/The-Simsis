@@ -86,13 +86,13 @@ Inner walls has three options on the Home panel: two presses get to them and the
 
 ### Connection
 
-| Room state     | Notice                                                                                  |
-| -------------- | --------------------------------------------------------------------------------------- |
-| `online`       | None.                                                                                   |
-| `connecting`   | `chat.connection.connecting`, if it takes over 1.5 seconds                              |
-| `offline`      | `connection.offline`                                                                    |
-| `reconnecting` | `connection.reconnecting`                                                               |
-| `error`        | `chat.connection.full` when the room is full; otherwise `connection.error`, with Reload |
+| Room state     | Notice                                                                                   |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| `online`       | None.                                                                                    |
+| `connecting`   | `chat.connection.connecting`, if it takes over 1.5 seconds                               |
+| `offline`      | `connection.offline`                                                                     |
+| `reconnecting` | `connection.reconnecting`                                                                |
+| `error`        | `chat.notice.full` when the room is full; otherwise `connection.error`. Both with Reload |
 
 Settings always shows the state, the players and the latency.
 
@@ -103,7 +103,7 @@ Settings always shows the state, the players and the latency.
 - A polite live region announces a need that becomes Critical or Empty.
 - Between server updates the values are smoothed locally and repainted every two seconds, never per frame. Offline they freeze. If
   the server cannot provide them, the HUD says so.
-- **Eat** and **Drink** are disabled, with the reason in a notice, offline, asleep or while the last bite waits for the server.
+- **Eat** and **Drink** are not shown offline, in bed, while a dish is served or while the last bite waits for the server.
 
 ## Action menu
 

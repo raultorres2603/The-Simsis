@@ -91,6 +91,8 @@ interface GameState {
   chatOpen: boolean;
   /** What others wrote while the chat was closed (TASK-106). Notices of the room do not count. */
   unreadChat: number;
+  /** What is written and not sent yet. */
+  chatDraft: string;
   /** The five needs with their values and advice; it shares its place with the chat. */
   needsOpen: boolean;
   locale: Locale;
@@ -99,8 +101,8 @@ interface GameState {
   /** Server-owned account balance; guests see the starting values. */
   coins: number;
   gems: number;
-  /** Bumped when the balance is read or forgotten, which is not money earned or spent (TASK-106). */
-  walletLoads: number;
+  /** What was just earned or spent, until the HUD has shown it. Reading the balance is neither (TASK-106). */
+  coinChange: number;
   /** Server-owned shop ownership; empty for guests. Never written to the local key. */
   ownedItems: readonly string[];
   /** Worn shop items (restored with the account); empty for guests. */
@@ -129,6 +131,10 @@ interface GameState {
   closePanel: () => void;
   toggleChat: () => void;
   toggleNeeds: () => void;
+  /** Closes the chat and the needs. */
+  closeCards: () => void;
+  setChatDraft: (chatDraft: string) => void;
+  clearCoinChange: () => void;
   setLocale: (locale: Locale) => void;
   setGraphics: (setting: GraphicsSetting) => void;
   setGraphicsAdapter: (preference: GraphicsAdapterPreference) => void;
@@ -228,26 +234,32 @@ function detectGraphicsSetting(): GraphicsSetting {
   return typeof cores === 'number' && cores <= 4 ? 'low' : 'medium';
 }
 
+/** What belongs to the account: the next one of this tab starts from here, without the chat of the last. */
+const ACCOUNT_START = {
+  coins: STARTING_COINS,
+  gems: STARTING_GEMS,
+  coinChange: 0,
+  job: undefined,
+  payslip: null,
+  home: undefined,
+  wallView: DEFAULT_WALL_VIEW,
+  chatOpen: false,
+  needsOpen: false,
+  unreadChat: 0,
+  chatDraft: '',
+  chatMessages: [],
+} satisfies Partial<GameState>;
+
 export const useGameStore = create<GameState>()(
   persist(
     (set, get) => ({
+      ...ACCOUNT_START,
       panel: null,
-      chatOpen: false,
-      unreadChat: 0,
-      needsOpen: false,
       locale: DEFAULT_LOCALE,
       playerName: DEFAULT_PLAYER_NAME,
       appearance: DEFAULT_APPEARANCE,
-      coins: STARTING_COINS,
-      gems: STARTING_GEMS,
-      walletLoads: 0,
       ownedItems: [],
       equipment: EMPTY_EQUIPMENT,
-      job: undefined,
-      payslip: null,
-      home: undefined,
-      wallView: DEFAULT_WALL_VIEW,
-      chatMessages: [],
       toast: null,
       zoomMultiplier: CAMERA_LIMITS.defaultZoomMultiplier,
       cameraResetToken: 0,
@@ -264,25 +276,23 @@ export const useGameStore = create<GameState>()(
       toggleChat: () =>
         set((state) => ({ chatOpen: !state.chatOpen, needsOpen: false, unreadChat: 0 })),
       toggleNeeds: () => set((state) => ({ needsOpen: !state.needsOpen, chatOpen: false })),
+      closeCards: () => set({ chatOpen: false, needsOpen: false }),
+      setChatDraft: (chatDraft) => set({ chatDraft }),
+      clearCoinChange: () => set({ coinChange: 0 }),
       setLocale: (locale) => set({ locale }),
       setGraphics: (graphics) => set({ graphics }),
       setGraphicsAdapter: (graphicsAdapter) => set({ graphicsAdapter }),
       setAdaptiveQuality: (adaptiveQuality) => set({ adaptiveQuality }),
       setControlMode: (controlMode) => set({ controlMode }),
       setPlayerName: (name) => set({ playerName: name.slice(0, 20) }),
-      setWallet: (wallet) => set({ coins: wallet.coins, gems: wallet.gems }),
-      loadWallet: ({ coins, gems }) =>
-        set((state) => ({ coins, gems, walletLoads: state.walletLoads + 1 })),
-      resetWallet: () =>
+      setWallet: ({ coins, gems }) =>
         set((state) => ({
-          coins: STARTING_COINS,
-          gems: STARTING_GEMS,
-          walletLoads: state.walletLoads + 1,
-          job: undefined,
-          payslip: null,
-          home: undefined,
-          wallView: DEFAULT_WALL_VIEW,
+          coins,
+          gems,
+          coinChange: coins === state.coins ? state.coinChange : coins - state.coins,
         })),
+      loadWallet: ({ coins, gems }) => set({ coins, gems, coinChange: 0 }),
+      resetWallet: () => set(ACCOUNT_START),
       setJob: (job) => set({ job }),
       setPayslip: (payslip) => set({ payslip }),
       setHome: (home) => set({ home }),
