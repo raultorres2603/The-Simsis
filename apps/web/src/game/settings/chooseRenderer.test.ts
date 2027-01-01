@@ -25,11 +25,16 @@ describe('choice of the engine in Settings', () => {
     vi.unstubAllGlobals();
   });
 
-  it('starts with Automatic', () => {
-    expect(useGameStore.getInitialState().rendererPreference).toBe('auto');
+  it('starts with WebGL 2, and saves only another choice', () => {
+    const saved = () => useGameStore.persist.getOptions().partialize?.(useGameStore.getState());
+    expect(useGameStore.getState().rendererPreference).toBe('webgl');
+    expect(saved()).toMatchObject({ rendererPreference: undefined });
+    useGameStore.setState({ rendererPreference: 'webgpu' });
+    expect(saved()).toMatchObject({ rendererPreference: 'webgpu' });
   });
 
   it('keeps the choice, replaces the canvas and forgets earlier failures', () => {
+    useGameStore.setState({ rendererPreference: 'auto' });
     chooseRenderer('webgl');
     expect(useGameStore.getState().rendererPreference).toBe('webgl');
     expect(getWebGPUFallback()).toEqual({ reason: null, remounts: 1 });
@@ -38,6 +43,7 @@ describe('choice of the engine in Settings', () => {
   });
 
   it('leaves the canvas alone between Automatic and WebGPU', () => {
+    useGameStore.setState({ rendererPreference: 'auto' });
     chooseRenderer('webgpu');
     expect(getWebGPUFallback().remounts).toBe(0);
     expect(close).not.toHaveBeenCalled();
@@ -51,7 +57,7 @@ describe('choice of the engine in Settings', () => {
   });
 
   it('does nothing when the same engine is chosen', () => {
-    chooseRenderer('auto');
+    chooseRenderer('webgl');
     expect(forget).not.toHaveBeenCalled();
     expect(getWebGPUFallback().remounts).toBe(0);
   });

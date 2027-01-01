@@ -28,7 +28,11 @@ import {
   type GraphicsAdapterPreference,
   type GraphicsSetting,
 } from '../game/settings/GraphicsConfig';
-import { isRendererPreference, type RendererPreference } from '../game/settings/rendererBackend';
+import {
+  DEFAULT_RENDERER_PREFERENCE,
+  isRendererPreference,
+  type RendererPreference,
+} from '../game/settings/rendererBackend';
 import {
   appendSpeechBubble,
   type SpeechBubbleData,
@@ -276,8 +280,7 @@ export const useGameStore = create<GameState>()(
       localPosition: { x: 0.8, z: 5.4 },
       graphics: detectGraphicsSetting(),
       graphicsAdapter: 'auto',
-      // WebGPU did not pass its limits on one scene (TASK-105), so it stays a choice of the player.
-      rendererPreference: 'webgl',
+      rendererPreference: DEFAULT_RENDERER_PREFERENCE,
       adaptiveQuality: true,
       controlMode: 'click',
       actionMenu: null,
@@ -382,7 +385,11 @@ export const useGameStore = create<GameState>()(
         appearance: state.appearance,
         graphics: state.graphics,
         graphicsAdapter: state.graphicsAdapter,
-        rendererPreference: state.rendererPreference,
+        // Only a choice is saved, so a new default reaches the players who made none.
+        rendererPreference:
+          state.rendererPreference === DEFAULT_RENDERER_PREFERENCE
+            ? undefined
+            : state.rendererPreference,
         adaptiveQuality: state.adaptiveQuality,
         controlMode: state.controlMode,
       }),

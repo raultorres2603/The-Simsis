@@ -1,8 +1,7 @@
 /**
  * Renderer back-end helpers shared by both engines, and the choice between them (TASK-105).
  *
- * Automatic is the default: it asks for WebGPU first and has WebGL 2 as the
- * way out. R3F types `state.gl` as `WebGLRenderer`; with WebGPU it is a `WebGPURenderer`, which has no
+ * Automatic asks for WebGPU first and has WebGL 2 as the way out. R3F types `state.gl` as `WebGLRenderer`; with WebGPU it is a `WebGPURenderer`, which has no
  * `getContext()`, `capabilities` or `webglcontextlost` events. The helpers here
  * keep those differences in one place; nothing in this module imports
  * `three/webgpu`, so who plays with WebGL does not download it.
@@ -14,6 +13,9 @@ export type RendererBackend = 'webgl' | 'webgpu';
 
 export const RENDERER_PREFERENCES = ['auto', 'webgpu', 'webgl'] as const;
 export type RendererPreference = (typeof RENDERER_PREFERENCES)[number];
+
+/** WebGPU did not pass the limits of TASK-105, so the player has to choose it. `auto` makes it the default. */
+export const DEFAULT_RENDERER_PREFERENCE: RendererPreference = 'webgl';
 
 export function isRendererPreference(value: unknown): value is RendererPreference {
   return (RENDERER_PREFERENCES as readonly unknown[]).includes(value);
